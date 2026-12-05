@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" data-title-es="Página no encontrada | HIROMI GLOBAL PROJECTS S.L." data-title-en="Page not found | HIROMI GLOBAL PROJECTS S.L.">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Página no encontrada | HIROMI GLOBAL PROJECTS S.L.</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HIROMI GLOBAL PROJECTS S.L.">
+  <meta property="og:title" content="Página no encontrada | HIROMI GLOBAL PROJECTS S.L.">
+  <meta property="og:description" content="Página no encontrada.">
+  <meta property="og:url" content="https://hiromi-global.vercel.app/404.html">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:locale:alternate" content="en_GB">
+  <meta property="og:image" content="https://hiromi-global.vercel.app/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HIROMI GLOBAL PROJECTS S.L.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Página no encontrada | HIROMI GLOBAL PROJECTS S.L.">
+  <meta name="twitter:description" content="Página no encontrada.">
+  <meta name="twitter:image" content="https://hiromi-global.vercel.app/og-image.jpg">
+  <link rel="icon" href="assets/emblem-oficial.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("hiromi-lang");
+        if (saved === "es" || saved === "en") document.documentElement.lang = saved;
+      } catch (error) {}
+      var theme = "system";
+      try {
+        var stored = localStorage.getItem("hiromi-theme");
+        if (stored === "light" || stored === "dark" || stored === "system") theme = stored;
+      } catch (error) {}
+      var dark = theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.setAttribute("data-theme", theme);
+      document.documentElement.setAttribute("data-applied", dark ? "dark" : "light");
+      document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      document.documentElement.classList.add("js");
+    })();
+  </script>
+</head>
+<body>
+  <main class="section wrap prose">
+    <p class="tools-row">
+      <button type="button" class="lang-toggle" role="switch" aria-checked="false" aria-label="Idioma: español">
+        <svg class="flag flag-es" viewBox="0 0 900 600" aria-hidden="true"><rect width="900" height="600" fill="#AA151B"/><rect y="150" width="900" height="300" fill="#F1BF00"/></svg>
+        <span class="lang-track" aria-hidden="true"><span class="lang-thumb"></span></span>
+        <svg class="flag flag-uk" viewBox="0 0 60 30" aria-hidden="true"><defs><clipPath id="flag-uk-404"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath></defs><path fill="#012169" d="M0,0 v30 h60 v-30 z"/><path fill="none" stroke="#fff" stroke-width="6" d="M0,0 L60,30 M60,0 L0,30"/><path fill="none" stroke="#C8102E" stroke-width="4" d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#flag-uk-404)"/><path fill="none" stroke="#fff" stroke-width="10" d="M30,0 v30 M0,15 h60"/><path fill="none" stroke="#C8102E" stroke-width="6" d="M30,0 v30 M0,15 h60"/></svg>
+      </button>
+      <button type="button" class="theme-toggle" aria-label="Tema: sistema" title="Tema: sistema">
+        <svg class="theme-icon" data-icon="light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5 5l1.6 1.6M17.4 17.4 19 19M19 5l-1.6 1.6M6.6 17.4 5 19"/></svg>
+        <svg class="theme-icon" data-icon="dark" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M15.5 3.2a7.8 7.8 0 1 0 5.3 12.6A8.2 8.2 0 0 1 15.5 3.2z"/></svg>
+        <svg class="theme-icon" data-icon="system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M8 20h8M12 16v4"/></svg>
+      </button>
+    </p>
+    <img src="assets/logo-oficial.png" width="180" height="177" alt="HIROMI GLOBAL PROJECTS S.L.">
+    <p class="kicker">404</p>
+    <h1><span data-lang="es">Esta página no está.</span><span data-lang="en">This page is not here.</span></h1>
+    <p><span data-lang="es">El enlace no corresponde a ninguna sección de HIROMI GLOBAL PROJECTS S.L.</span><span data-lang="en">This address does not match a page on the HIROMI GLOBAL PROJECTS S.L. site.</span></p>
+    <p><a class="btn btn-primary" href="index.html"><span data-lang="es">Inicio</span><span data-lang="en">Home</span></a></p>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

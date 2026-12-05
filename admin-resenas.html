@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisar reseñas | HIROMI GLOBAL PROJECTS S.L.</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="section">
+    <article class="wrap prose">
+      <h1>Revisar reseñas</h1>
+      <p>Pegue el <code>ADMIN_TOKEN</code> y el id de la reseña. Esta página no está en el menú.</p>
+      <form id="mod">
+        <label>Token<input id="token" type="password" required></label>
+        <label>Id<input id="rid" required></label>
+        <button type="submit">Aprobar</button>
+        <button type="button" id="rej">Rechazar</button>
+      </form>
+      <p id="out" role="status"></p>
+    </article>
+  </main>
+  <script>
+    var form = document.getElementById("mod");
+    function send(status) {
+      fetch("/api/resenas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + document.getElementById("token").value },
+        body: JSON.stringify({ action: "moderate", id: document.getElementById("rid").value, status: status })
+      }).then(function (r) { return r.text().then(function (t) { document.getElementById("out").textContent = r.status + " " + t; }); });
+    }
+    form.addEventListener("submit", function (e) { e.preventDefault(); send("approved"); });
+    document.getElementById("rej").addEventListener("click", function () { send("rejected"); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+/**
+ * Reseñas. CommonJS a propósito: un `import` en este archivo hace que
+ * Vercel aborte la función antes de ejecutar nada (FUNCTION_INVOCATION_FAILED).
+ * Sin DATABASE_URL responde 200 y una lista vacía. No inventa reseñas.
+ */
+var crypto = require("node:crypto");
+
+var SERVICES = [
+  "construccion",
+  "reformas",
+  "pintura",
+  "personal",
+  "limpieza-turistica",
+  "limpieza-fin-obra",
+  "montaje"
+];
+var URLISH = /(https?:\/\/|www\.)/i;
+var SPAM = /\b(viagra|casino|porn|xxx|puto|puta|cabron|cabrón|mierda|fuck|shit|asshole|bastard|bitch)\b/i;
+
+function empty(response) {
+  response.status(200).json({
+    available: false,
+    configured: false,
+    reviews: [],
+    count: 0,
+    average: null
+  });
+}
+
+function clean(value, max) {
+  return String(value || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/[\u0000-\u001F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function validate(body) {
+  if (body && typeof body.company_site === "string" && body.company_site.trim()) {
+    return { ok: false, error: "spam" };
+  }
+  var name = clean(body && body.name, 80);
+  var comment = clean(body && body.comment, 500);
+  var serviceRaw = clean(body && body.service, 40);
+  var rating = Number(body && body.rating);
+  if (!name || name.length < 2) return { ok: false, error: "name" };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: "rating" };
+  if (comment.length < 10 || comment.length > 500) return { ok: false, error: "comment" };
+  if (URLISH.test(name) || URLISH.test(comment) || SPAM.test(name) || SPAM.test(comment)) {
+    return { ok: false, error: "blocked" };
+  }
+  return {
+    ok: true,
+    review: {
+      id: crypto.randomBytes(8).toString("hex"),
+      name: name,
+      service: SERVICES.indexOf(serviceRaw) >= 0 ? serviceRaw : "",
+      rating: rating,
+      comment: comment
+    }
+  };
+}
+
+function toPublic(rows) {
+  var reviews = (rows || []).map(function (row) {
+    return {
+      id: row.id,
+      name: row.name,
+      service: row.service || "",
+      rating: Number(row.rating),
+      comment: row.comment,
+      createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at || ""),
+      likes: Number(row.likes) || 0
+    };
+  });
+  var count = reviews.length;
+  var average = count
+    ? Math.round((reviews.reduce(function (sum, item) { return sum + item.rating; }, 0) / count) * 10) / 10
+    : null;
+  return { available: true, configured: true, reviews: reviews, count: count, average: average };
+}
+
+async function database() {
+  var url = process.env.DATABASE_URL;
+  if (!url) return null;
+  var imported = await import("@neondatabase/serverless");
+  var sql = imported.neon(url);
+  await sql`CREATE TABLE IF NOT EXISTS hiromi_reviews (
+    id text PRIMARY KEY,
+    name text NOT NULL,
+    service text NOT NULL DEFAULT '',
+    rating integer NOT NULL,
+    comment text NOT NULL,
+    status text NOT NULL,
+    likes integer NOT NULL DEFAULT 0,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`;
+  return sql;
+}
+
+async function turnstileOk(token, request) {
+  if (!token) return true;
+  var secret = process.env.TURNSTILE_SECRET_KEY || "1x0000000000000000000000000000000AA";
+  var params = new URLSearchParams();
+  params.set("secret", secret);
+  params.set("response", token);
+  var forwarded = request.headers && request.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded) params.set("remoteip", forwarded.split(",")[0].trim());
+  var result = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: params
+  });
+  var data = await result.json();
+  return !!(data && data.success);
+}
+
+async function handler(request, response) {
+  try {
+    var sql = await database();
+    if (!sql) {
+      empty(response);
+      return;
+    }
+    if (request.method === "GET") {
+      var rows = await sql`SELECT id, name, service, rating, comment, likes, created_at
+        FROM hiromi_reviews
+        WHERE status = 'approved'
+        ORDER BY created_at DESC`;
+      response.status(200).json(toPublic(rows));
+      return;
+    }
+    if (request.method !== "POST") {
+      response.status(405).json({ error: "method" });
+      return;
+    }
+    var body = request.body || {};
+    var token = typeof body.turnstile === "string" ? body.turnstile : "";
+    if (token && !(await turnstileOk(token, request))) {
+      response.status(400).json({ error: "turnstile" });
+      return;
+    }
+    var checked = validate(body);
+    if (!checked.ok) {
+      response.status(400).json({ error: checked.error });
+      return;
+    }
+    var review = checked.review;
+    await sql`INSERT INTO hiromi_reviews (id, name, service, rating, comment, status)
+      VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, 'approved')`;
+    response.status(200).json({ ok: true, status: "approved" });
+  } catch (error) {
+    empty(response);
+  }
+}
+
+module.exports = handler;

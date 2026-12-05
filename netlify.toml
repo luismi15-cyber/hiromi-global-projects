@@ -1,0 +1,21 @@
+# Sitio estático. No hay comando de build.
+[build]
+  publish = "."
+  # La tarjeta y los trípticos son piezas de imprenta: no se publican.
+  command = "rm -rf impresos assets/descargas capturas materials/tarjeta.html materials/triptico.html materials/tarjeta-export.html materials/tarjeta-faces.css materials/print.css"
+
+[[redirects]]
+  from = "/api/visitas"
+  to = "/.netlify/functions/visitas"
+  status = 200
+
+[[redirects]]
+  from = "/api/resenas"
+  to = "/.netlify/functions/resenas"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
