@@ -446,6 +446,25 @@ html[data-applied="dark"] .review-soon {
   backdrop-filter: blur(12px);
 }
 .review-card .review-stars { color: #f5b301; font-size: 18px; letter-spacing: 0.08em; margin: 0; }
+.review-stars .rating-star {
+  color: transparent;
+  background-image: linear-gradient(90deg, #f5b301 var(--fill), #c5d0da var(--fill));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+.review-form .stars .rating-star {
+  color: transparent;
+  background-image: linear-gradient(90deg, #f5b301 var(--fill), #6d7f8e var(--fill));
+  background-clip: text;
+  -webkit-background-clip: text;
+  cursor: pointer;
+  font-size: 45px;
+  line-height: 1;
+}
+html[data-applied="dark"] .review-form .stars .rating-star {
+  background-image: linear-gradient(90deg, #f5b301 var(--fill), rgba(255, 255, 255, 0.62) var(--fill));
+}
+.review-form .stars:focus-visible { outline: 2px solid #1b6b43; outline-offset: 4px; }
 .review-card h3 { margin: 0.25rem 0 0; font-weight: 750; }
 .review-card .review-meta { color: var(--muted); margin: 0.15rem 0 0.4rem; }
 .like-btn[aria-pressed="true"] { color: #e23b4a; }
@@ -473,21 +492,12 @@ html[data-applied="dark"] .review-form select {
 }
 html[data-applied="dark"] .review-form ::placeholder { color: #c5d4e0; }
 .star-field { display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap; }
-.review-form .stars button {
-  font-family: var(--font);
-  font-size: 45px;
-  line-height: 1;
+.review-form .stars .rating-star {
   width: 46px;
-  min-width: 46px;
-  height: 46px;
   min-height: 44px;
-  padding: 0;
-  color: #6d7f8e;
+  cursor: pointer;
+  font-family: var(--font);
 }
-html[data-applied="dark"] .review-form .stars button { color: rgba(255, 255, 255, 0.62); }
-.review-form .stars button:hover,
-.review-form .stars button:focus-visible,
-.review-form .stars button.is-on { color: #F5B301; }
 .review-form .btn-primary {
   margin-top: 0.95rem;
   min-height: 44px;
@@ -503,16 +513,6 @@ html[data-applied="dark"] .review-form .stars button { color: rgba(255, 255, 255
 .review-form .btn-primary:hover { background: #165a38; color: #fff; }
 .review-stars { color: var(--gold); letter-spacing: 0.08em; margin: 0; }
 .stars { display: flex; gap: 0.2rem; }
-.stars button {
-  border: 0;
-  background: transparent;
-  color: #c5d0da;
-  font-size: 1.6rem;
-  min-width: 44px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.stars button.is-on { color: var(--gold); }
 #review-turnstile {
   width: 100%;
   max-width: 100%;
@@ -558,6 +558,19 @@ html[data-applied="dark"] .review-form .stars button { color: rgba(255, 255, 255
   line-height: 1;
   color: var(--muted);
 }
+.useful-link {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  cursor: pointer;
+}
+.useful-link:hover,
+.useful-link:focus-visible { color: var(--navy); text-decoration: underline; }
+.like-btn:disabled,
+.useful-link:disabled { cursor: default; opacity: 0.8; }
+.like-status { font-size: 0.78rem; }
 .like-btn.is-pop { animation: pop 0.35s ease; }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.28); } 100% { transform: scale(1); } }
 html[data-applied="dark"] .like-btn { background: transparent; color: #c5d4e0; }

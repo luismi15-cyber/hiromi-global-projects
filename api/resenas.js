@@ -45,7 +45,9 @@ function validate(body) {
   var serviceRaw = clean(body && body.service, 40);
   var rating = Number(body && body.rating);
   if (!name || name.length < 2) return { ok: false, error: "name" };
-  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, error: "rating" };
+  if (!Number.isFinite(rating) || rating < 0.5 || rating > 5 || !Number.isInteger(rating * 2)) {
+    return { ok: false, error: "rating" };
+  }
   if (comment.length < 10 || comment.length > 500) return { ok: false, error: "comment" };
   if (URLISH.test(name) || URLISH.test(comment) || SPAM.test(name) || SPAM.test(comment)) {
     return { ok: false, error: "blocked" };
@@ -90,12 +92,21 @@ async function database() {
     id text PRIMARY KEY,
     name text NOT NULL,
     service text NOT NULL DEFAULT '',
-    rating integer NOT NULL,
+    rating numeric(2,1) NOT NULL,
     comment text NOT NULL,
     status text NOT NULL,
     likes integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now()
   )`;
+  var ratingColumn = await sql`SELECT data_type FROM information_schema.columns
+    WHERE table_schema = current_schema()
+      AND table_name = 'hiromi_reviews'
+      AND column_name = 'rating'`;
+  if (ratingColumn[0] && ratingColumn[0].data_type !== "numeric") {
+    await sql`ALTER TABLE hiromi_reviews
+      ALTER COLUMN rating TYPE numeric(2,1)
+      USING rating::numeric(2,1)`;
+  }
   return sql;
 }
 
@@ -136,6 +147,23 @@ async function handler(request, response) {
       return;
     }
     var body = request.body || {};
+    if (body.action === "like") {
+      var id = typeof body.id === "string" ? body.id : "";
+      if (!/^[a-f0-9]{16}$/i.test(id)) {
+        response.status(400).json({ error: "review" });
+        return;
+      }
+      var likedRows = await sql`UPDATE hiromi_reviews
+        SET likes = likes + 1
+        WHERE id = ${id} AND status = 'approved'
+        RETURNING likes`;
+      if (!likedRows.length) {
+        response.status(404).json({ error: "review" });
+        return;
+      }
+      response.status(200).json({ ok: true, likes: Number(likedRows[0].likes) });
+      return;
+    }
     var token = typeof body.turnstile === "string" ? body.turnstile : "";
     if (token && !(await turnstileOk(token, request))) {
       response.status(400).json({ error: "turnstile" });
@@ -151,7 +179,8 @@ async function handler(request, response) {
       VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, 'approved')`;
     response.status(200).json({ ok: true, status: "approved" });
   } catch (error) {
-    empty(response);
+    console.error("Failed to handle reviews request", error);
+    response.status(500).json({ error: "internal" });
   }
 }
 

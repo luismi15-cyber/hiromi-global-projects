@@ -188,43 +188,89 @@
     var span = el.querySelector("[data-lang='" + lang() + "']");
     return span ? span.textContent : el.textContent;
   }
-  function starsText(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+  function starsText(target, value) {
+    target.textContent = "";
+    target.setAttribute("aria-label", t(value + (value === 1 ? " estrella" : " estrellas"), value + (value === 1 ? " star" : " stars")));
+    for (var i = 1; i <= 5; i += 1) {
+      var star = document.createElement("span");
+      star.className = "rating-star";
+      star.textContent = "★";
+      star.style.setProperty("--fill", Math.max(0, Math.min(100, (value - i + 1) * 100)) + "%");
+      star.setAttribute("aria-hidden", "true");
+      target.appendChild(star);
+    }
+  }
 
   var labelsEs = ["", "Insuficiente", "Regular", "Correcto", "Muy bien", "Excelente"];
   var labelsEn = ["", "Poor", "Fair", "Fine", "Very good", "Excellent"];
   function paintStars(value, preview) {
     if (!stars) return;
     var shown = preview || value;
-    stars.querySelectorAll("[data-star]").forEach(function (btn) {
-      var n = Number(btn.getAttribute("data-star"));
-      btn.classList.toggle("is-on", n <= shown);
-      btn.setAttribute("aria-checked", String(n === value));
+    stars.querySelectorAll(".rating-star").forEach(function (star, index) {
+      star.style.setProperty("--fill", Math.max(0, Math.min(100, (shown - index) * 100)) + "%");
     });
+    stars.setAttribute("aria-valuenow", String(value));
+    stars.setAttribute("aria-valuetext", value ? value + " " + t("de 5 estrellas", "out of 5 stars") : "");
     var label = document.getElementById("star-label");
-    if (label) label.textContent = shown ? (lang() === "en" ? labelsEn[shown] : labelsEs[shown]) : "";
+    var whole = Math.floor(shown);
+    var labelText = shown
+      ? (lang() === "en" ? labelsEn[whole] : labelsEs[whole]) + (shown % 1 ? "½" : "")
+      : t("Pulse una estrella", "Choose a star");
+    if (label) label.textContent = labelText;
   }
 
   if (stars) {
-    stars.querySelectorAll("[data-star]").forEach(function (btn) {
-      btn.addEventListener("mouseenter", function () { paintStars(rating, Number(btn.getAttribute("data-star"))); });
-      btn.addEventListener("focus", function () { paintStars(rating, Number(btn.getAttribute("data-star"))); });
-      btn.addEventListener("click", function () {
-        rating = Number(btn.getAttribute("data-star"));
-        paintStars(rating, 0);
-      });
+    function ratingAtPointer(event) {
+      var star = event.target.closest(".rating-star");
+      if (!star || !stars.contains(star)) return 0;
+      var index = Array.prototype.indexOf.call(stars.children, star);
+      var rect = star.getBoundingClientRect();
+      return index + (event.clientX - rect.left < rect.width / 2 ? 0.5 : 1);
+    }
+    stars.addEventListener("pointermove", function (event) {
+      var preview = ratingAtPointer(event);
+      if (preview) paintStars(rating, preview);
     });
-    stars.addEventListener("mouseleave", function () { paintStars(rating, 0); });
+    stars.addEventListener("pointerleave", function () { paintStars(rating, 0); });
+    stars.addEventListener("click", function (event) {
+      rating = ratingAtPointer(event);
+      if (rating) paintStars(rating, 0);
+    });
     stars.addEventListener("keydown", function (event) {
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      if (!["ArrowRight", "ArrowUp", "ArrowLeft", "ArrowDown", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
-      rating = Math.min(5, Math.max(1, (rating || 0) + (event.key === "ArrowRight" ? 1 : -1)));
+      if (event.key === "Home") rating = 0.5;
+      else if (event.key === "End") rating = 5;
+      else rating = Math.min(5, Math.max(0.5, rating + (event.key === "ArrowRight" || event.key === "ArrowUp" ? 0.5 : -0.5)));
       paintStars(rating, 0);
-      var current = stars.querySelector("[data-star='" + rating + "']");
-      if (current) current.focus();
     });
+    paintStars(0, 0);
   }
 
   function likedKey(id) { return "hiromi-like-" + id; }
+  function updateLikeCards(id, state) {
+    document.querySelectorAll(".review-card[data-review-id]").forEach(function (card) {
+      if (card.getAttribute("data-review-id") !== id) return;
+      var like = card.querySelector(".like-btn");
+      var useful = card.querySelector(".useful-link");
+      var count = card.querySelector(".like-count");
+      var status = card.querySelector(".like-status");
+      if (like) {
+        like.textContent = state.liked ? "♥" : "♡";
+        like.disabled = state.liked || state.pending;
+        like.setAttribute("aria-pressed", state.liked ? "true" : "false");
+        like.setAttribute("aria-busy", state.pending ? "true" : "false");
+      }
+      if (useful) {
+        useful.textContent = state.liked ? t("Gracias", "Thank you") : t("¿Le resultó útil?", "Was this useful?");
+        useful.disabled = state.liked || state.pending;
+        useful.setAttribute("aria-pressed", state.liked ? "true" : "false");
+        useful.setAttribute("aria-busy", state.pending ? "true" : "false");
+      }
+      if (count && state.likes !== undefined) count.textContent = String(state.likes);
+      if (status) status.textContent = state.error || "";
+    });
+  }
   function when(iso) {
     var date = new Date(iso);
     if (isNaN(date.getTime())) return "";
@@ -254,7 +300,7 @@
     top.appendChild(who);
     var stars = document.createElement("p");
     stars.className = "review-stars";
-    stars.textContent = starsText(item.rating);
+    starsText(stars, Number(item.rating) || 0);
     var body = document.createElement("p");
     body.className = "review-body";
     var text = item.comment || "";
@@ -272,39 +318,71 @@
     } else body.textContent = text;
     var useful = document.createElement("p");
     useful.className = "review-useful";
-    var ask = document.createElement("span");
-    ask.textContent = t("¿Le resultó útil?", "Was this useful?");
+    var liked = false;
+    try { liked = localStorage.getItem(likedKey(item.id)) === "1"; } catch (error) {}
+    var usefulButton = document.createElement("button");
+    usefulButton.type = "button";
+    usefulButton.className = "useful-link";
+    usefulButton.textContent = liked ? t("Gracias", "Thank you") : t("¿Le resultó útil?", "Was this useful?");
+    usefulButton.disabled = liked;
+    usefulButton.setAttribute("aria-pressed", liked ? "true" : "false");
     var like = document.createElement("button");
     like.type = "button";
     like.className = "like-btn";
-    var liked = false;
-    try { liked = localStorage.getItem(likedKey(item.id)) === "1"; } catch (error) {}
     like.textContent = liked ? "♥" : "♡";
+    like.disabled = liked;
     like.setAttribute("aria-pressed", liked ? "true" : "false");
+    card.setAttribute("data-review-id", item.id);
     like.setAttribute("aria-label", t("Me gusta", "Like"));
     var count = document.createElement("span");
     count.className = "like-count";
     count.textContent = String(item.likes || 0);
-    like.addEventListener("click", function () {
-      try { if (localStorage.getItem(likedKey(item.id)) === "1") return; } catch (error) {}
+    var likeStatus = document.createElement("span");
+    likeStatus.className = "like-status";
+    likeStatus.setAttribute("role", "status");
+    likeStatus.setAttribute("aria-live", "polite");
+    function submitLike() {
+      if (liked) return;
+      updateLikeCards(item.id, { liked: false, pending: true });
       fetch("/api/resenas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "like", id: item.id })
-      }).then(function (r) { return r.json(); }).then(function (payload) {
-        if (!payload || !payload.ok) return;
+      }).then(function (r) {
+        return r.json().then(function (payload) { return { ok: r.ok, payload: payload }; });
+      }).then(function (result) {
+        var payload = result.payload;
+        if (!result.ok || !payload || !payload.ok || !Number.isFinite(Number(payload.likes))) {
+          throw new Error("like failed");
+        }
+        liked = true;
         try { localStorage.setItem(likedKey(item.id), "1"); } catch (error) {}
-        like.textContent = "♥";
-        count.textContent = String(payload.likes);
-        like.setAttribute("aria-pressed", "true");
-        like.classList.remove("is-pop");
-        void like.offsetWidth;
-        like.classList.add("is-pop");
-      }).catch(function () {});
-    });
-    useful.appendChild(ask);
+        updateLikeCards(item.id, { liked: true, pending: false, likes: Number(payload.likes) });
+        document.querySelectorAll(".review-card[data-review-id]").forEach(function (reviewCard) {
+          if (reviewCard.getAttribute("data-review-id") === item.id) {
+            var button = reviewCard.querySelector(".like-btn");
+            if (button) {
+              button.classList.remove("is-pop");
+              void button.offsetWidth;
+              button.classList.add("is-pop");
+            }
+          }
+        });
+      }).catch(function () {
+        updateLikeCards(item.id, {
+          liked: false,
+          pending: false,
+          likes: Number(item.likes) || 0,
+          error: t("No se pudo registrar. Inténtelo de nuevo.", "Could not register your like. Please try again.")
+        });
+      });
+    }
+    usefulButton.addEventListener("click", submitLike);
+    like.addEventListener("click", submitLike);
+    useful.appendChild(usefulButton);
     useful.appendChild(like);
     useful.appendChild(count);
+    useful.appendChild(likeStatus);
     card.appendChild(top);
     card.appendChild(stars);
     card.appendChild(body);
@@ -328,7 +406,7 @@
         figure.textContent = String(data.average);
         var stars = document.createElement("p");
         stars.className = "review-stars";
-        stars.textContent = starsText(Math.round(Number(data.average) || 0));
+        starsText(stars, Number(data.average) || 0);
         var total = document.createElement("p");
         total.className = "review-total";
         total.textContent = count + " " + t(count === 1 ? "opinión" : "opiniones", count === 1 ? "review" : "reviews");
@@ -337,19 +415,23 @@
         score.appendChild(total);
         var bars = document.createElement("div");
         bars.className = "review-bars";
-        var buckets = [0, 0, 0, 0, 0];
-        (data.reviews || []).forEach(function (item) { if (item.rating >= 1 && item.rating <= 5) buckets[item.rating - 1] += 1; });
-        for (var s = 5; s >= 1; s -= 1) {
+        var buckets = {};
+        for (var bucket = 0.5; bucket <= 5; bucket += 0.5) buckets[bucket] = 0;
+        (data.reviews || []).forEach(function (item) {
+          var score = Number(item.rating);
+          if (buckets[score] !== undefined) buckets[score] += 1;
+        });
+        for (var s = 5; s >= 0.5; s -= 0.5) {
           var row = document.createElement("div");
           row.className = "dist";
           var name = document.createElement("span");
-          name.textContent = String(s);
+          name.textContent = Number.isInteger(s) ? String(s) : s.toFixed(1);
           var bar = document.createElement("i");
           var fill = document.createElement("b");
-          fill.style.width = Math.round((buckets[s - 1] / count) * 100) + "%";
+          fill.style.width = Math.round((buckets[s] / count) * 100) + "%";
           bar.appendChild(fill);
           var num = document.createElement("span");
-          num.textContent = String(buckets[s - 1]);
+          num.textContent = String(buckets[s]);
           row.appendChild(name);
           row.appendChild(bar);
           row.appendChild(num);
@@ -420,7 +502,7 @@
     var constructive = /\b(mejor|suger\w*|detalle|plazo|acabad\w*|limpieza|podr[ií]a|aunque|sin\s+embargo|falta|retraso|comunicaci[oó]n|puntual|calidad|equipo|presupuesto|however|suggest\w*|could|finish|delay|communication|clean\w*|quality|team|quote|would)\b/i;
     if (insult.test(text)) return true;
     if (rating >= 3 && rating <= 5 && !hostile.test(text)) return false;
-    if (rating >= 1 && rating <= 2 && text.length >= 40 && constructive.test(text) && !hostile.test(text)) return false;
+    if (rating >= 0.5 && rating < 3 && text.length >= 40 && constructive.test(text) && !hostile.test(text)) return false;
     return true;
   }
 
@@ -475,7 +557,10 @@
       });
     });
     loadReviews();
-    document.addEventListener("hiromi-lang", loadReviews);
+    document.addEventListener("hiromi-lang", function () {
+      paintStars(rating, 0);
+      loadReviews();
+    });
     var reviewBox = document.getElementById("review-turnstile");
     function paintReviewGate(sitekey) {
       if (!reviewBox || !window.turnstile) return;

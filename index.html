@@ -792,12 +792,12 @@
         <form id="review-form" class="review-form">
           <p class="hp"><label>Web<input name="company_site" tabindex="-1" autocomplete="off"></label></p>
           <div class="star-field">
-            <div id="review-stars" class="stars" role="radiogroup" aria-label="Valoración">
-              <button type="button" role="radio" data-star="1" aria-checked="false">★</button>
-              <button type="button" role="radio" data-star="2" aria-checked="false">★</button>
-              <button type="button" role="radio" data-star="3" aria-checked="false">★</button>
-              <button type="button" role="radio" data-star="4" aria-checked="false">★</button>
-              <button type="button" role="radio" data-star="5" aria-checked="false">★</button>
+            <div id="review-stars" class="stars" role="slider" tabindex="0" aria-label="Valoración" aria-valuemin="0" aria-valuemax="5" aria-valuestep="0.5" aria-valuenow="0">
+              <span class="rating-star" aria-hidden="true">★</span>
+              <span class="rating-star" aria-hidden="true">★</span>
+              <span class="rating-star" aria-hidden="true">★</span>
+              <span class="rating-star" aria-hidden="true">★</span>
+              <span class="rating-star" aria-hidden="true">★</span>
             </div>
             <p id="star-label" aria-live="polite"><span data-lang="es">Pulse una estrella</span><span data-lang="en">Choose a star</span></p>
           </div>
