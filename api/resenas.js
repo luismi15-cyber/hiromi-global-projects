@@ -15,7 +15,30 @@ var SERVICES = [
   "montaje"
 ];
 var URLISH = /(https?:\/\/|www\.)/i;
-var SPAM = /\b(viagra|casino|porn|xxx|puto|puta|cabron|cabrón|mierda|fuck|shit|asshole|bastard|bitch)\b/i;
+var SPAM = /\b(viagra|casino|porn|xxx)\b/i;
+
+/* Moderación: vocabulario grosero e insultos. Se comprueba el nombre y el
+   comentario, en español e inglés, con y sin tildes, y con letras repetidas
+   (mierdaaa). Las palabras de la lista son insultos claros; las opiniones
+   normales, aunque sean críticas (retraso, precio, calidad, "no me gustó"),
+   pasan sin problema. */
+var BLOCKED_WORDS = ["puto", "puta", "putos", "putas", "cabron", "cabrones", "cabronazo", "mierda", "mierdas", "joder", "jodido", "jodida", "jodidos", "gilipollas", "idiota", "idiotas", "imbecil", "imbeciles", "subnormal", "subnormales", "hijoputa", "maldito", "maldita", "malditos", "desgraciado", "desgraciada", "sinverguenza", "sinverguenzas", "cerdo", "cerda", "cerdos", "asqueroso", "asquerosa", "asquerosos", "culo", "culos", "hostia", "hostias", "pendejo", "pendeja", "pendejos", "zorra", "zorras", "perra", "perras", "mamon", "fuck", "fucking", "shit", "asshole", "bitch", "bastard", "dick", "cunt", "whore", "slut", "motherfucker"];
+var BLOCKED_PHRASES = ["hijo de puta", "hijo de la gran puta", "me cago en"];
+function normalizeText(value) {
+  return String(value || "").toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/(.)\1{2,}/g, "$1")
+    .replace(/\s+/g, " ").trim();
+}
+function hasBlocked(text) {
+  var raw = String(text || "");
+  if (/\bco\u00f1o\b/i.test(raw)) return true;
+  var clean = normalizeText(raw);
+  var words = new RegExp("\\b(?:" + BLOCKED_WORDS.join("|") + ")\\b");
+  if (words.test(clean)) return true;
+  return BLOCKED_PHRASES.some(function (phrase) { return clean.indexOf(phrase) !== -1; });
+}
 
 function empty(response) {
   response.status(200).json({
@@ -49,7 +72,7 @@ function validate(body) {
     return { ok: false, error: "rating" };
   }
   if (comment.length < 10 || comment.length > 500) return { ok: false, error: "comment" };
-  if (URLISH.test(name) || URLISH.test(comment) || SPAM.test(name) || SPAM.test(comment)) {
+  if (URLISH.test(name) || URLISH.test(comment) || SPAM.test(name) || SPAM.test(comment) || hasBlocked(name) || hasBlocked(comment)) {
     return { ok: false, error: "blocked" };
   }
   return {

@@ -51,9 +51,15 @@
   function syncLang() {
     var lang = root.lang === "en" ? "en" : "es";
     panel.querySelectorAll("[data-set-lang]").forEach(function (btn) {
-      btn.setAttribute("aria-pressed", btn.getAttribute("data-set-lang") === lang ? "true" : "false");
+      var code = btn.getAttribute("data-set-lang");
+      btn.setAttribute("aria-pressed", code === lang ? "true" : "false");
+      /* ES = España, EN = England. Nunca un ES en el botón inglés. */
+      var label = btn.querySelector("span");
+      if (label) label.textContent = code === "en" ? "EN" : "ES";
+      btn.setAttribute("lang", code === "en" ? "en" : "es");
     });
   }
+  syncLang();
 
   panel.querySelectorAll("[data-set-lang]").forEach(function (btn) {
     btn.addEventListener("click", function () {

@@ -495,6 +495,29 @@
     });
   }
 
+  /* Moderación en el cliente (misma lista que el servidor): si la reseña
+     tiene vocabulario grosero o insultos no se envía y se avisa en español. */
+  var BLOCKED_WORDS = ["puto", "puta", "putos", "putas", "cabron", "cabrones", "cabronazo", "mierda", "mierdas", "joder", "jodido", "jodida", "jodidos", "gilipollas", "idiota", "idiotas", "imbecil", "imbeciles", "subnormal", "subnormales", "hijoputa", "maldito", "maldita", "malditos", "desgraciado", "desgraciada", "sinverguenza", "sinverguenzas", "cerdo", "cerda", "cerdos", "asqueroso", "asquerosa", "asquerosos", "culo", "culos", "hostia", "hostias", "pendejo", "pendeja", "pendejos", "zorra", "zorras", "perra", "perras", "mamon", "fuck", "fucking", "shit", "asshole", "bitch", "bastard", "dick", "cunt", "whore", "slut", "motherfucker"];
+  var BLOCKED_PHRASES = ["hijo de puta", "hijo de la gran puta", "me cago en"];
+  function normalizeReviewText(value) {
+    return String(value || "").toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/(.)\1{2,}/g, "$1")
+      .replace(/\s+/g, " ").trim();
+  }
+  function hasBlockedReview(text) {
+    var raw = String(text || "");
+    if (/\bco\u00f1o\b/i.test(raw)) return true;
+    var clean = normalizeReviewText(raw);
+    var words = new RegExp("\\b(?:" + BLOCKED_WORDS.join("|") + ")\\b");
+    if (words.test(clean)) return true;
+    return BLOCKED_PHRASES.some(function (phrase) { return clean.indexOf(phrase) !== -1; });
+  }
+  function blockedNote() {
+    return t("Tu reseña no se envió porque contiene palabras groseras o insultos. Puedes escribir tu opinión con otras palabras y volver a enviarla.", "Your review was not sent because it contains rude words or insults. You can write your opinion in other words and send it again.");
+  }
+
   function reviewHeld(name, comment, rating) {
     var text = String(name || "") + " " + String(comment || "");
     var insult = /\b(idiota|imb[eé]cil|subnormal|gilipollas|hijo\s*de\s*puta|hijoputa|cabron|cabrón|puto|puta|mierda|estafa|estafadores|timo|basura|asco|asqueroso|in[uú]til|fuck|shit|asshole|bitch|scam|trash|disgusting|useless)\b/i;
@@ -524,6 +547,10 @@
         try { token = window.turnstile.getResponse(widget.dataset.widgetId || "") || ""; } catch (error) { token = ""; }
       }
       payload.turnstile = token;
+      if (hasBlockedReview(payload.name) || hasBlockedReview(payload.comment)) {
+        if (note) { note.classList.remove("is-ok"); note.textContent = blockedNote(); }
+        return;
+      }
       fetch("/api/resenas", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -537,7 +564,12 @@
           return;
         }
         if (!result.ok) {
-          if (note) note.textContent = t("Revise el nombre, las estrellas y el comentario (10 a 500 caracteres, sin enlaces).", "Check the name, the stars and the comment (10 to 500 characters, no links).");
+          if (note) {
+            note.classList.remove("is-ok");
+            note.textContent = result.body && result.body.error === "blocked"
+              ? blockedNote()
+              : t("Revise el nombre, las estrellas y el comentario (10 a 500 caracteres, sin enlaces).", "Check the name, the stars and the comment (10 to 500 characters, no links).");
+          }
           return;
         }
         form.reset();

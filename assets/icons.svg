@@ -23,27 +23,13 @@
     <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M12 21s6.2-5.2 6.2-10a6.2 6.2 0 1 0-12.4 0C5.8 15.8 12 21 12 21z"/>
     <circle cx="12" cy="11" r="2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
-  <symbol id="construction" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3.5 5.5h17M3.5 9.5h17M3.5 13.5h17M3.5 17.5h17M3.5 5.5V17.5M20.5 5.5V17.5M8 5.5v4M12.5 9.5v4M8 13.5v4M16 5.5v4M16 13.5v4"/>
-  </symbol>
-  <symbol id="renovation" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3.5 11.2 12 4l8.5 7.2M6 10.6V20h12v-9.4M10.2 20v-4.6h3.6V20"/>
-  </symbol>
-  <symbol id="painting" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M8 5h9.2v5.2H8zM12.6 10.2v2.2M6 12.4h13M12.6 12.4V19"/>
-  </symbol>
-  <symbol id="staff" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M6.2 8.2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM12 7.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM17.8 8.2a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM3.6 19.2v-.5a2.4 2.4 0 0 1 2.4-2.4h1.4a2.4 2.4 0 0 1 2.4 2.4v.5M9.2 19.2v-.6a2.6 2.6 0 0 1 2.6-2.6h.4a2.6 2.6 0 0 1 2.6 2.6v.6M14.4 19.2v-.5a2.4 2.4 0 0 1 2.4-2.4h1.2a2.4 2.4 0 0 1 2.4 2.4v.5"/>
-  </symbol>
-  <symbol id="cleaning" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M3.5 15.5V9.5M3.5 12.8h17V15.5M20.5 12.8V19M3.5 19h17M6.5 12.8V9h7v3.8"/>
-  </symbol>
-  <symbol id="broom" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M14.2 3.2 9 12.2M6.6 12.2h7.2M7 12.2 5.4 20.2M10.2 12.2v8M13.4 12.2l1.5 8M4.6 20.2h11.2"/>
-  </symbol>
-  <symbol id="furniture" viewBox="0 0 24 24">
-    <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="m7 5 10 14M5.6 7.2 8.4 6M15.2 18.4 18 17.2M17 5 7 19M18.2 7.4 15.6 6.2M8.6 18.2 6 17"/>
-  </symbol>
+  <symbol id="construction" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 20V9l8-5 8 5v11M4 20h16M7 13h2M11 13h2M7 17h2M11 17h2M16 4h5M18.5 4v4M18.5 8l3 2"/></symbol>
+  <symbol id="renovation" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-7 9 7M5 11v9h14v-9M9 20v-5h6v5"/></symbol>
+  <symbol id="painting" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 4h13v5H4zM10.5 9v8M7 17h7M8 17v3h5v-3"/></symbol>
+  <symbol id="staff" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M6 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 8a2.4 2.4 0 1 0 0-4.8A2.4 2.4 0 0 0 12 8zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM3 20c.5-3.5 1.8-5 3.5-5S9 16.5 9.5 20M9.5 20c.5-4 1.5-6 2.5-6s2 2 2.5 6M15 20c.5-3.5 1.8-5 3.5-5s3 1.5 3.5 5"/></symbol>
+  <symbol id="cleaning" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 19V9M3 13h18v6M21 13v7M3 19h18M7 13V8h7v5"/></symbol>
+  <symbol id="broom" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M13 3l5 7M9 10l7 2M11 12l-3 8M14 12l1 8M8 20h9"/></symbol>
+  <symbol id="furniture" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 4h16v16H4zM4 12h16M12 12v8M7 20v1M17 20v1"/></symbol>
   <symbol id="leaf" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M5 19C5 11 11 5 19 5c0 8-6 14-14 14zM9 15c2-2 4-5 6-8"/>
   </symbol>
