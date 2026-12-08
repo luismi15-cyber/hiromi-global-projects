@@ -1019,7 +1019,7 @@ section[id] {
 }
 
 .float-wa {
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  transition: none;
 }
 .float-wa .icon {
   width: 1.7rem;
@@ -1038,7 +1038,7 @@ section[id] {
   place-items: center;
   text-decoration: none;
   box-shadow: 0 10px 24px rgba(10, 37, 64, 0.2);
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  transition: none;
 }
 .float-ig {
   bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 136px);
@@ -1063,7 +1063,7 @@ section[id] {
   flex: none;
 }
 .head-social svg { width: 18px; height: 18px; display: block; }
-.header { transition: transform 0.35s ease; }
+.header { transition: none; }
 html.is-hide-chrome .header { transform: translateY(-110%); }
 html.is-hide-chrome .float-ig,
 html.is-hide-chrome .float-tt,
@@ -1080,7 +1080,7 @@ html.is-hide-chrome .to-top {
   left: auto;
   right: max(1.15rem, env(safe-area-inset-right));
   bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 204px);
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  transition: none;
   width: 44px;
   height: 44px;
   border-radius: 50%;

@@ -695,34 +695,34 @@
     });
   }
 
+  /* Ronda 5: flotantes + barra superior, instantaneos.
+     Al bajar (delta >= 2 px) se ocultan al instante; al subir
+     (delta <= -2 px) aparecen al instante. Sin acumular 60 px y sin
+     transicion (ver styles.css: transition: none). El umbral de 2 px
+     es solo anti-parpadeo por jitter de 1 px del scroll tactil.
+     Cerca de arriba (y < 48) siempre visibles. */
   var lastScroll = window.scrollY;
   var floatHidden = false;
-  var scrollAcc = 0;
   var scrollFrame = 0;
   window.addEventListener("scroll", function () {
     var y = window.scrollY;
     var delta = y - lastScroll;
     lastScroll = y;
-    if ((delta > 0 && scrollAcc < 0) || (delta < 0 && scrollAcc > 0)) scrollAcc = 0;
-    scrollAcc += delta;
     if (scrollFrame) return;
     scrollFrame = window.requestAnimationFrame(function () {
       scrollFrame = 0;
       if (lastScroll < 48) {
-        scrollAcc = 0;
         if (floatHidden) {
           floatHidden = false;
           document.documentElement.classList.remove("is-hide-chrome");
         }
         return;
       }
-      if (!floatHidden && scrollAcc >= 60) {
+      if (!floatHidden && delta >= 2) {
         floatHidden = true;
-        scrollAcc = 0;
         document.documentElement.classList.add("is-hide-chrome");
-      } else if (floatHidden && scrollAcc <= -12) {
+      } else if (floatHidden && delta <= -2) {
         floatHidden = false;
-        scrollAcc = 0;
         document.documentElement.classList.remove("is-hide-chrome");
       }
     });
