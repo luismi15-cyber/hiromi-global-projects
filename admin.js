@@ -200,7 +200,7 @@
     var mostrar = input.type === 'password';
     input.type = mostrar ? 'text' : 'password';
     b.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
-    b.textContent = mostrar ? '🙈' : '👁';
+    b.innerHTML = '<svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg>';
     input.focus();
   });
 
@@ -243,6 +243,8 @@
     cargarResumenInicio();
     actualizarBioPropia();
     mostrarPwa();
+    var hashTab = (location.hash || '').replace('#', '');
+    if (['contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad', 'instalar'].indexOf(hashTab) >= 0) irPestana(hashTab);
     // Aviso automático del historial al entrar: si se acerca al límite,
     // avisa arriba para descargar en Excel, Word o PDF y borrarlo.
     llamar('registro', {}).then(function (jr) {
@@ -591,7 +593,7 @@
     document.querySelectorAll('.menu-item[data-ir-pestana]').forEach(function (b) {
       b.classList.toggle('elegido', b.getAttribute('data-ir-pestana') === t);
     });
-    ['inicio', 'contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad'].forEach(function (x) {
+    ['inicio', 'contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad', 'instalar'].forEach(function (x) {
       $('tab-' + x).classList.toggle('oculto', x !== t);
     });
     cerrarAjustes(); cerrarMenuLateral();
@@ -601,6 +603,8 @@
     if (t === 'medios') pintarMedios();
     if (t === 'resenas') cargarResenas();
     if (t === 'inicio') cargarResumenInicio();
+    if (t === 'instalar') mostrarPwa();
+    try { if (history.replaceState) history.replaceState(null, '', '#' + t); } catch (e) {}
     window.scrollTo({ top: 0 });
   }
 
@@ -624,6 +628,7 @@
         var b = $('burbuja-resenas');
         if (b) { b.textContent = n > 0 ? n : ''; b.classList.toggle('oculto', n === 0); }
         var np = $('n-pendientes'); if (np) np.textContent = n > 0 ? '(' + n + ')' : '';
+        actualizarBadge(n);
       }
     } catch (e) {}
     try {
@@ -665,19 +670,19 @@
   function pintarEditor() {
     var c = contenido; if (!c) return;
     var h = '';
-    h += '<div class="tarjeta"><h2>🏠 Portada</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-inicio"/></svg> Portada</h2>'
       + campoIdiomas('portada.titulo', 'Título', c.portada.titulo)
       + campoIdiomas('portada.eslogan', 'Eslogan', c.portada.eslogan, true)
       + campoIdiomas('portada.cta', 'Botón de contacto', c.portada.cta)
       + campoIdiomas('portada.llamar', 'Botón: Llamar', c.portada.llamar)
       + campoIdiomas('portada.bajar', 'Botón: Bajar', c.portada.bajar)
       + campoIdiomas('portada.lema', 'Lema', c.portada.lema) + '</div>';
-    h += '<div class="tarjeta"><h2>👥 Quiénes somos</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-usuarios"/></svg> Quiénes somos</h2>'
       + campoIdiomas('quienesSomos.titulo', 'Título', c.quienesSomos.titulo)
       + campoIdiomas('quienesSomos.texto', 'Texto', c.quienesSomos.texto, true)
       + campoIdiomas('quienesSomos.cita', 'Cita', c.quienesSomos.cita)
       + campoIdiomas('quienesSomos.resumen', 'Resumen', c.quienesSomos.resumen, true) + '</div>';
-    h += '<div class="tarjeta"><h2>🛠️ Servicios (7)</h2>';
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-acceso"/></svg> Servicios (7)</h2>';
     c.servicios.forEach(function (s, i) {
       h += '<details class="servicio"><summary>' + esc(s.titulo.es || s.id) + '</summary>'
         + campoIdiomas('servicios.' + i + '.titulo', 'Título', s.titulo)
@@ -691,33 +696,33 @@
         + '</details>';
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>🏗️ Proyectos</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-foto"/></svg> Proyectos</h2>'
       + campoIdiomas('proyectos.titulo', 'Título', c.proyectos.titulo)
       + campoIdiomas('proyectos.intro', 'Introducción', c.proyectos.intro, true);
     c.proyectos.items.forEach(function (it, i) {
       h += campoIdiomas('proyectos.items.' + i + '.titulo', 'Proyecto ' + (i + 1), it.titulo);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>💎 Valor añadido</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-check"/></svg> Valor añadido</h2>'
       + campoIdiomas('valor.titulo', 'Título', c.valor.titulo);
     c.valor.items.forEach(function (it, i) {
       h += campoIdiomas('valor.items.' + i + '.titulo', 'Compromiso ' + (i + 1), it.titulo)
         + campoIdiomas('valor.items.' + i + '.texto', 'Texto ' + (i + 1), it.texto, true);
     });
     h += campoIdiomas('valor.cierre', 'Cierre', c.valor.cierre, true) + '</div>';
-    h += '<div class="tarjeta"><h2>🗺️ Cómo trabajamos</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-actividad"/></svg> Cómo trabajamos</h2>'
       + campoIdiomas('comoTrabajamos.titulo', 'Título', c.comoTrabajamos.titulo)
       + campoLista('comoTrabajamos.pasos', 'Pasos', c.comoTrabajamos.pasos)
       + campoIdiomas('comoTrabajamos.resultado', 'Qué queda hecho', c.comoTrabajamos.resultado, true) + '</div>';
-    h += '<div class="tarjeta"><h2>📅 Reserva</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-historial"/></svg> Reserva</h2>'
       + campoIdiomas('reserva.titulo', 'Título', c.reserva.titulo)
       + campoIdiomas('reserva.texto', 'Texto', c.reserva.texto, true)
       + campoIdiomas('reserva.cta', 'Botón', c.reserva.cta) + '</div>';
-    h += '<div class="tarjeta"><h2>📞 Contacto</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-telefono"/></svg> Contacto</h2>'
       + campoIdiomas('contacto.titulo', 'Título', c.contacto.titulo)
       + campoIdiomas('contacto.intro', 'Introducción', c.contacto.intro, true)
       + campoIdiomas('contacto.texto', 'Texto', c.contacto.texto, true) + '</div>';
-    h += '<div class="tarjeta"><h2>🧭 Menú y apariencia</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-menu"/></svg> Menú y apariencia</h2>'
       + campoIdiomas('menu.navegacion.quienesSomos', 'Menú: Quiénes somos', c.menu.navegacion.quienesSomos)
       + campoIdiomas('menu.navegacion.servicios', 'Menú: Servicios', c.menu.navegacion.servicios)
       + campoIdiomas('menu.navegacion.preguntas', 'Menú: Preguntas', c.menu.navegacion.preguntas)
@@ -729,7 +734,7 @@
       + campoIdiomas('menu.apariencia.oscuro', 'Apariencia: Oscuro', c.menu.apariencia.oscuro)
       + campoIdiomas('menu.apariencia.sistema', 'Apariencia: Sistema', c.menu.apariencia.sistema)
       + campoIdiomas('menu.pie.derechos', 'Pie: derechos reservados', c.menu.pie.derechos) + '</div>';
-    h += '<div class="tarjeta"><h2>🏷️ Etiquetas de servicios</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-texto"/></svg> Etiquetas de servicios</h2>'
       + '<p class="nota">Estos textos se repiten en los 7 servicios: se editan una sola vez aquí y cambian en todos.</p>'
       + campoIdiomas('serviciosEtiquetas.seccion', 'Sección', c.serviciosEtiquetas.seccion)
       + campoIdiomas('serviciosEtiquetas.titulo', 'Título', c.serviciosEtiquetas.titulo)
@@ -737,14 +742,14 @@
       + campoIdiomas('serviciosEtiquetas.verDetalle', 'Botón: Ver el detalle', c.serviciosEtiquetas.verDetalle)
       + campoIdiomas('serviciosEtiquetas.incluye', 'Etiqueta: Incluye', c.serviciosEtiquetas.incluye)
       + campoIdiomas('serviciosEtiquetas.espacios', 'Etiqueta: Espacios', c.serviciosEtiquetas.espacios) + '</div>';
-    h += '<div class="tarjeta"><h2>🚜 Obra y maquinaria</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-ajustes"/></svg> Obra y maquinaria</h2>'
       + campoIdiomas('maquinaria.titulo', 'Título', c.maquinaria.titulo)
       + campoIdiomas('maquinaria.subtitulo', 'Subtítulo', c.maquinaria.subtitulo);
     c.maquinaria.items.forEach(function (it, i) {
       h += campoIdiomas('maquinaria.items.' + i, 'Máquina ' + (i + 1), it);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>❓ Preguntas frecuentes</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-ayuda"/></svg> Preguntas frecuentes</h2>'
       + campoIdiomas('preguntas.seccion', 'Sección', c.preguntas.seccion)
       + campoIdiomas('preguntas.titulo', 'Título', c.preguntas.titulo);
     c.preguntas.items.forEach(function (it, i) {
@@ -752,7 +757,7 @@
         + campoIdiomas('preguntas.items.' + i + '.respuesta', 'Respuesta ' + (i + 1), it.respuesta, true);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>🛡️ Confianza y sellos</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-privacidad"/></svg> Confianza y sellos</h2>'
       + campoIdiomas('confianza.serviciosIntegrales', 'Servicios integrales', c.confianza.serviciosIntegrales)
       + campoIdiomas('confianza.idiomas', 'Idiomas', c.confianza.idiomas)
       + campoIdiomas('confianza.zona', 'Zona de trabajo', c.confianza.zona)
@@ -762,7 +767,7 @@
       + campoIdiomas('confianza.sinCookies', 'Sin cookies', c.confianza.sinCookies, true)
       + campoIdiomas('confianza.contactoDirecto', 'Contacto directo', c.confianza.contactoDirecto, true)
       + campoIdiomas('confianza.empresa', 'Empresa', c.confianza.empresa, true) + '</div>';
-    h += '<div class="tarjeta"><h2>📈 Actividad</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-actividad"/></svg> Actividad</h2>'
       + campoIdiomas('actividad.titulo', 'Título', c.actividad.titulo)
       + campoIdiomas('actividad.subtitulo', 'Subtítulo', c.actividad.subtitulo)
       + campoIdiomas('actividad.visitasHoy', 'Visitas de hoy', c.actividad.visitasHoy)
@@ -772,12 +777,12 @@
       + campoIdiomas('actividad.media', 'Media', c.actividad.media)
       + campoIdiomas('actividad.idiomas', 'Idiomas', c.actividad.idiomas)
       + campoIdiomas('actividad.zona', 'Zona', c.actividad.zona) + '</div>';
-    h += '<div class="tarjeta"><h2>🎓 Formación (curso PRL)</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-info"/></svg> Formación (curso PRL)</h2>'
       + campoIdiomas('formacion.seccion', 'Sección', c.formacion.seccion)
       + campoIdiomas('formacion.titulo', 'Título', c.formacion.titulo, true)
       + campoIdiomas('formacion.texto', 'Texto', c.formacion.texto, true)
       + campoIdiomas('formacion.cta', 'Botón', c.formacion.cta) + '</div>';
-    h += '<div class="tarjeta"><h2>⭐ Reseñas (etiquetas del formulario)</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-resena"/></svg> Reseñas (etiquetas del formulario)</h2>'
       + '<p class="nota">Las opiniones que dejan los clientes no se editan aquí: se moderan solas (sin vocabulario grosero). Aquí solo se editan los textos del formulario.</p>'
       + campoIdiomas('resenas.seccion', 'Sección', c.resenas.seccion)
       + campoIdiomas('resenas.titulo', 'Título', c.resenas.titulo)
@@ -788,7 +793,7 @@
       + campoIdiomas('resenas.servicio', 'Servicio', c.resenas.servicio)
       + campoIdiomas('resenas.comentario', 'Comentario', c.resenas.comentario)
       + campoIdiomas('resenas.enviar', 'Enviar reseña', c.resenas.enviar) + '</div>';
-    h += '<div class="tarjeta"><h2>🧮 Calculadora de proyecto</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-actividad"/></svg> Calculadora de proyecto</h2>'
       + campoIdiomas('calculadora.titulo', 'Título', c.calculadora.titulo)
       + campoIdiomas('calculadora.subtitulo', 'Subtítulo', c.calculadora.subtitulo)
       + campoIdiomas('calculadora.texto', 'Texto', c.calculadora.texto, true)
@@ -799,7 +804,7 @@
       + campoIdiomas('calculadora.tamanoGrande', 'Espacio grande', c.calculadora.tamanoGrande)
       + campoIdiomas('calculadora.sinLineas', 'Sin líneas marcadas', c.calculadora.sinLineas)
       + campoIdiomas('calculadora.primerPaso', 'Primer paso', c.calculadora.primerPaso, true) + '</div>';
-    h += '<div class="tarjeta"><h2>📍 Zona de trabajo</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-idioma"/></svg> Zona de trabajo</h2>'
       + campoIdiomas('zona.titulo', 'Título', c.zona.titulo)
       + campoIdiomas('zona.marbella', 'Marbella', c.zona.marbella, true)
       + campoIdiomas('zona.costa', 'Costa del Sol', c.zona.costa, true)
@@ -807,7 +812,7 @@
       + campoIdiomas('zona.fuengirola', 'Fuengirola', c.zona.fuengirola, true)
       + campoIdiomas('zona.mijas', 'Mijas', c.zona.mijas, true)
       + campoIdiomas('zona.benalmadena', 'Benalmádena', c.zona.benalmadena, true) + '</div>';
-    h += '<div class="tarjeta"><h2>🗺️ Cómo trabajamos (detalle)</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-actividad"/></svg> Cómo trabajamos (detalle)</h2>'
       + campoIdiomas('comoTrabajamos.seccion', 'Sección', c.comoTrabajamos.seccion)
       + campoIdiomas('comoTrabajamos.intro', 'Introducción', c.comoTrabajamos.intro, true);
     c.comoTrabajamos.pasosDetalle.forEach(function (it, i) {
@@ -816,12 +821,12 @@
     });
     h += campoIdiomas('comoTrabajamos.queTenerAManoTitulo', 'Qué tener a mano (título)', c.comoTrabajamos.queTenerAManoTitulo)
       + campoIdiomas('comoTrabajamos.queTenerAMano', 'Qué tener a mano', c.comoTrabajamos.queTenerAMano, true) + '</div>';
-    h += '<div class="tarjeta"><h2>📝 Más textos de la web</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-texto"/></svg> Más textos de la web</h2>'
       + campoIdiomas('masTextos.combinar', 'Combinar servicios', c.masTextos.combinar, true)
       + campoIdiomas('masTextos.cambios', 'Si algo cambia', c.masTextos.cambios, true)
       + campoIdiomas('masTextos.fotosReales', 'Fotos reales', c.masTextos.fotosReales, true)
       + campoIdiomas('masTextos.formaTrabajar', 'Forma de trabajar', c.masTextos.formaTrabajar, true) + '</div>';
-    h += '<div class="tarjeta"><h2>📞 Contacto (botones y etiquetas)</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-telefono"/></svg> Contacto (botones y etiquetas)</h2>'
       + campoIdiomas('contacto.etiquetas.llamadas', 'Llamadas', c.contacto.etiquetas.llamadas)
       + campoIdiomas('contacto.etiquetas.correo', 'Correo', c.contacto.etiquetas.correo)
       + campoIdiomas('contacto.etiquetas.direccion', 'Dirección', c.contacto.etiquetas.direccion)
@@ -832,7 +837,7 @@
       + campoIdiomas('contacto.clip', 'Clip de la obra', c.contacto.clip)
       + campoIdiomas('contacto.cerrar', 'Cerrar', c.contacto.cerrar) + '</div>';
     var f = c.contactoFijo || {};
-    h += '<div class="tarjeta"><h2>🔒 Datos de contacto — solo lectura</h2>'
+    h += '<div class="tarjeta"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-seguridad"/></svg> Datos de contacto — solo lectura</h2>'
       + '<p>Teléfonos: <strong>' + esc((f.telefonos || []).join(' · ')) + '</strong><br>Correo: <strong>' + esc(f.correo || '') + '</strong><br>Dirección: <strong>' + esc(f.direccion || '') + '</strong></p>'
       + '<p class="nota">No se pueden cambiar desde el panel. Si hay que cambiarlos, díselo a Muse.</p></div>';
     $('editor-contenido').innerHTML = h;
@@ -1030,9 +1035,9 @@
     return h;
   }
   function estadoResena(st) {
-    if (st === 'aprobada') return '<span class="estado aprobada">✅ Aprobada · se ve en la web</span>';
-    if (st === 'rechazada') return '<span class="estado rechazada">❌ Rechazada · no se ve</span>';
-    return '<span class="estado pendiente">⏳ Pendiente · aún no se ve</span>';
+    if (st === 'aprobada') return '<span class="estado aprobada">Aprobada · se ve en la web</span>';
+    if (st === 'rechazada') return '<span class="estado rechazada">Rechazada · no se ve</span>';
+    return '<span class="estado pendiente">Pendiente · aún no se ve</span>';
   }
   async function cargarResenas() {
     var caja = $('lista-resenas');
@@ -1044,8 +1049,9 @@
     var np = $('n-pendientes'); if (np) np.textContent = (j.pendientes || 0) > 0 ? '(' + j.pendientes + ')' : '';
     var b = $('burbuja-resenas');
     if (b) { b.textContent = (j.pendientes || 0) > 0 ? j.pendientes : ''; b.classList.toggle('oculto', !(j.pendientes > 0)); }
+    actualizarBadge(j.pendientes || 0);
     if (!resenasCargadas.length) {
-      caja.innerHTML = '<p>🎉 No hay reseñas aquí. ' + (filtroResenas === 'pendiente' ? 'Cuando un cliente escriba una, aparecerá aquí para que tú la apruebes.' : 'Cambia el filtro de arriba para ver otras.') + '</p>';
+      caja.innerHTML = '<p>No hay reseñas aquí. ' + (filtroResenas === 'pendiente' ? 'Cuando un cliente escriba una, aparecerá aquí para que tú la apruebes.' : 'Cambia el filtro de arriba para ver otras.') + '</p>';
       return;
     }
     var h = '';
@@ -1056,15 +1062,15 @@
         + estadoResena(r.status) + '</div>'
         + '<p class="nota">' + esc(r.service || 'Sin servicio') + ' · ' + esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16)) + ' · ♥ ' + (r.likes || 0) + '</p>'
         + '<p>“' + esc(r.comment) + '”</p>';
-      if (r.reply) h += '<div class="respuesta"><strong>💬 Respuesta de Hiromi Global:</strong><br>' + esc(r.reply) + '</div>';
+      if (r.reply) h += '<div class="respuesta"><strong>Respuesta de Hiromi Global:</strong><br>' + esc(r.reply) + '</div>';
       h += '<p class="nota">Se guarda tal cual lo escribes.</p>'
       h += '<label>Responder como Hiromi Global <span class="nota">— máx. 500 caracteres; se ve junto a su reseña</span></label>'
         + '<textarea data-respuesta="' + esc(r.id) + '" maxlength="500" placeholder="Gracias por tu reseña…">' + esc(r.reply || '') + '</textarea>'
         + '<div class="fila-botones">'
-        + '<button class="btn" type="button" data-resena-aprobar="' + esc(r.id) + '">✅ Aprobar</button>'
-        + '<button class="btn secundario" type="button" data-resena-responder="' + esc(r.id) + '">💬 Guardar respuesta</button>'
-        + '<button class="btn secundario" type="button" data-resena-rechazar="' + esc(r.id) + '">❌ Rechazar</button>'
-        + '<button class="btn secundario" type="button" data-resena-eliminar="' + esc(r.id) + '">🗑️ Eliminar</button>'
+        + '<button class="btn" type="button" data-resena-aprobar="' + esc(r.id) + '">Aprobar</button>'
+        + '<button class="btn secundario" type="button" data-resena-responder="' + esc(r.id) + '">Guardar respuesta</button>'
+        + '<button class="btn secundario" type="button" data-resena-rechazar="' + esc(r.id) + '">Rechazar</button>'
+        + '<button class="btn secundario" type="button" data-resena-eliminar="' + esc(r.id) + '">Eliminar</button>'
         + '</div></article>';
     });
     caja.innerHTML = h;
@@ -1130,12 +1136,12 @@
       var esYo = sesion && u.usuario === sesion.usuario;
       h += '<article class="usuario-tarjeta">'
         + '<div class="usuario-cabecera"><strong>' + esc(u.usuario) + '</strong><span class="etiqueta">' + esc(u.rol) + '</span>' + (u.activo ? '<span class="etiqueta">✅ Activo</span>' : '<span class="etiqueta roja">⛔ Bloqueado</span>') + (esYo ? '<span class="etiqueta ambar">Eres tú</span>' : '') + '</div>'
-        + '<p class="nota">Creado por ' + esc(u.creadoPor || '—') + (u.passkeys && u.passkeys.length ? ' · 👆 ' + u.passkeys.length + ' dispositivo(s)' : '') + '</p>'
-        + '<label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" class="interruptor-bio-usuario" data-usuario="' + esc(u.usuario) + '" ' + (u.biometriaActiva ? 'checked' : '') + ' role="switch" aria-label="Biometría de ' + esc(u.usuario) + '"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado">' + (u.biometriaActiva ? 'ON' : 'OFF') + '</span></label>'
+        + '<p class="nota">Creado por ' + esc(u.creadoPor || '—') + (u.passkeys && u.passkeys.length ? ' · ' + u.passkeys.length + ' dispositivo(s) con huella/rostro' : '') + '</p>'
+        + '<label class="interruptor-linea"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg> Huella / rostro</span><span class="interruptor"><input type="checkbox" class="interruptor-bio-usuario" data-usuario="' + esc(u.usuario) + '" ' + (u.biometriaActiva ? 'checked' : '') + ' role="switch" aria-label="Biometría de ' + esc(u.usuario) + '"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado">' + (u.biometriaActiva ? 'ON' : 'OFF') + '</span></label>'
         + '<p class="nota">' + (u.biometriaActiva ? (esYo ? 'Activa. Tu huella/rostro se registra en Seguridad.' : 'Activa. Esa persona registra su huella en su propio dispositivo.') : 'Apagada.') + '</p>'
         + '<div class="fila-botones">'
         + (esYo
-          ? '<span class="nota">Eres tú: para salir usa 🔒 Bloquear o 🚪 Cerrar sesión en Seguridad. No te puedes bloquear ni eliminar a ti mismo.</span>'
+          ? '<span class="nota">Eres tú: para salir usa Bloquear o Cerrar sesión en Seguridad. No te puedes bloquear ni eliminar a ti mismo.</span>'
           : (u.activo ? '<button class="btn secundario pequeno" data-bloquear="' + esc(u.usuario) + '" type="button">⛔ Bloquear</button> ' : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">✅ Reactivar</button> ')
             + '<button class="btn secundario pequeno" data-cambiar-pass="' + esc(u.usuario) + '" type="button">🔑 Cambiar su contraseña</button> '
             + '<button class="btn secundario pequeno" data-eliminar="' + esc(u.usuario) + '" type="button">🗑️ Eliminar</button>')
@@ -1295,8 +1301,9 @@
   function actualizarSaludo() {
     var el = $('saludo-hora'); if (!el || !sesion) return;
     var h = new Date().getHours();
-    var cuando = h < 7 ? 'Buenas noches' : h < 12 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
-    el.textContent = '👋 ' + cuando + ', ' + nombreBonito(sesion.usuario) + ' · ¿Qué tienes planeado hacer hoy?';
+    var en = (leerLocal('hiromi-panel-idioma') || 'es') === 'en';
+    var cuando = h < 7 ? (en ? 'Good evening' : 'Buenas noches') : h < 12 ? (en ? 'Good morning' : 'Buenos días') : h < 21 ? (en ? 'Good afternoon' : 'Buenas tardes') : (en ? 'Good evening' : 'Buenas noches');
+    el.textContent = cuando + ', ' + nombreBonito(sesion.usuario) + (en ? ' · What are you planning to do today?' : ' · ¿Qué tienes planeado hacer hoy?');
   }
   /* Cambiar MI ID: solo el ID nuevo. NO se pide la contraseña actual.
    * Antes, la llave: huella/rostro, y si falla, la contraseña.
@@ -1360,49 +1367,133 @@
   });
 
 
-  /* PWA: instalar el panel en teléfono, tablet u ordenador. Si ya está
-   * instalada, no sale nada. Si no, sale el botón Instalar: en Android /
-   * Chrome abre la instalación del sistema (un toque); en iPhone /
-   * Safari enseña 3 pasos (Compartir > Añadir a pantalla de inicio),
-   * porque iOS no deja instalar desde la web. */
+  /* PWA: instalar el panel en teléfono, tablet u ordenador.
+   * POR QUÉ NO SALÍA EL AVISO ANTES: el aviso solo se comprobaba una
+   * vez al cargar la página y al entrar al panel, y si el usuario lo
+   * cerraba sin marcar el check, quedaba oculto toda la sesión; si lo
+   * marcaba, la clave local `hiromi-panel-pwa-hasta` lo silenciaba
+   * hasta la fecha elegida sin volver a comprobar nada, y las claves
+   * viejas de bloqueo (`-nunca`, `-oculto`, `-cerrado`) ya no se
+   * limpiaban nunca. Además nunca se verificaba de verdad si el panel
+   * estaba instalado (solo display-mode al cargar), ni el service
+   * worker, ni el manifiesto, ni si había internet.
+   * AHORA: cada vez que se entra, al volver a la pestaña, al recuperar
+   * internet y cada 60 s se verifica de verdad (standalone de
+   * display-mode y de iOS, service worker activo, manifiesto 200,
+   * internet, evento de instalación del sistema). Si NO está instalado
+   * y NO está aplazado, el aviso SALE SIEMPRE. El aplazamiento solo
+   * dura lo elegido (1 hora / 1 día / 1 semana) o, sin check, solo
+   * esta sesión: al volver a entrar, vuelve a salir. Las claves viejas
+   * de bloqueo para siempre se borran al cargar. En iPhone el botón
+   * enseña los 3 pasos (Compartir > Añadir a pantalla de inicio >
+   * Añadir), porque iOS no deja instalar desde la web; en Android /
+   * Chrome lanza la instalación del sistema. */
   var pwaEvento = null;
   var pwaTardeSesion = false;
+  var pwaReavisoTimer = null;
+  var pwaDiag = { instalada: false, sw: false, manifest: false, online: true, evento: false, badge: false };
+  var pendientesActuales = 0;
+  function pwaEsIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
   function pwaInstalada() {
-    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    return (window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
   }
-  /* Al entrar se analiza el dispositivo: ¿está instalado el panel? ¿hay
-   * internet para instalarlo? Si no está instalado y no se aplazó, sale
-   * el aviso con Descargar y Más tarde, y un check para que te lo
-   * recuerde más tarde (recomendado: en 1 día; se puede elegir). */
-  function mostrarPwa() {
+  ['hiromi-panel-pwa-nunca', 'hiromi-panel-pwa-oculto', 'hiromi-panel-pwa-cerrado'].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+  async function pwaDiagnostico() {
+    var d = { instalada: pwaInstalada(), online: navigator.onLine, evento: !!pwaEvento, sw: false, manifest: false, badge: ('setAppBadge' in navigator) };
+    try { var reg = await navigator.serviceWorker.getRegistration(); d.sw = !!(reg && reg.active); } catch (e) {}
+    try { var r = await fetch('/panel-manifest.webmanifest', { cache: 'no-store' }); d.manifest = r.ok; } catch (e) {}
+    pwaDiag = d;
+    return d;
+  }
+  /* Numerito en el icono con lo pendiente (reseñas por aprobar), donde
+   * el sistema lo permita (Android/Chrome y escritorio con
+   * navigator.setAppBadge; iOS no lo permite: ahí el número se ve
+   * dentro, en Reseñas y en Instalar app). */
+  function actualizarBadge(n) {
+    pendientesActuales = Number(n) || 0;
+    var txt = pendientesActuales > 0 ? pendientesActuales + ' pendiente(s)' : 'Sin pendientes';
+    var ib = $('instalar-badge-resenas'); if (ib) ib.textContent = txt;
+    var ib2 = $('instalar-badge-resenas-2'); if (ib2) ib2.textContent = txt;
+    try {
+      if ('setAppBadge' in navigator) {
+        if (pendientesActuales > 0) navigator.setAppBadge(pendientesActuales);
+        else if ('clearAppBadge' in navigator) navigator.clearAppBadge();
+      }
+    } catch (e) {}
+  }
+  function actualizarInstalarUI(d) {
+    d = d || pwaDiag;
+    var inst = !!d.instalada;
+    var ya = $('instalar-ya'), no = $('instalar-no');
+    if (ya) ya.classList.toggle('oculto', !inst);
+    if (no) no.classList.toggle('oculto', inst);
+    var est = $('instalar-estado-texto'); if (est) est.textContent = inst ? 'Instalada en este dispositivo' : 'Aún no instalada en este dispositivo';
+    var chip = $('menu-instalar-estado'); if (chip) chip.textContent = inst ? 'Instalada' : 'No instalada';
+    function diag(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+    diag('diag-standalone', inst ? 'Sí — se abrió como app' : 'No — se abrió en el navegador');
+    diag('diag-sw', d.sw ? 'Activo' : 'Aún no activo');
+    diag('diag-manifest', d.manifest ? 'Correcto' : 'No encontrado');
+    diag('diag-online', d.online ? 'Con internet' : 'Sin internet');
+    diag('diag-evento', d.evento ? 'Disponible' : 'No disponible en este navegador');
+    diag('diag-badge', d.badge ? 'El numerito se pone solo' : 'Este sistema no lo permite');
+  }
+  async function mostrarPwa() {
     var b = $('pwa-banner'); if (!b) return;
-    if (pwaInstalada() || pwaTardeSesion) { b.classList.add('oculto'); return; }
-    if (Date.now() < Number(leerLocal('hiromi-panel-pwa-hasta') || '0')) { b.classList.add('oculto'); return; }
-    if (!navigator.onLine) { b.classList.add('oculto'); return; }
+    var d = await pwaDiagnostico();
+    actualizarInstalarUI(d);
+    if (d.instalada) { b.classList.add('oculto'); return; }
+    var hasta = Number(leerLocal('hiromi-panel-pwa-hasta') || '0');
+    if (hasta > Date.now()) {
+      b.classList.add('oculto');
+      if (pwaReavisoTimer) clearTimeout(pwaReavisoTimer);
+      pwaReavisoTimer = setTimeout(mostrarPwa, Math.min(hasta - Date.now() + 500, 2147483647));
+      return;
+    }
+    if (pwaTardeSesion) { b.classList.add('oculto'); return; }
+    if (!d.online) { b.classList.add('oculto'); return; }
     b.classList.remove('oculto');
-    var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    $('pwa-texto').textContent = esIOS ? '📲 Instala el panel en tu iPhone: un toque y queda en tu pantalla de inicio.' : '📲 Instala el panel en este dispositivo: un toque y queda como una app.';
+    $('pwa-texto').textContent = pwaEsIOS() ? 'Instala el panel en tu iPhone: un toque y queda en tu pantalla de inicio.' : 'Instala el panel en este dispositivo: un toque y queda como una app.';
+    var est = $('pwa-estado');
+    if (est) est.textContent = 'No instalada · ' + (d.sw ? 'service worker activo' : 'service worker aún no activo') + ' · ' + (d.manifest ? 'manifiesto correcto' : 'manifiesto no encontrado') + ' · con internet';
+  }
+  function mostrarPasosInstalar(html) {
+    var el = $('pwa-pasos'); if (el) { el.innerHTML = html; el.classList.remove('oculto'); }
+    var el2 = $('instalar-pasos'); if (el2) { el2.innerHTML = html; el2.classList.remove('oculto'); }
+  }
+  async function instalarAhora() {
+    if (!navigator.onLine) { mostrarPasosInstalar('Sin internet ahora mismo: conéctate y vuelve a darle a Descargar.'); return; }
+    if (pwaInstalada()) { var b = $('pwa-banner'); if (b) b.classList.add('oculto'); mostrarPwa(); return; }
+    if (pwaEvento) {
+      try {
+        pwaEvento.prompt();
+        var r = await pwaEvento.userChoice.catch(function () { return null; });
+        pwaEvento = null;
+        if (r && r.outcome === 'accepted') { var b2 = $('pwa-banner'); if (b2) b2.classList.add('oculto'); }
+      } catch (e) {}
+      mostrarPwa();
+      return;
+    }
+    if (pwaEsIOS()) {
+      mostrarPasosInstalar('<strong>En iPhone:</strong> 1. Toca <strong>Compartir</strong> abajo, en la barra de Safari · 2. <strong>Añadir a pantalla de inicio</strong> · 3. <strong>Añadir</strong>. Queda el icono violeta «Panel de edición». iOS no deja instalar desde la web.');
+      return;
+    }
+    mostrarPasosInstalar('<strong>En este navegador:</strong> abre el menú y toca <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>. Si no sale esa opción, este navegador aún no ofrece instalar el panel: usa el menú del navegador. Queda el icono violeta «Panel de edición».');
   }
   window.addEventListener('online', mostrarPwa);
   window.addEventListener('offline', function () { var b = $('pwa-banner'); if (b) b.classList.add('oculto'); });
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pwaEvento = e; mostrarPwa(); });
-  window.addEventListener('appinstalled', function () { pwaEvento = null; var b = $('pwa-banner'); if (b) b.classList.add('oculto'); });
+  window.addEventListener('appinstalled', function () { pwaEvento = null; mostrarPwa(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) mostrarPwa(); });
+  window.addEventListener('focus', mostrarPwa);
+  setInterval(function () { if (!pwaInstalada()) mostrarPwa(); }, 60000);
   var btnPwa = $('btn-pwa-instalar');
-  if (btnPwa) btnPwa.addEventListener('click', async function () {
-    /* Un botón y ya: se conecta con el dispositivo y con internet, y lo
-     * instala solo. Sin internet no se puede instalar: lo dice claro. */
-    var el = $('pwa-pasos');
-    if (!navigator.onLine) { el.textContent = 'Sin internet ahora mismo: conéctate y vuelve a darle a Descargar.'; el.classList.remove('oculto'); return; }
-    if (pwaInstalada()) { $('pwa-banner').classList.add('oculto'); return; }
-    if (pwaEvento) { pwaEvento.prompt(); var r = await pwaEvento.userChoice.catch(function () { return null; }); pwaEvento = null; if (r && r.outcome === 'accepted') $('pwa-banner').classList.add('oculto'); return; }
-    var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    el.innerHTML = esIOS
-      ? '<strong>En iPhone:</strong> 1️⃣ Toca <strong>Compartir</strong> ⬆️ abajo · 2️⃣ <strong>Añadir a pantalla de inicio</strong> · 3️⃣ <strong>Añadir</strong>. Listo, queda el icono morado «Panel de edición».'
-      : '<strong>En este navegador:</strong> abre el menú <strong>⋮</strong> y toca <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>. Queda el icono morado «Panel de edición».';
-    el.classList.remove('oculto');
-  });
+  if (btnPwa) btnPwa.addEventListener('click', instalarAhora);
+  var btnInstPr = $('btn-instalar-principal');
+  if (btnInstPr) btnInstPr.addEventListener('click', instalarAhora);
   var chkRec = $('pwa-recordar'), selCuando = $('pwa-cuando');
   if (chkRec && selCuando) chkRec.addEventListener('change', function () { selCuando.disabled = !chkRec.checked; });
+  var chkI = $('instalar-recordar'), selI = $('instalar-cuando');
+  if (chkI && selI) chkI.addEventListener('change', function () { selI.disabled = !chkI.checked; });
   function pwaAplazar() {
     if (chkRec && chkRec.checked && selCuando) {
       escribirLocal('hiromi-panel-pwa-hasta', String(Date.now() + Number(selCuando.value || '86400000')));
@@ -1411,15 +1502,90 @@
   }
   var btnPwaT = $('btn-pwa-tarde');
   if (btnPwaT) btnPwaT.addEventListener('click', pwaAplazar);
+  var btnInstT = $('btn-instalar-tarde');
+  if (btnInstT) btnInstT.addEventListener('click', pwaAplazar);
   var btnPwaX = $('btn-pwa-cerrar');
   if (btnPwaX) btnPwaX.addEventListener('click', pwaAplazar);
+  var btnInstRec = $('btn-instalar-recordar');
+  if (btnInstRec) btnInstRec.addEventListener('click', function () {
+    if (chkI && chkI.checked && selI) {
+      escribirLocal('hiromi-panel-pwa-hasta', String(Date.now() + Number(selI.value || '86400000')));
+      mensaje('Te lo recordaré más tarde.', 'ok');
+    } else { pwaTardeSesion = true; mensaje('De acuerdo: te lo vuelvo a enseñar al volver a entrar.', 'ok'); }
+    var b = $('pwa-banner'); if (b) b.classList.add('oculto');
+  });
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw-panel.js', { scope: '/editar' }).catch(function () {});
+      navigator.serviceWorker.register('/sw-panel.js', { scope: '/editar' }).then(function () { mostrarPwa(); }).catch(function () {});
     });
   }
   mostrarPwa();
   setTimeout(mostrarPwa, 900);
+
+  /* ---------------- idioma del panel (ES/EN, real) ----------------
+   * Solo cambia los menús, los ajustes y las pantallas del panel: los
+   * textos de la web se siguen editando en español e inglés igual.
+   * Se guarda en este dispositivo (hiromi-panel-idioma). */
+  function aplicarIdioma(idioma) {
+    idioma = idioma === 'en' ? 'en' : 'es';
+    escribirLocal('hiromi-panel-idioma', idioma);
+    document.documentElement.setAttribute('lang', idioma);
+    document.querySelectorAll('[data-es]').forEach(function (el) {
+      var v = el.getAttribute(idioma === 'en' ? 'data-en' : 'data-es');
+      if (v != null) el.textContent = v;
+    });
+    var sel = $('ajustes-idioma'); if (sel) sel.value = idioma;
+    actualizarSaludo();
+  }
+  var selIdioma = $('ajustes-idioma');
+  if (selIdioma) selIdioma.addEventListener('change', function () { aplicarIdioma(selIdioma.value); });
+  aplicarIdioma(leerLocal('hiromi-panel-idioma') || 'es');
+
+  /* Buscador de Ajustes: filtra las opciones por palabra, en vivo. */
+  function filtrarAjustes(q) {
+    q = (q || '').trim().toLowerCase();
+    var visibles = 0;
+    document.querySelectorAll('#ajustes-drawer .aj-fila').forEach(function (el) {
+      var ok = !q || el.textContent.toLowerCase().indexOf(q) >= 0;
+      el.classList.toggle('oculto', !ok);
+      if (ok) visibles++;
+    });
+    document.querySelectorAll('#ajustes-drawer .aj-grupo-bloque').forEach(function (g) {
+      var alguna = false;
+      g.querySelectorAll('.aj-fila').forEach(function (el) { if (!el.classList.contains('oculto')) alguna = true; });
+      g.classList.toggle('oculto', q !== '' && !alguna);
+    });
+    var sr = $('ajustes-sin-resultados'); if (sr) sr.classList.toggle('oculto', !(q !== '' && visibles === 0));
+  }
+  var inputBuscarAj = $('ajustes-buscar');
+  if (inputBuscarAj) inputBuscarAj.addEventListener('input', function () { filtrarAjustes(inputBuscarAj.value); });
+  var btnAcerca = $('ajustes-acerca');
+  if (btnAcerca) btnAcerca.addEventListener('click', function () { $('ajustes-acerca-texto').classList.toggle('oculto'); });
+  var btnAyuda = $('ajustes-ayuda');
+  if (btnAyuda) btnAyuda.addEventListener('click', function () { $('ajustes-ayuda-texto').classList.toggle('oculto'); });
+  var btnBorrarDatos = $('ajustes-borrar-datos');
+  if (btnBorrarDatos) btnBorrarDatos.addEventListener('click', async function () {
+    var si = await preguntar('¿Borrar los datos de este dispositivo?', 'Se cierra la sesión y se borran el tema, el idioma, los avisos y el recordatorio de instalar, solo en este dispositivo. La web, tus cuentas y el historial no se tocan.', 'Sí, borrar');
+    if (!si) return;
+    try {
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('hiromi-panel-') === 0) localStorage.removeItem(k); });
+    } catch (e) {}
+    location.reload();
+  });
+  /* Reducir movimiento: un interruptor real que quita las animaciones. */
+  var swMov = $('sw-movimiento');
+  if (swMov) {
+    var movRed = leerLocal('hiromi-panel-movimiento') === 'reducido';
+    swMov.checked = movRed;
+    var em = $('sw-movimiento-estado'); if (em) em.textContent = movRed ? 'ON' : 'OFF';
+    if (movRed) document.documentElement.setAttribute('data-movimiento', 'reducido');
+    swMov.addEventListener('change', function () {
+      escribirLocal('hiromi-panel-movimiento', swMov.checked ? 'reducido' : 'normal');
+      if (swMov.checked) document.documentElement.setAttribute('data-movimiento', 'reducido');
+      else document.documentElement.removeAttribute('data-movimiento');
+      var em2 = $('sw-movimiento-estado'); if (em2) em2.textContent = swMov.checked ? 'ON' : 'OFF';
+    });
+  }
 
   /* Menú lateral: un botón ☰ abre el panel con las 7 secciones y qué hay
    * en cada una; fuera solo queda lo principal. Al abrir un panel se

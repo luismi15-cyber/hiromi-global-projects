@@ -50,6 +50,37 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
 <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-inicio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></symbol>
+<symbol id="i-texto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/></symbol>
+<symbol id="i-foto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M3 16l5-5 4 4 3-3 6 6"/></symbol>
+<symbol id="i-resena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z"/></symbol>
+<symbol id="i-usuarios" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 14.6c2.3.3 4.2 1.8 4.8 4.4"/></symbol>
+<symbol id="i-historial" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></symbol>
+<symbol id="i-seguridad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1"/></symbol>
+<symbol id="i-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></symbol>
+<symbol id="i-instalar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M6.5 10 12 15.5 17.5 10"/><path d="M4 20h16"/></symbol>
+<symbol id="i-buscar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></symbol>
+<symbol id="i-flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="i-idioma" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c2.6 2.4 3.9 5.2 3.9 8.5s-1.3 6.1-3.9 8.5c-2.6-2.4-3.9-5.2-3.9-8.5s1.3-6.1 3.9-8.5z"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></symbol>
+<symbol id="i-privacidad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-actividad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+<symbol id="i-ayuda" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.1 1-1.1 1.8"/><circle cx="12" cy="17" r=".6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-telefono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-ordenador" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/></symbol>
+<symbol id="i-tableta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+<symbol id="i-compartir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></symbol>
+<symbol id="i-acceso" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></symbol>
+<symbol id="i-ojo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-salir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-sol" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+<symbol id="i-luna" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13.5A8.5 8.5 0 0 1 10.5 4 8.5 8.5 0 1 0 20 13.5z"/></symbol>
+<symbol id="i-numero" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4 8 20M16 4l-2 16M4 9h17M3 15h17"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</defs></svg>
 <header class="cabecera">
   <div class="dentro">
     <div class="marca-panel" id="marca-panel" role="button" tabindex="0" title="Abrir menú" aria-label="Abrir menú del panel" aria-haspopup="dialog"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="marca-texto"><span class="logo">Panel de edición</span><span class="logo-sub">Hiromi Global</span></span></div>
@@ -58,11 +89,12 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
 
 <main class="contenedor">
   <div id="pwa-banner" class="pwa-banner oculto" role="status">
-    <img src="/assets/logo-oficial.png" alt="" class="pwa-icono">
+    <span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-instalar"/></svg></span>
     <p class="pwa-texto" id="pwa-texto">Instala el panel en este dispositivo.</p>
-    <button class="btn pequeno" id="btn-pwa-instalar" type="button">📲 Descargar</button>
+    <button class="btn pequeno" id="btn-pwa-instalar" type="button">Descargar</button>
     <button class="btn secundario pequeno" id="btn-pwa-tarde" type="button">Más tarde</button>
     <button class="btn secundario pequeno" id="btn-pwa-cerrar" type="button" aria-label="Cerrar aviso">✕</button>
+    <p class="nota" id="pwa-estado"></p>
     <label class="pwa-recordar"><input type="checkbox" id="pwa-recordar"> Recordármelo más tarde</label>
     <select id="pwa-cuando" aria-label="Cuándo recordármelo" disabled>
       <option value="3600000">en 1 hora</option>
@@ -103,7 +135,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <label for="login-contrasena">Contraseña <span class="nota">— se pone una sola vez al crear la cuenta; el panel nunca la guarda en el dispositivo</span></label>
         <div class="campo-clave">
           <input id="login-contrasena" name="contrasena" type="password" autocomplete="current-password" required>
-          <button type="button" class="ojo" data-ojo="login-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+          <button type="button" class="ojo" data-ojo="login-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
         </div>
         <div class="fila-botones">
           <button class="btn secundario" type="submit">Entrar con contraseña</button>
@@ -148,7 +180,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <p class="nota">Solo para Luis. Esto <strong>no es la web pública</strong> y este enlace no se comparte.</p>
     </div>
     <h1>Crea tu cuenta</h1>
-    <p class="nota">Eres el maestro del panel. Elige tu <strong>ID</strong> y tu <strong>contraseña</strong> (dos veces, para no equivocarte). El ojo 👁 muestra u oculta cada contraseña mientras escribes. Esta pantalla solo sale una vez: cuando ya exista una cuenta, aquí solo quedará entrar con el ID.</p>
+    <p class="nota">Eres el maestro del panel. Elige tu <strong>ID</strong> y tu <strong>contraseña</strong> (dos veces, para no equivocarte). El ojo <svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg> muestra u oculta cada contraseña mientras escribes. Esta pantalla solo sale una vez: cuando ya exista una cuenta, aquí solo quedará entrar con el ID.</p>
     <p class="nota">Tu cuenta y tus datos <strong>no caducan</strong>: solo se cambian desde dentro del panel, si tú quieres. Guarda la contraseña en el gestor de contraseñas de tu teléfono: es tu respaldo si falla la huella o el rostro.</p>
     <div class="tarjeta verde como-funciona">
       <h2>¿Cómo funciona este panel?</h2>
@@ -167,12 +199,12 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <label for="primera-pass">Contraseña <span class="nota">— mínimo 8 caracteres</span></label>
       <div class="campo-clave">
         <input id="primera-pass" type="password" autocomplete="new-password" required minlength="8">
-        <button type="button" class="ojo" data-ojo="primera-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+        <button type="button" class="ojo" data-ojo="primera-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
       </div>
       <label for="primera-pass2">Repetir contraseña</label>
       <div class="campo-clave">
         <input id="primera-pass2" type="password" autocomplete="new-password" required minlength="8">
-        <button type="button" class="ojo" data-ojo="primera-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida">👁</button>
+        <button type="button" class="ojo" data-ojo="primera-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
       </div>
       <div class="fila-botones"><button class="btn" type="submit">Crear mi cuenta</button></div>
     </form>
@@ -197,7 +229,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <label for="bloqueo-contrasena">Contraseña (respaldo, la que guardaste al crear la cuenta)</label>
         <div class="campo-clave">
           <input id="bloqueo-contrasena" type="password" autocomplete="current-password" required>
-          <button type="button" class="ojo" data-ojo="bloqueo-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+          <button type="button" class="ojo" data-ojo="bloqueo-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
         </div>
         <div class="fila-botones"><button class="btn secundario" type="submit">Desbloquear con contraseña</button></div>
       </form>
@@ -207,14 +239,14 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <!-- ============ PANEL ============ -->
   <section id="pantalla-panel" class="oculto">
     <div class="layout-panel">
-    <button class="btn-atras oculto" id="btn-atras" type="button">← Menú</button>
+    <button class="btn-atras oculto" id="btn-atras" type="button" data-es="← Menú" data-en="← Menu">← Menú</button>
     <div class="panel-contenido">
     <div id="mensaje" role="status"></div>
 
     <!-- Inicio: mapa del panel, como para un niño -->
     <div id="tab-inicio">
       <div class="tarjeta bienvenida">
-        <h2>👋 Hola, aquí mandas tú</h2>
+        <h2>Hola, aquí mandas tú</h2>
         <p>Este es tu panel para cambiar la web de Hiromi Global. Todo se hace en <strong>3 pasos</strong>, como un juego:</p>
         <ol class="pasos">
           <li><strong>1 · Elige qué quieres cambiar</strong> en las tarjetas de abajo (un texto, una foto o una reseña).</li>
@@ -224,15 +256,16 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <p class="nota">¿No sabes dónde está algo? Toca la tarjeta y te lleva directo. Los datos de contacto (teléfonos, correo y dirección) <strong>no se cambian aquí</strong>: díselo a Muse.</p>
       </div>
       <div class="rejilla-menu">
-        <button type="button" class="tarjeta-menu" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><strong>Textos de la web</strong><span>El título, el eslogan, los servicios, las preguntas… en español y en inglés.</span></button>
-        <button type="button" class="tarjeta-menu" data-ir-pestana="medios"><span class="ico-grande" aria-hidden="true">🖼️</span><strong>Fotos y vídeos</strong><span>Cambia una foto por otra: se ve dónde va cada una y cómo queda antes de publicar.</span></button>
-        <button type="button" class="tarjeta-menu" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><strong>Reseñas de clientes</strong><span>Aprueba las nuevas, responde, rechaza o elimina. Nada se publica sin tu visto bueno.</span></button>
-        <button type="button" class="tarjeta-menu" data-ir-pestana="usuarios"><span class="ico-grande" aria-hidden="true">👥</span><strong>Personas que editan</strong><span>Crea cuentas para tu equipo y quítalas cuando quieras. Solo tú, el maestro.</span></button>
-        <button type="button" class="tarjeta-menu" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><strong>Historial</strong><span>Quién entró, a qué hora y qué cambió. Se descarga en Excel, Word o PDF.</span></button>
-        <button type="button" class="tarjeta-menu" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><strong>Mi cuenta y seguridad</strong><span>Tu ID, tu contraseña, tu huella o rostro y la doble seguridad.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="contenido"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-texto"/></svg></span><strong>Textos de la web</strong><span>El título, el eslogan, los servicios, las preguntas… en español y en inglés.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="medios"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-foto"/></svg></span><strong>Fotos y vídeos</strong><span>Cambia una foto por otra: se ve dónde va cada una y cómo queda antes de publicar.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="resenas"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-resena"/></svg></span><strong>Reseñas de clientes</strong><span>Aprueba las nuevas, responde, rechaza o elimina. Nada se publica sin tu visto bueno.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="usuarios"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-usuarios"/></svg></span><strong>Personas que editan</strong><span>Crea cuentas para tu equipo y quítalas cuando quieras. Solo tú, el maestro.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="historial"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-historial"/></svg></span><strong>Historial</strong><span>Quién entró, a qué hora y qué cambió. Se descarga en Excel, Word o PDF.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="seguridad"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg></span><strong>Mi cuenta y seguridad</strong><span>Tu ID, tu contraseña, tu huella o rostro y la doble seguridad.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="instalar"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-instalar"/></svg></span><strong>Instalar app</strong><span>Agrega el panel a tu pantalla de inicio y ábrelo con un toque.</span></button>
       </div>
       <div class="tarjeta">
-        <h2>📊 De un vistazo</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-actividad"/></svg> De un vistazo</h2>
         <p class="nota">Números de hoy en el panel:</p>
         <p><strong id="stat-resenas">…</strong> reseñas esperando tu visto bueno · <strong id="stat-usuarios">…</strong> cuentas en el panel · <strong id="stat-historial">…</strong> entradas en el historial.</p>
         <div class="fila-botones">
@@ -245,21 +278,21 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Contenido -->
     <div id="tab-contenido" class="oculto">
       <div class="tarjeta verde">
-        <h2>✏️ Cómo se edita</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-texto"/></svg> Cómo se edita</h2>
         <ol class="pasos">
           <li><strong>Busca la parte</strong> que quieres cambiar (Portada, Servicios, Preguntas…).</li>
           <li><strong>Escribe como en Word</strong>: cada campo tiene su versión en español 🇪🇸 y en inglés 🇬🇧. Las listas se escriben <strong>una línea por punto</strong>.</li>
           <li><strong>Mira la Vista previa</strong> y, si te gusta, pulsa <strong>Guardar y publicar</strong>: la web se actualiza sola.</li>
         </ol>
         <p class="nota">✍️ Se guarda tal cual lo escribes: con tus mayúsculas y minúsculas. En la web se ve con su letra normal.</p>
-        <p>Abajo, cada tarjeta tiene su dibujo y su nombre: 🏠 Portada es lo primero que se ve, 🛠️ Servicios son los 7 trabajos, ❓ Preguntas son las dudas de los clientes.</p>
+        <p>Abajo, cada tarjeta tiene su nombre: Portada es lo primero que se ve, Servicios son los 7 trabajos, Preguntas son las dudas de los clientes.</p>
         <p class="nota">Los teléfonos (653 393 449 y 675 340 009), el correo (hiromiglobal.sl@gmail.com) y la dirección (Calle Juan de Coca 98, Marbella) <strong>no se pueden cambiar desde aquí</strong>: se muestran solo para leer. Si hay que cambiarlos, díselo a Muse.</p>
       </div>
       <div id="editor-contenido"><p>Cargando contenido…</p></div>
       <div class="fila-botones abajo">
         <button class="btn" id="btn-guardar" type="button">Guardar y publicar</button>
         <button class="btn secundario" id="btn-vista-previa" type="button">Vista previa</button>
-        <button class="btn secundario" id="btn-descargar" type="button">📄 Descargar cambios</button>
+        <button class="btn secundario" id="btn-descargar" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-instalar"/></svg> Descargar cambios</button>
         <a class="btn secundario" href="/" target="_blank" rel="noopener">Ver web pública</a>
       </div>
       <div id="vista-previa" class="tarjeta oculto">
@@ -272,7 +305,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Medios -->
     <div id="tab-medios" class="oculto">
       <div class="tarjeta verde">
-        <h2>🖼️ Fotos y vídeos: sin tocar el diseño</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-foto"/></svg> Fotos y vídeos: sin tocar el diseño</h2>
         <ol class="pasos">
           <li><strong>1 · Busca la foto</strong> por su dibujo: cada tarjeta te enseña la foto actual y te dice dónde se ve en la web.</li>
           <li><strong>2 · Elige la foto nueva</strong> en tu teléfono u ordenador y mírala en el mismo marco, tal como quedará.</li>
@@ -287,10 +320,10 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Reseñas: moderación, solo en el panel -->
     <div id="tab-resenas" class="oculto">
       <div class="tarjeta verde">
-        <h2>⭐ Reseñas: tú decides qué se publica</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-resena"/></svg> Reseñas: tú decides qué se publica</h2>
         <ol class="pasos">
           <li><strong>1 · Llega una reseña nueva</strong> y se queda aquí, en <strong>Pendiente</strong>. En la web pública <strong>no se ve todavía</strong>.</li>
-          <li><strong>2 · Tú la lees</strong>: mira las estrellas ⭐, el servicio y lo que escribió el cliente.</li>
+          <li><strong>2 · Tú la lees</strong>: mira las estrellas, el servicio y lo que escribió el cliente.</li>
           <li><strong>3 · Decides</strong>: ✅ <strong>Aprobar</strong> (se publica), 💬 <strong>Responder</strong> (tu respuesta sale junto a su reseña), ❌ <strong>Rechazar</strong> (no se publica) o 🗑️ <strong>Eliminar</strong> (se borra para siempre).</li>
         </ol>
         <p class="nota">Como en Google, TripAdvisor o Booking: nada se publica sin que el dueño lo revise primero. Cada decisión queda apuntada en el Historial.</p>
@@ -298,10 +331,10 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <div class="tarjeta">
         <h2>¿Qué reseñas quieres ver?</h2>
         <div class="fila-botones" role="group" aria-label="Filtro de reseñas">
-          <button class="btn secundario chip-filtro activo" type="button" data-filtro-resena="pendiente">⏳ Pendientes <span id="n-pendientes"></span></button>
-          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="aprobada">✅ Aprobadas</button>
-          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="rechazada">❌ Rechazadas</button>
-          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="todas">📋 Todas</button>
+          <button class="btn secundario chip-filtro activo" type="button" data-filtro-resena="pendiente">Pendientes <span id="n-pendientes"></span></button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="aprobada">Aprobadas</button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="rechazada">Rechazadas</button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="todas">Todas</button>
         </div>
         <p class="nota" id="conteo-resenas"></p>
         <div id="lista-resenas"><p>Cargando reseñas…</p></div>
@@ -311,7 +344,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Usuarios (maestro) -->
     <div id="tab-usuarios" class="oculto">
       <div class="tarjeta verde">
-        <h2>👥 Usuarios: sin límite</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-usuarios"/></svg> Usuarios: sin límite</h2>
         <p class="guia">👉 Aquí mandas tú, Luis: solo el maestro crea, cambia y quita personas. Nadie se crea una cuenta solo con el enlace.</p>
         <ol class="pasos">
           <li><strong>1 · Crea</strong>: escribe el ID con el que entrará (por ejemplo <em>maria</em>) y su contraseña dos veces. Esa persona ya puede editar.</li>
@@ -322,7 +355,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       </div>
       <div class="tarjeta">
         <h2>Crear cuenta</h2>
-        <p class="nota">La cuenta se crea solo con su contraseña (dos veces, para no equivocarse). El ojo 👁 muestra u oculta cada contraseña mientras se escribe.</p>
+        <p class="nota">La cuenta se crea solo con su contraseña (dos veces, para no equivocarse). El ojo <svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg> muestra u oculta cada contraseña mientras se escribe.</p>
         <div id="crear-error" class="error oculto" role="alert"></div>
         <div id="crear-ok" class="ok oculto" role="status"></div>
         <form id="form-crear" autocomplete="off">
@@ -331,18 +364,18 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
           <label for="crear-pass">Contraseña <span class="nota">— mínimo 8 caracteres</span></label>
           <div class="campo-clave">
             <input id="crear-pass" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="crear-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+            <button type="button" class="ojo" data-ojo="crear-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <label for="crear-pass2">Repetir contraseña</label>
           <div class="campo-clave">
             <input id="crear-pass2" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="crear-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida">👁</button>
+            <button type="button" class="ojo" data-ojo="crear-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <div class="fila-botones"><button class="btn" type="submit">Crear cuenta de editor</button></div>
         </form>
       </div>
       <div class="tarjeta">
-        <h2>🔑 Cambiar la contraseña de una cuenta</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-seguridad"/></svg> Cambiar la contraseña de una cuenta</h2>
         <p class="nota">Solo el maestro. <strong>1 ·</strong> Elige de la lista a quién se la cambias. <strong>2 ·</strong> Escribe la contraseña nueva dos veces. <strong>No hace falta la contraseña actual.</strong> Esa persona entra con la nueva.</p>
         <div id="cpu-error" class="error oculto" role="alert"></div>
         <div id="cpu-ok" class="ok oculto" role="status"></div>
@@ -352,12 +385,12 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
           <label for="cpu-nueva">Contraseña nueva <span class="nota">— mínimo 8 caracteres</span></label>
           <div class="campo-clave">
             <input id="cpu-nueva" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="cpu-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva">👁</button>
+            <button type="button" class="ojo" data-ojo="cpu-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <label for="cpu-nueva2">Repetir contraseña nueva</label>
           <div class="campo-clave">
             <input id="cpu-nueva2" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="cpu-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida">👁</button>
+            <button type="button" class="ojo" data-ojo="cpu-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <div class="fila-botones"><button class="btn" type="submit">Cambiar contraseña</button></div>
         </form>
@@ -371,7 +404,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Historial -->
     <div id="tab-historial" class="oculto">
       <div class="tarjeta">
-        <h2>🕘 Historial de cambios</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-historial"/></svg> Historial de cambios</h2>
         <p class="guia">👉 Aquí queda todo apuntado: quién entró, a qué hora y qué cambió. Es tu cuaderno de control.</p>
         <p class="nota">Cada entrada al panel, cada guardado, cada subida y cada gestión de usuarios queda aquí: quién, cuándo y qué cambió. El historial guarda hasta 200 entradas.</p>
         <div id="aviso-historial" class="error oculto" role="alert"></div>
@@ -395,7 +428,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <!-- Seguridad -->
     <div id="tab-seguridad" class="oculto">
       <div class="tarjeta verde">
-        <h2>🔒 Mi cuenta y seguridad</h2>
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-seguridad"/></svg> Mi cuenta y seguridad</h2>
         <p class="guia">👉 Aquí cambias <strong>tu</strong> ID y <strong>tu</strong> contraseña, sin escribir la actual: solo la nueva, dos veces. Y activas tu huella o rostro en este dispositivo.</p>
       </div>
       <div class="tarjeta">
@@ -424,12 +457,12 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
           <label for="pass-nueva">Contraseña nueva <span class="nota">— mínimo 8 caracteres</span></label>
           <div class="campo-clave">
             <input id="pass-nueva" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="pass-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva">👁</button>
+            <button type="button" class="ojo" data-ojo="pass-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <label for="pass-nueva2">Repetir contraseña nueva</label>
           <div class="campo-clave">
             <input id="pass-nueva2" type="password" autocomplete="new-password" required minlength="8">
-            <button type="button" class="ojo" data-ojo="pass-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida">👁</button>
+            <button type="button" class="ojo" data-ojo="pass-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
           </div>
           <div class="fila-botones"><button class="btn" type="submit">Cambiar mi contraseña</button></div>
         </form>
@@ -437,8 +470,8 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <div class="tarjeta">
         <h2>Huella o rostro en este dispositivo</h2>
         <p class="nota">La biometría es <strong>del dispositivo</strong>: la huella o el rostro se comprueba en tu teléfono y nunca sale de él. Sin registrarla, la contraseña sigue siendo la llave. Para registrarla, el maestro tiene que haberla activado para tu cuenta (pestaña Usuarios).</p>
-        <p class="nota">👆 Un toque y listo: en ON, el teléfono te pide tu huella o rostro y queda activada. En OFF, se quita.</p>
-        <label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" id="interruptor-bio" role="switch" aria-label="Huella o rostro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="bio-estado">OFF</span></label>
+        <p class="nota">Un toque y listo: en ON, el teléfono te pide tu huella o rostro y queda activada. En OFF, se quita.</p>
+        <label class="interruptor-linea"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg> Huella / rostro</span><span class="interruptor"><input type="checkbox" id="interruptor-bio" role="switch" aria-label="Huella o rostro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="bio-estado">OFF</span></label>
         <p class="nota" id="bio-linea">Comprobando este dispositivo…</p>
         <div id="bio-error" class="error oculto" role="alert"></div>
         <div id="bio-ok" class="ok oculto" role="status"></div>
@@ -447,79 +480,189 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <h2>Doble seguridad por correo (opcional)</h2>
         <p class="nota">Si se activa, después de la contraseña llega un código de 6 dígitos a <strong>hiromiglobal.sl@gmail.com</strong> que vale 10 minutos. Hoy está <strong>desactivada por defecto</strong> porque el envío de correo aún no está conectado: el servidor no deja activarla hasta que Luis active un proveedor de correo. Solo el maestro puede cambiar esto.</p>
         <p id="estado-2fa" class="nota">Estado: desactivada.</p>
-        <label class="interruptor-linea"><span class="interruptor-texto">🔒 Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa-seg" role="switch" aria-label="Doble seguridad por correo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-seg-estado">OFF</span></label>
+        <label class="interruptor-linea"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg> Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa-seg" role="switch" aria-label="Doble seguridad por correo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-seg-estado">OFF</span></label>
       </div>
       <div class="tarjeta">
         <h2>Sesión en este dispositivo</h2>
-        <p class="nota"><strong>🔒 Bloquear</strong> es lo normal: la pantalla se bloquea y se desbloquea con tu huella o rostro, sin meter datos, y sigues dentro. <strong>🚪 Cerrar sesión</strong> es salir del todo: tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña. Solo hace falta si otra persona va a usar este dispositivo.</p>
+        <p class="nota"><strong>Bloquear</strong> es lo normal: la pantalla se bloquea y se desbloquea con tu huella o rostro, sin meter datos, y sigues dentro. <strong>Cerrar sesión</strong> es salir del todo: tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña. Solo hace falta si otra persona va a usar este dispositivo.</p>
         <p class="nota">¿Bloquearte a ti mismo? Desde dentro no se puede: te quedarías fuera sin nadie que te desbloquee. Para eso usa <strong>Bloquear</strong> o <strong>Cerrar sesión</strong>.</p>
         <div class="fila-botones">
-          <button class="btn secundario" id="btn-bloquear-sesion" type="button">🔒 Bloquear mi sesión ahora</button>
-          <button class="btn secundario" id="btn-cerrar-sesion" type="button">🚪 Cerrar la sesión en este dispositivo</button>
+          <button class="btn secundario" id="btn-bloquear-sesion" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-seguridad"/></svg> Bloquear mi sesión ahora</button>
+          <button class="btn secundario" id="btn-cerrar-sesion" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-salir"/></svg> Cerrar la sesión en este dispositivo</button>
         </div>
       </div>
+    </div>
+
+    <!-- Instalar app: estado, descarga, acceso rápido, recordatorio y pasos por dispositivo -->
+    <div id="tab-instalar" class="oculto">
+      <div class="tarjeta verde tarjeta-instalada oculto" id="instalar-ya">
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-check"/></svg> <span data-es="Ya tienes Panel de edición instalada" data-en="Panel de edición is already installed">Ya tienes Panel de edición instalada</span></h2>
+        <p>Ábrela desde el icono de tu pantalla de inicio. Se abre a pantalla completa, como una app, y si ya entraste antes en este dispositivo, <strong>entra directo</strong>, sin pedir la contraseña. Si se bloquea, basta tu huella o rostro.</p>
+        <p><strong>Mantén pulsado el icono</strong> para ver los accesos rápidos: Textos, Fotos, Reseñas e Historial.</p>
+        <p>El <strong>numerito del icono</strong> te avisa de lo pendiente (<span id="instalar-badge-resenas">Sin pendientes</span>), donde el sistema lo permita.</p>
+      </div>
+      <div class="tarjeta" id="instalar-no">
+        <h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-instalar"/></svg> <span data-es="Agrega Panel de edición a tu pantalla de inicio" data-en="Add Panel de edición to your home screen">Agrega Panel de edición a tu pantalla de inicio</span></h2>
+        <p>Ábrela con un toque y entra directo, a pantalla completa, como una app. Sin buscar el enlace cada vez.</p>
+        <p class="nota" id="instalar-estado-texto">Aún no instalada en este dispositivo</p>
+        <div class="fila-botones">
+          <button class="btn" id="btn-instalar-principal" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-instalar"/></svg> Descargar / Instalar</button>
+          <button class="btn secundario" id="btn-instalar-tarde" type="button">Más tarde</button>
+        </div>
+        <p class="nota oculto" id="instalar-pasos"></p>
+        <label class="pwa-recordar"><input type="checkbox" id="instalar-recordar"> Recordármelo más tarde</label>
+        <select id="instalar-cuando" aria-label="Cuándo recordármelo" disabled>
+          <option value="3600000">en 1 hora</option>
+          <option value="86400000" selected>en 1 día (recomendado)</option>
+          <option value="604800000">en 1 semana</option>
+        </select>
+        <div class="fila-botones"><button class="btn secundario" id="btn-instalar-recordar" type="button">Recordármelo más tarde</button></div>
+      </div>
+      <h3 class="aj-grupo">Acceso rápido</h3>
+      <p class="nota">Lo mismo que sale al mantener pulsado el icono instalado. Toca uno y se abre directo.</p>
+      <div class="aj-lista">
+        <button type="button" class="aj-row" data-ir-pestana="contenido"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-texto"/></svg></span><span class="aj-row-texto"><strong>Textos de la web</strong><span>El título, los servicios, las preguntas…</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <button type="button" class="aj-row" data-ir-pestana="medios"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-foto"/></svg></span><span class="aj-row-texto"><strong>Fotos y vídeos</strong><span>Cambiar una foto o un vídeo por otra.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <button type="button" class="aj-row" data-ir-pestana="resenas"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-resena"/></svg></span><span class="aj-row-texto"><strong>Reseñas pendientes</strong><span id="instalar-badge-resenas-2">Sin pendientes</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <button type="button" class="aj-row" data-ir-pestana="historial"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-historial"/></svg></span><span class="aj-row-texto"><strong>Historial</strong><span>Quién entró y qué cambió.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      </div>
+      <h3 class="aj-grupo">Estado de la instalación</h3>
+      <p class="nota">Comprobado en este dispositivo, ahora mismo. Si algo sale en «No», el panel te lo dice y te dice cómo seguir.</p>
+      <div class="aj-lista" id="instalar-diagnostico">
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-telefono"/></svg></span><span class="aj-row-texto"><strong>Instalada</strong><span>Se abre a pantalla completa, como una app.</span></span><span class="aj-valor" id="diag-standalone">Comprobando…</span></div>
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-actividad"/></svg></span><span class="aj-row-texto"><strong>Service worker</strong><span>El panel abre rápido y sin conexión.</span></span><span class="aj-valor" id="diag-sw">Comprobando…</span></div>
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-ajustes"/></svg></span><span class="aj-row-texto"><strong>Manifiesto</strong><span>Nombre, icono violeta y pantalla de inicio.</span></span><span class="aj-valor" id="diag-manifest">Comprobando…</span></div>
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-idioma"/></svg></span><span class="aj-row-texto"><strong>Internet</strong><span>Hace falta conexión para instalar.</span></span><span class="aj-valor" id="diag-online">Comprobando…</span></div>
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-instalar"/></svg></span><span class="aj-row-texto"><strong>Aviso del sistema</strong><span>En Android y Chrome sale la instalación del sistema.</span></span><span class="aj-valor" id="diag-evento">Comprobando…</span></div>
+        <div class="aj-row"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-numero"/></svg></span><span class="aj-row-texto"><strong>Numerito en el icono</strong><span>Reseñas pendientes en el icono, donde el sistema lo permita.</span></span><span class="aj-valor" id="diag-badge">Comprobando…</span></div>
+      </div>
+      <h3 class="aj-grupo">Cómo se instala en cada dispositivo</h3>
+      <details>
+        <summary><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-telefono"/></svg> iPhone o iPad (Safari)</summary>
+        <ol class="pasos">
+          <li>Toca <strong>Compartir</strong> abajo, en la barra de Safari.</li>
+          <li>Toca <strong>Añadir a pantalla de inicio</strong>.</li>
+          <li>Toca <strong>Añadir</strong>. Queda el icono violeta «Panel de edición».</li>
+        </ol>
+        <p class="nota">iOS no deja instalar desde la web: por eso son 3 pasos a mano. Después se abre a pantalla completa, como una app.</p>
+      </details>
+      <details>
+        <summary><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-telefono"/></svg> Android (Chrome)</summary>
+        <ol class="pasos">
+          <li>Toca <strong>Descargar / Instalar</strong> arriba: sale la instalación del sistema.</li>
+          <li>Si no sale, abre el menú <strong>⋮</strong> de Chrome y toca <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>.</li>
+          <li>Queda el icono violeta «Panel de edición». Manténlo pulsado para ver los accesos rápidos.</li>
+        </ol>
+      </details>
+      <details>
+        <summary><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-ordenador"/></svg> Ordenador (Chrome o Edge)</summary>
+        <ol class="pasos">
+          <li>Toca <strong>Descargar / Instalar</strong> arriba, o el icono de instalar de la barra de direcciones.</li>
+          <li>Si no sale, abre el menú <strong>⋮</strong> y toca <strong>Instalar app</strong>.</li>
+          <li>Se abre en su propia ventana, a pantalla completa, como una app.</li>
+        </ol>
+      </details>
+      <details>
+        <summary><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-tableta"/></svg> Tableta</summary>
+        <ol class="pasos">
+          <li>En iPad, igual que en iPhone: Compartir → Añadir a pantalla de inicio → Añadir.</li>
+          <li>En tableta Android, igual que en Android: Descargar / Instalar, o menú ⋮ → Instalar app.</li>
+        </ol>
+      </details>
     </div>
     </div>
   </div>
   </section>
 
-  <!-- Ajustes del panel (ruedita ⚙️): tema y atajos, sin salir de aquí -->
   <div id="ajustes-fondo" class="drawer-fondo oculto"></div>
   <div id="ajustes-drawer" class="drawer oculto" role="dialog" aria-modal="true" aria-label="Ajustes del panel">
-    <div class="drawer-cabecera"><h2>⚙️ Ajustes</h2><button class="btn secundario pequeno" id="ajustes-cerrar" type="button" aria-label="Cerrar ajustes">✕ Cerrar</button></div>
+    <div class="drawer-cabecera"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-ajustes"/></svg> <span data-es="Ajustes" data-en="Settings">Ajustes</span></h2><button class="btn secundario pequeno" id="ajustes-cerrar" type="button" aria-label="Cerrar ajustes">✕ Cerrar</button></div>
     <p class="nota">Todo lo del panel se cambia aquí, sin romper nada: el tema, los atajos y tu sesión.</p>
-    <h3>🎨 Cómo se ve el panel</h3>
-    <p class="nota">Elige cómo quieres ver <strong>este panel</strong> (la web pública no cambia):</p>
-    <div class="fila-botones" role="group" aria-label="Tema del panel">
-      <button class="btn secundario btn-tema" type="button" data-tema="claro">☀️ Claro</button>
-      <button class="btn secundario btn-tema" type="button" data-tema="oscuro">🌙 Oscuro</button>
-      <button class="btn secundario btn-tema" type="button" data-tema="sistema">💻 Como el dispositivo</button>
+    <div class="aj-buscar"><span class="aj-buscar-ico"><svg class="ico-line" aria-hidden="true"><use href="#i-buscar"/></svg></span><input id="ajustes-buscar" type="search" placeholder="Buscar en Ajustes" aria-label="Buscar en Ajustes" autocomplete="off"></div>
+    <p class="nota oculto" id="ajustes-sin-resultados">No hay ninguna opción con ese nombre. Prueba con otra palabra.</p>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Aplicación</h3>
+      <div class="aj-lista">
+        <button type="button" class="aj-row aj-fila" data-ir-pestana="instalar"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-instalar"/></svg></span><span class="aj-row-texto"><strong>Instalar app</strong><span>Estado, descarga y pasos para cada dispositivo.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <div class="aj-row aj-fila"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-idioma"/></svg></span><span class="aj-row-texto"><strong>Idioma del panel</strong><span>Los menús y los ajustes, en español o en inglés. Los textos de la web se editan en los dos idiomas igual.</span></span><select id="ajustes-idioma" aria-label="Idioma del panel"><option value="es">Español</option><option value="en">English</option></select></div>
+        <button type="button" class="aj-row aj-fila" id="ajustes-acerca"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-info"/></svg></span><span class="aj-row-texto"><strong>Acerca de</strong><span>Qué es este panel y qué versión es.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <div class="aj-texto oculto" id="ajustes-acerca-texto"><p><strong>Panel de edición · Hiromi Global.</strong> Panel privado para cambiar los textos, las fotos y las reseñas de la web de Hiromi Global. Sin rastreadores, sin cookies de terceros y sin analítica. Los datos de contacto no se editan desde aquí.</p></div>
+        <button type="button" class="aj-row aj-fila" id="ajustes-ayuda"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-ayuda"/></svg></span><span class="aj-row-texto"><strong>Ayuda</strong><span>Cómo se usa el panel, en 3 pasos.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+        <div class="aj-texto oculto" id="ajustes-ayuda-texto"><p><strong>1 ·</strong> Elige qué quieres cambiar en el menú de la izquierda. <strong>2 ·</strong> Escríbelo o súbelo y míralo en la vista previa, sin publicar todavía. <strong>3 ·</strong> Pulsa Guardar y publicar: la web se actualiza sola en unos instantes.</p></div>
+      </div>
     </div>
-    <p class="nota">💻 «Como el dispositivo» significa: si tu teléfono está en oscuro, el panel sale oscuro; si está en claro, sale claro. Se guarda en este dispositivo.</p>
-    <h3>⚡ Interruptores</h3>
-    <p class="nota">Un toque y listo: cada interruptor se aplica de una vez, sin más pantallas.</p>
-    <label class="interruptor-linea"><span class="interruptor-texto">🌙 Modo oscuro</span><span class="interruptor"><input type="checkbox" id="sw-tema-oscuro" role="switch" aria-label="Modo oscuro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-oscuro-estado">OFF</span></label>
-    <label class="interruptor-linea"><span class="interruptor-texto">💻 Como el dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-tema-sistema" role="switch" aria-label="Tema como el dispositivo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-sistema-estado">ON</span></label>
-    <label class="interruptor-linea"><span class="interruptor-texto">🔒 Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa" role="switch" aria-label="Doble seguridad por correo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-estado">OFF</span></label>
-    <label class="interruptor-linea"><span class="interruptor-texto">🔔 Avisos en este dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-notifs" role="switch" aria-label="Avisos en este dispositivo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-notifs-estado">OFF</span></label>
-    <label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" id="sw-bio" role="switch" aria-label="Huella o rostro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-bio-estado">OFF</span></label>
-    <label class="interruptor-linea"><span class="interruptor-texto">⭐ Revisar reseñas antes de publicar</span><span class="interruptor"><input type="checkbox" id="sw-moderacion" role="switch" aria-label="Revisar reseñas antes de publicar" checked><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-moderacion-estado">ON</span></label>
-    <p class="nota" id="nota-interruptores"></p>
-    <h3>🚀 Atajos</h3>
-    <div class="fila-botones">
-      <button class="btn secundario" type="button" data-ir-pestana="contenido">✏️ Textos</button>
-      <button class="btn secundario" type="button" data-ir-pestana="medios">🖼️ Fotos</button>
-      <button class="btn secundario" type="button" data-ir-pestana="resenas">⭐ Reseñas</button>
-      <button class="btn secundario" type="button" data-ir-pestana="historial">🕘 Historial</button>
-      <button class="btn secundario" type="button" data-ir-pestana="seguridad">🔒 Seguridad</button>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Cómo se ve</h3>
+      <p class="nota">Elige cómo quieres ver <strong>este panel</strong> (la web pública no cambia):</p>
+      <div class="fila-botones aj-fila" role="group" aria-label="Tema del panel">
+        <button class="btn secundario btn-tema" type="button" data-tema="claro"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-sol"/></svg> Claro</button>
+        <button class="btn secundario btn-tema" type="button" data-tema="oscuro"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-luna"/></svg> Oscuro</button>
+        <button class="btn secundario btn-tema" type="button" data-tema="sistema"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-ordenador"/></svg> Como el dispositivo</button>
+      </div>
+      <p class="nota">«Como el dispositivo» significa: si tu teléfono está en oscuro, el panel sale oscuro; si está en claro, sale claro. Se guarda en este dispositivo.</p>
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-luna"/></svg> Modo oscuro</span><span class="interruptor"><input type="checkbox" id="sw-tema-oscuro" role="switch" aria-label="Modo oscuro" ><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-oscuro-estado">OFF</span></label>
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-ordenador"/></svg> Como el dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-tema-sistema" role="switch" aria-label="Como el dispositivo" ><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-sistema-estado">OFF</span></label>
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-actividad"/></svg> Reducir movimiento</span><span class="interruptor"><input type="checkbox" id="sw-movimiento" role="switch" aria-label="Reducir movimiento"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-movimiento-estado">OFF</span></label>
+      <p class="nota">Con el movimiento reducido, el panel no anima las tarjetas ni los botones.</p>
     </div>
-    <h3>🔒 Tu sesión</h3>
-    <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: se bloquea y se desbloquea con tu huella o rostro.</p>
-    <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button">🔒 Bloquear ahora</button><button class="btn secundario" id="ajustes-cerrar-sesion" type="button">🚪 Cerrar sesión</button></div>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Seguridad y privacidad</h3>
+      <div class="aj-lista">
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg> Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa" role="switch" aria-label="Doble seguridad por correo" ><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-estado">OFF</span></label>
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg> Huella / rostro</span><span class="interruptor"><input type="checkbox" id="sw-bio" role="switch" aria-label="Huella / rostro" ><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-bio-estado">OFF</span></label>
+      </div>
+      <button type="button" class="aj-row aj-fila" id="ajustes-borrar-datos"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-privacidad"/></svg></span><span class="aj-row-texto"><strong>Borrar datos de este dispositivo</strong><span>Cierra la sesión y borra lo guardado aquí: tema, idioma y avisos. La web y tus cuentas no se tocan.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <p class="nota">Privacidad: el panel no usa rastreadores ni analítica. Tu huella o rostro nunca sale del teléfono.</p>
+    </div>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Actividad y avisos</h3>
+      <div class="aj-lista">
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-bell"/></svg> Avisos en este dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-notifs" role="switch" aria-label="Avisos en este dispositivo" ><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-notifs-estado">OFF</span></label>
+      <label class="interruptor-linea aj-fila"><span class="interruptor-texto"><svg class="ico-line" aria-hidden="true"><use href="#i-resena"/></svg> Revisar reseñas antes de publicar</span><span class="interruptor"><input type="checkbox" id="sw-moderacion" role="switch" aria-label="Revisar reseñas antes de publicar" checked><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-moderacion-estado">OFF</span></label>
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="historial"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-historial"/></svg></span><span class="aj-row-texto"><strong>Mi actividad</strong><span>Ver quién entró y qué cambió, en el Historial.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      </div>
+      <p class="nota" id="nota-interruptores"></p>
+    </div>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Atajos</h3>
+      <div class="aj-lista">
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="contenido"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-texto"/></svg></span><span class="aj-row-texto"><strong>Textos</strong><span>El título, los servicios y las preguntas.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="medios"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-foto"/></svg></span><span class="aj-row-texto"><strong>Fotos</strong><span>Cambiar una foto o un vídeo por otra.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="resenas"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-resena"/></svg></span><span class="aj-row-texto"><strong>Reseñas</strong><span>Aprobar, responder o rechazar opiniones.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="historial"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-historial"/></svg></span><span class="aj-row-texto"><strong>Historial</strong><span>Quién entró y qué cambió. Se descarga.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      <button type="button" class="aj-row aj-fila" data-ir-pestana="seguridad"><span class="ico-tile"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg></span><span class="aj-row-texto"><strong>Seguridad</strong><span>Tu ID, tu contraseña y tu huella/rostro.</span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
+      </div>
+    </div>
+    <div class="aj-grupo-bloque">
+      <h3 class="aj-grupo">Tu sesión</h3>
+      <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: se bloquea y se desbloquea con tu huella o rostro.</p>
+      <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-seguridad"/></svg> Bloquear ahora</button><button class="btn secundario" id="ajustes-cerrar-sesion" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-salir"/></svg> Cerrar sesión</button></div>
+    </div>
   </div>
 
   <div id="menu-fondo" class="drawer-fondo oculto"></div>
   <div id="menu-drawer" class="drawer izquierda oculto" role="dialog" aria-modal="true" aria-label="Menú del panel">
-    <div class="drawer-cabecera"><h2>☰ Menú</h2><button class="btn secundario pequeno" id="menu-cerrar" type="button" aria-label="Cerrar menú">✕ Cerrar</button></div>
+    <div class="drawer-cabecera"><h2><svg class="ico-line ico-titulo" aria-hidden="true"><use href="#i-menu"/></svg> <span data-es="Menú" data-en="Menu">Menú</span></h2><button class="btn secundario pequeno" id="menu-cerrar" type="button" aria-label="Cerrar menú">✕ Cerrar</button></div>
     <div id="quien" class="menu-saludo oculto">
-      <strong id="saludo-hora">👋 ¡Hola, Luis!</strong>
+      <strong id="saludo-hora">¡Hola, Luis!</strong>
       <span class="menu-saludo-pregunta">¿Qué tienes planeado hacer hoy?</span>
       <span id="quien-texto" class="menu-quien-texto"></span>
     </div>
     <p class="nota">Toca una sección y se abre. Fuera solo queda lo principal.</p>
     <div class="menu-lista">
-      <button type="button" class="menu-item" data-ir-pestana="inicio"><span class="ico-grande" aria-hidden="true">🏠</span><span class="menu-texto"><strong>Inicio</strong><span class="menu-desc">Tus números y atajos a todo.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><span class="menu-texto"><strong>Contenido</strong><span class="menu-desc">Los textos de la web, en español e inglés.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="medios"><span class="ico-grande" aria-hidden="true">🖼️</span><span class="menu-texto"><strong>Fotos y vídeos</strong><span class="menu-desc">Cambiar una foto o un vídeo por otra.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><span class="menu-texto"><strong>Reseñas <span class="burbuja oculto" id="burbuja-resenas"></span></strong><span class="menu-desc">Aprobar, responder o rechazar opiniones.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="usuarios"><span class="ico-grande" aria-hidden="true">👥</span><span class="menu-texto"><strong>Usuarios</strong><span class="menu-desc">Crear y quitar personas. Solo el maestro.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><span class="menu-texto"><strong>Historial</strong><span class="menu-desc">Quién entró y qué cambió. Se descarga.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><span class="menu-texto"><strong>Seguridad</strong><span class="menu-desc">Tu ID, tu contraseña y tu huella/rostro.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="inicio"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-inicio"/></svg></span><span class="menu-texto"><strong data-es="Inicio" data-en="Inicio">Inicio</strong><span class="menu-desc" data-es="Tus números y atajos a todo." data-en="Your numbers and shortcuts to everything.">Tus números y atajos a todo.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="contenido"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-texto"/></svg></span><span class="menu-texto"><strong data-es="Contenido" data-en="Content">Contenido</strong><span class="menu-desc" data-es="Los textos de la web, en español e inglés." data-en="The website texts, in Spanish and English.">Los textos de la web, en español e inglés.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="medios"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-foto"/></svg></span><span class="menu-texto"><strong data-es="Fotos y vídeos" data-en="Photos and videos">Fotos y vídeos</strong><span class="menu-desc" data-es="Cambiar una foto o un vídeo por otra." data-en="Swap a photo or video for another.">Cambiar una foto o un vídeo por otra.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="resenas"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-resena"/></svg></span><span class="menu-texto"><strong data-es="Reseñas" data-en="Reviews">Reseñas <span class="burbuja oculto" id="burbuja-resenas"></span></strong><span class="menu-desc" data-es="Aprobar, responder o rechazar opiniones." data-en="Approve, reply to or reject reviews.">Aprobar, responder o rechazar opiniones.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="usuarios"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-usuarios"/></svg></span><span class="menu-texto"><strong data-es="Usuarios" data-en="Users">Usuarios</strong><span class="menu-desc" data-es="Crear y quitar personas. Solo el maestro." data-en="Add and remove people. Master only.">Crear y quitar personas. Solo el maestro.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="historial"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-historial"/></svg></span><span class="menu-texto"><strong data-es="Historial" data-en="History">Historial</strong><span class="menu-desc" data-es="Quién entró y qué cambió. Se descarga." data-en="Who signed in and what changed. Downloadable.">Quién entró y qué cambió. Se descarga.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="seguridad"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-seguridad"/></svg></span><span class="menu-texto"><strong data-es="Seguridad" data-en="Security">Seguridad</strong><span class="menu-desc" data-es="Tu ID, tu contraseña y tu huella/rostro." data-en="Your ID, password and fingerprint/face.">Tu ID, tu contraseña y tu huella/rostro.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="instalar"><span class="ico-tile" aria-hidden="true"><svg class="ico-line" aria-hidden="true"><use href="#i-instalar"/></svg></span><span class="menu-texto"><strong>Instalar app</strong><span class="menu-desc">Estado, descarga y pasos para cada dispositivo. <span id="menu-instalar-estado"></span></span></span><svg class="ico-line aj-flecha" aria-hidden="true"><use href="#i-flecha"/></svg></button>
     </div>
     <div class="menu-pie">
-      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
-      <button class="btn secundario pequeno" id="btn-bloquear" type="button">🔓 Bloquear</button>
-      <button class="btn secundario pequeno" id="menu-cerrar-sesion" type="button">🚪 Cerrar sesión</button>
+      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-ajustes"/></svg> Ajustes</button>
+      <button class="btn secundario pequeno" id="btn-bloquear" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-seguridad"/></svg> Bloquear</button>
+      <button class="btn secundario pequeno" id="menu-cerrar-sesion" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-salir"/></svg> Cerrar sesión</button>
     </div>
   </div>
 
@@ -535,16 +678,16 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     </div>
   </div>
   <div id="modal-llave" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="llave-titulo">
-    <h2 id="llave-titulo">🔑 Confirma que eres tú</h2>
+    <h2 id="llave-titulo">Confirma que eres tú</h2>
     <p id="llave-texto">Antes de hacer esto, comprueba que eres tú con la llave de este dispositivo.</p>
-    <div class="fila-botones"><button class="btn" id="llave-bio" type="button">👆 Usar mi huella / rostro</button></div>
+    <div class="fila-botones"><button class="btn" id="llave-bio" type="button"><svg class="ico-line ico-btn" aria-hidden="true"><use href="#i-seguridad"/></svg> Usar mi huella / rostro</button></div>
     <p class="nota">El teléfono te pedirá tu huella, tu rostro, tu PIN, tu patrón o tu contraseña del sistema, lo que tú tengas puesto. Nada de eso sale del teléfono. Si se te olvida la huella, o no la tienes puesta, usa tu contraseña de abajo: es la que guardaste en el gestor de contraseñas de tu teléfono.</p>
     <div id="llave-error" class="error oculto" role="alert"></div>
     <form id="form-llave" autocomplete="off">
       <label for="llave-clave">Mi contraseña (respaldo)</label>
       <div class="campo-clave">
         <input id="llave-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña del panel">
-        <button type="button" class="ojo" data-ojo="llave-clave" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+        <button type="button" class="ojo" data-ojo="llave-clave" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña"><svg class="ico-line ico-ojo" aria-hidden="true"><use href="#i-ojo"/></svg></button>
       </div>
       <div class="fila-botones"><button class="btn secundario" type="submit">Comprobar con mi contraseña</button></div>
     </form>

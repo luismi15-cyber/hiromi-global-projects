@@ -289,3 +289,53 @@ html, body { overflow-x: hidden; }
 .menu-quien-texto { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 .menu-lista { flex: 1; }
 .menu-pie { margin-top: auto; padding-top: .8rem; border-top: 1px solid var(--borde); display: flex; gap: .45rem; flex-wrap: wrap; }
+
+/* ============ Iconos de linea blancos (estilo Instagram) ============
+ * SVG de trazo fino, sin relleno y sin colores: el color lo pone el
+ * contexto (currentColor). Sobre baldosa violeta el icono es blanco;
+ * en los titulos, violeta. Solo se animan donde tiene sentido
+ * (al pulsar), nunca en bucle. */
+.ico-line { width: 1.35rem; height: 1.35rem; flex: 0 0 auto; }
+.ico-titulo { color: var(--verde); width: 1.3rem; height: 1.3rem; vertical-align: -.25rem; margin-right: .3rem; }
+.ico-btn { width: 1.1rem; height: 1.1rem; vertical-align: -.2rem; margin-right: .3rem; }
+.ico-ojo { width: 1.25rem; height: 1.25rem; }
+.ico-tile { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2.1rem; height: 2.1rem; border-radius: 9px; background: var(--violeta-oscuro); color: #fff; }
+.ico-tile .ico-line { width: 1.25rem; height: 1.25rem; }
+.menu-item .ico-tile, .tarjeta-menu .ico-tile { width: 2.3rem; height: 2.3rem; }
+.menu-item.elegido .ico-tile { background: var(--ambar-vivo); color: var(--violeta-oscuro); }
+.tarjeta-menu .ico-tile { margin-bottom: .2rem; }
+.tarjeta-menu .ico-grande { display: none; }
+.menu-item .ico-grande { display: none; }
+.ojo { display: inline-flex; align-items: center; justify-content: center; color: var(--verde); }
+.pwa-banner .ico-tile { background: var(--ambar-vivo); color: var(--violeta-oscuro); }
+
+/* ============ Ajustes estilo Instagram: buscador + grupos + filas ============ */
+.aj-buscar { display: flex; align-items: center; gap: .5rem; background: var(--fondo); border: 1px solid var(--borde); border-radius: 10px; padding: .2rem .7rem; margin: .6rem 0 .2rem; }
+.aj-buscar input { border: 0; background: transparent; padding: .55rem 0; }
+.aj-buscar input:focus { outline: none; }
+.aj-buscar-ico { color: var(--gris); display: inline-flex; }
+.aj-buscar-ico .ico-line { width: 1.15rem; height: 1.15rem; }
+.aj-grupo { font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); margin: 1.2rem 0 .45rem; }
+.aj-grupo-bloque { margin-bottom: .4rem; }
+.aj-lista { display: flex; flex-direction: column; gap: .45rem; }
+.aj-row { display: flex; gap: .7rem; align-items: center; text-align: left; width: 100%; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: .65rem .8rem; cursor: pointer; font: inherit; color: var(--tinta); }
+.aj-row:active { transform: scale(.98); }
+.aj-row-texto { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.aj-row-texto > span:last-child { color: var(--gris); font-size: .88rem; }
+.aj-flecha { margin-left: auto; color: var(--gris); width: 1.1rem; height: 1.1rem; }
+.aj-valor { margin-left: auto; font-size: .85rem; font-weight: 700; color: var(--verde); text-align: right; }
+.aj-row select { width: auto; flex: 0 0 auto; }
+.aj-texto { background: var(--verde-claro); border: 1px solid var(--borde); border-radius: 10px; padding: .2rem .9rem; margin-top: .45rem; }
+.interruptor-texto { display: flex; align-items: center; gap: .5rem; }
+.interruptor-texto .ico-line { color: var(--verde); width: 1.2rem; height: 1.2rem; }
+
+/* ============ Instalar app: tarjeta verde de instalada, en violeta ============ */
+.tarjeta-instalada { background: #e9f7ee; border: 2px solid #2e9e4f; }
+.tarjeta-instalada h2 { color: #1d6b33; }
+.tarjeta-instalada .ico-titulo { color: #1d6b33; }
+:root[data-tema="oscuro"] .tarjeta-instalada { background: #17301f; border-color: #2e9e4f; }
+:root[data-tema="oscuro"] .tarjeta-instalada h2 { color: #7ddba0; }
+:root[data-tema="oscuro"] .tarjeta-instalada .ico-titulo { color: #7ddba0; }
+#menu-instalar-estado { font-weight: 700; color: var(--verde); }
+/* Reducir movimiento: un interruptor real, sin animaciones. */
+html[data-movimiento="reducido"] *, html[data-movimiento="reducido"] *::before, html[data-movimiento="reducido"] *::after { animation: none !important; transition: none !important; }

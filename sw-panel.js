@@ -1,7 +1,7 @@
 /* Service worker SOLO del panel (/editar): cachea el panel para que
  * abra rápido y funcione sin conexión. No toca la web pública: su
  * ámbito es solo /editar. */
-var CACHE = 'hiromi-panel-v1';
+var CACHE = 'hiromi-panel-v2';
 var ARCHIVOS = ['/admin.css', '/admin.js', '/assets/logo-oficial.png', '/panel-manifest.webmanifest', '/icon-panel.svg'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ARCHIVOS); }).catch(function () {}));
