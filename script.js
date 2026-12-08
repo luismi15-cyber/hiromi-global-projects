@@ -20,6 +20,7 @@
   }
 
   function applyLang(lang) {
+    if (window.hiromiApplyLang && window.hiromiApplyLang !== applyLang) { window.hiromiApplyLang(lang); return; }
     if (lang !== "es" && lang !== "en") lang = "es";
     root.lang = lang;
     root.dataset.booted = "1";
@@ -312,8 +313,7 @@
         }
         var t = Math.min(1, (now - start) / dur);
         var eased = 1 - Math.pow(1 - t, 3);
-        var shown = Math.round(eased * target);
-        if (shown < 1) shown = 1;
+        var shown = Math.round(target * (0.6 + 0.4 * eased));
         el.textContent = String(t < 1 ? shown : target);
         if (t < 1) requestAnimationFrame(frame);
       };
@@ -500,7 +500,9 @@
     var iconHost = document.getElementById("svc-dialog-icon");
     var titleHost = document.getElementById("svc-dialog-title");
     var body = document.getElementById("svc-dialog-body");
-    var icon = card.querySelector(".icon-tile svg");
+    var icon = card.querySelector(".icon-tile img, .icon-tile svg");
+    var photo = document.getElementById("svc-dialog-photo");
+    if (photo && card.getAttribute("data-photo")) photo.setAttribute("src", card.getAttribute("data-photo"));
     var title = card.querySelector("h3");
     var more = card.querySelector(".svc-more");
     iconHost.textContent = "";
@@ -747,7 +749,7 @@
         var start = performance.now();
         var frame = function (now) {
           var t = Math.min(1, (now - start) / 700);
-          el.textContent = String(Math.round(target * t));
+          el.textContent = String(Math.round(target * (0.6 + 0.4 * t)));
           if (t < 1) requestAnimationFrame(frame);
         };
         requestAnimationFrame(frame);
@@ -786,7 +788,7 @@
     });
   }
 
-  window.hiromiApplyLang = applyLang;
+  if (!window.hiromiApplyLang) window.hiromiApplyLang = applyLang;
   window.hiromiApplyTheme = applyTheme;
 })();
 
@@ -849,7 +851,11 @@
     var idx = 0, timer = null;
     function show(i) {
       idx = (i + slides.length) % slides.length;
-      slides.forEach(function (s, k) { s.classList.toggle("is-active", k === idx); });
+      slides.forEach(function (s, k) {
+        s.classList.toggle("is-active", k === idx);
+        s.classList.toggle("is-prev", k === (idx + slides.length - 1) % slides.length);
+        s.classList.toggle("is-next", k === (idx + 1) % slides.length);
+      });
       thumbs.forEach(function (t, k) { t.classList.toggle("is-active", k === idx); });
     }
     function next() { show(idx + 1); }
@@ -888,7 +894,9 @@
     var iconHost = document.getElementById("svc-dialog-icon");
     var titleHost = document.getElementById("svc-dialog-title");
     var body = document.getElementById("svc-dialog-body");
-    var icon = card.querySelector(".icon-tile svg"), title = card.querySelector("h3"), more = card.querySelector(".svc-more");
+    var icon = card.querySelector(".icon-tile img, .icon-tile svg"), title = card.querySelector("h3"), more = card.querySelector(".svc-more");
+    var photo = document.getElementById("svc-dialog-photo");
+    if (photo && card.getAttribute("data-photo")) photo.setAttribute("src", card.getAttribute("data-photo"));
     if (iconHost) { iconHost.textContent = ""; if (icon) iconHost.appendChild(icon.cloneNode(true)); }
     if (titleHost) { titleHost.textContent = ""; if (title) titleHost.appendChild(title.cloneNode(true)); }
     if (body) {
@@ -927,38 +935,59 @@
     if (out) out.textContent = String(v);
     if (gaugeNum) gaugeNum.textContent = String(v);
     if (arc) arc.setAttribute("stroke-dashoffset", String(283 - (283 * (v - 20) / 280)).slice(0, 6));
-    var chosen = Array.prototype.map.call(document.querySelectorAll("[data-calc-svc]:checked"), function (c) { return c.getAttribute("data-calc-svc"); });
-    var size = v < 80 ? "un espacio pequeño" : v < 180 ? "un espacio mediano" : "un espacio grande";
-    if (result) result.textContent = v + " m², " + size + " · " + (chosen.length ? chosen.join(", ") : "sin líneas marcadas") + ". Primer paso: visita y presupuesto sin compromiso.";
+    var T = window.hiromiT || function (k) { return ""; };
+    var chosen = Array.prototype.map.call(document.querySelectorAll("[data-calc-svc]:checked"), function (c) {
+      var k = c.getAttribute("data-calc-key");
+      return k ? (T("svc-name-" + k) || c.getAttribute("data-calc-svc")) : c.getAttribute("data-calc-svc");
+    });
+    var size = v < 80 ? T("calc-size-small") : v < 180 ? T("calc-size-medium") : T("calc-size-large");
+    if (result) result.textContent = v + " m², " + size + " · " + (chosen.length ? chosen.join(", ") : T("calc-none")) + ". " + T("calc-first");
   }
-  if (m2) { m2.addEventListener("input", calc); document.querySelectorAll("[data-calc-svc]").forEach(function (c) { c.addEventListener("change", calc); }); calc(); }
+  if (m2) { m2.addEventListener("input", calc); document.querySelectorAll("[data-calc-svc]").forEach(function (c) { c.addEventListener("change", calc); }); window.addEventListener("hiromi-lang", calc); calc(); }
   /* Zona: píldoras con tarjeta en perspectiva */
+  var currentZone = "marbella";
+  function paintZone() {
+    var T = window.hiromiT || function (k) { return ""; };
+    var line = document.getElementById("zone-text");
+    if (line) { var txt = T("zone-" + currentZone); if (txt) line.textContent = txt; }
+  }
   document.querySelectorAll("[data-zone]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       document.querySelectorAll("[data-zone]").forEach(function (b) { b.classList.toggle("is-active", b === btn); });
       var name = document.getElementById("zone-name"); if (name) name.textContent = btn.getAttribute("data-zone");
+      currentZone = btn.getAttribute("data-zone-key") || "marbella";
+      paintZone();
       var card = document.getElementById("zone-card");
       if (card) { card.style.transform = "rotateY(8deg)"; window.setTimeout(function () { card.style.transform = ""; }, 350); }
     });
   });
+  window.addEventListener("hiromi-lang", paintZone);
+  paintZone();
   /* Nivel 100: image sequence on scroll en #reserva (fotos reales obra-1..6) */
   var sec = document.getElementById("reserva"), stage = document.getElementById("reserva-stage"), bar = document.getElementById("reserva-bar");
   if (sec && stage) {
     var frames = Array.prototype.slice.call(stage.querySelectorAll(".reserva-frame"));
+    frames.forEach(function (f) {
+      f.addEventListener("error", function () { f.setAttribute("data-error", "1"); paint(); });
+      if (f.complete && f.naturalWidth === 0) f.setAttribute("data-error", "1");
+    });
     var raf = 0;
     function paint() {
       raf = 0;
+      var good = frames.filter(function (f) { return f.getAttribute("data-error") !== "1"; });
+      if (!good.length) good = frames;
       var r = sec.getBoundingClientRect();
       var total = sec.offsetHeight - window.innerHeight;
       var p = total > 0 ? Math.max(0, Math.min(1, -r.top / total)) : 1;
-      var fi = Math.min(frames.length - 1, Math.floor(p * frames.length));
-      frames.forEach(function (f, k) { f.classList.toggle("is-active", k === fi); });
-      var active = frames[fi];
+      var fi = Math.min(good.length - 1, Math.floor(p * good.length));
+      good.forEach(function (f, k) { f.classList.toggle("is-active", k === fi); });
+      frames.forEach(function (f) { if (good.indexOf(f) === -1) f.classList.remove("is-active"); });
+      var active = good[fi];
       if (active) active.style.transform = "rotateY(" + ((-18 + p * 36).toFixed(1)) + "deg) scale(" + (0.96 + p * 0.04).toFixed(3) + ")";
       if (bar) bar.style.width = (p * 100).toFixed(1) + "%";
     }
     function onScroll() { if (!raf) raf = window.requestAnimationFrame(paint); }
     if (reduce) { frames.forEach(function (f, k) { f.classList.toggle("is-active", k === 0); }); if (bar) bar.style.width = "100%"; }
-    else { window.addEventListener("scroll", onScroll, { passive: true }); window.addEventListener("resize", onScroll); paint(); }
+    else { window.addEventListener("scroll", onScroll, { passive: true }); window.addEventListener("resize", onScroll); window.addEventListener("load", paint); if ("IntersectionObserver" in window) { var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) paint(); }); }, { threshold: 0.05 }); io.observe(sec); } paint(); }
   }
 })();

@@ -455,8 +455,15 @@
     allBtn.addEventListener("click", function () {
       var open = list.classList.toggle("is-open");
       list.hidden = !open;
-      allBtn.querySelectorAll("[data-lang='es']").forEach(function (n) { n.textContent = open ? "Ocultar opiniones" : "Ver todas las opiniones"; });
-      allBtn.querySelectorAll("[data-lang='en']").forEach(function (n) { n.textContent = open ? "Hide reviews" : "See all reviews"; });
+      var span = allBtn.querySelector("[data-i18n]");
+      if (span) {
+        var key = span.getAttribute("data-i18n");
+        span.textContent = t(open ? "Ocultar opiniones" : "Ver todas las opiniones", open ? "Hide reviews" : "See all reviews");
+        if (window.HIROMI_I18N) {
+          window.HIROMI_I18N.es[key] = open ? "Ocultar opiniones" : "Ver todas las opiniones";
+          window.HIROMI_I18N.en[key] = open ? "Hide reviews" : "See all reviews";
+        }
+      }
     });
   }
 
