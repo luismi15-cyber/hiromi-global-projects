@@ -16,7 +16,12 @@
  */
 (function () {
   'use strict';
-  var API = '/api/admin.js';
+  /* La función se llama SIN la extensión .js, como el resto de la web
+   * (/api/visitas, /api/resenas, /api/og-image): en este proyecto el
+   * archivo estático api/admin.js tapa a la función en /api/admin.js
+   * (Vercel sirve el código fuente), y la función solo se ejecuta en
+   * /api/admin. Con .js, crear la cuenta y entrar fallaban. */
+  var API = '/api/admin';
   var SESION_KEY = 'hiromi-panel-token';
   var ID_KEY = 'hiromi-panel-usuario';
   var INACTIVIDAD_MS = 15 * 60 * 1000; // 15 min sin tocar nada -> bloqueo con biometría

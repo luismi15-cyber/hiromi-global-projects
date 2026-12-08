@@ -166,6 +166,8 @@ function check(nombre, cond, extra) {
   check('editar.html explica el flujo como WordPress / Shopify / Webflow', html.includes('¿Cómo funciona este panel?') && html.includes('/wp-admin') && html.includes('Shopify') && html.includes('Webflow'));
   check('editar.html: noindex + nofollow + sin enlace al panel desde la web', html.includes('noindex, nofollow') && !html.includes('href="/editar"'));
   check('editar.html: cambiar contraseña no pide la actual (ojito en nueva y repetir)', !html.includes('id="pass-actual"') && html.includes('id="pass-nueva2"') && html.includes('No hace falta escribir la contraseña actual'));
+  const cliente = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8');
+  check('admin.js llama a la función SIN .js (/api/admin), como el resto de la web', /var API = '\/api\/admin';/.test(cliente));
   const cargador = fs.readFileSync(path.join(__dirname, '..', 'contenido.js'), 'utf8');
   check('contenido.js aplica etiquetas repetidas una sola vez (ALIAS)', cargador.includes('ALIAS') && cargador.includes("t47: ['t60'"));
   check('og-panel.jpg existe (1200x630)', fs.existsSync(path.join(__dirname, '..', 'og-panel.jpg')));
