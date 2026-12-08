@@ -266,3 +266,26 @@ html, body { overflow-x: hidden; }
 .pwa-recordar { display: flex; gap: .4rem; align-items: center; font-size: .9rem; font-weight: 600; flex-basis: 100%; margin: 0; }
 .pwa-recordar input { width: auto; padding: 0; }
 #pwa-cuando { width: auto; padding: .4rem .5rem; flex-basis: auto; }
+
+/* ============ 2026-12-08: cuentas claras, modales del panel ============
+ * Botón de retroceder con el estilo del panel (violeta + ámbar), y
+ * modales propios en vez de las ventanitas grises del navegador. */
+.btn-atras { display: inline-flex; align-items: center; gap: .45rem; margin-bottom: .7rem; border: 2px solid var(--ambar-vivo); border-radius: 999px; padding: .55rem 1.1rem; background: linear-gradient(135deg, var(--violeta-oscuro), #5b2d8a); color: #fff; font-weight: 800; font-size: 1rem; box-shadow: 0 3px 10px rgba(61,30,94,.35); transition: transform .12s ease, filter .12s ease; }
+.btn-atras:hover { filter: brightness(1.15); }
+.btn-atras:active { transform: scale(.96); }
+.modal-fondo { position: fixed; inset: 0; background: rgba(20,8,35,.6); z-index: 50; }
+.modal { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(430px, 92vw); max-height: 88vh; overflow-y: auto; background: var(--tarjeta); color: var(--tinta); border: 3px solid var(--ambar-vivo); border-radius: 16px; padding: 1.2rem; z-index: 51; box-shadow: 0 12px 40px rgba(0,0,0,.4); animation: subir .2s ease-out; }
+.modal h2 { margin-top: 0; }
+.modal-botones { justify-content: flex-end; }
+
+/* ============ 2026-12-08: saludo y pie del menú lateral ============
+ * Arriba: saludo según la hora + "¿Qué tienes planeado hacer hoy?".
+ * Abajo de todo: ⚙️ Ajustes, 🔓 Bloquear y 🚪 Cerrar sesión.
+ * El cajón es una columna: el pie queda abajo aunque la lista sea corta. */
+#menu-drawer:not(.oculto) { display: flex; flex-direction: column; }
+.menu-saludo { display: flex; flex-direction: column; gap: .15rem; background: var(--verde-claro); border: 1px solid var(--borde); border-radius: 10px; padding: .7rem .8rem; margin: .6rem 0 .2rem; }
+.menu-saludo strong { font-size: 1.05rem; }
+.menu-saludo-pregunta { color: var(--gris); font-size: .92rem; }
+.menu-quien-texto { font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.menu-lista { flex: 1; }
+.menu-pie { margin-top: auto; padding-top: .8rem; border-top: 1px solid var(--borde); display: flex; gap: .45rem; flex-wrap: wrap; }

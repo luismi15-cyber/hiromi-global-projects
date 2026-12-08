@@ -62,6 +62,7 @@
     if (s) { s.checked = t === 'sistema'; var e2 = $('sw-tema-sistema-estado'); if (e2) e2.textContent = s.checked ? 'ON' : 'OFF'; }
   }
   function abrirAjustes() {
+    cerrarMenuLateral();
     sincronizarInterruptoresAjustes();
     document.querySelectorAll('.btn-tema').forEach(function (b) {
       b.classList.toggle('activo', b.getAttribute('data-tema') === (leerLocal('hiromi-panel-tema') || 'sistema'));
@@ -81,7 +82,7 @@
   if (fondoAj) fondoAj.addEventListener('click', cerrarAjustes);
   var btnAjB = $('ajustes-bloquear');
   if (btnAjB) btnAjB.addEventListener('click', function () { cerrarAjustes(); bloquearPantalla(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cerrarAjustes(); cerrarMenuLateral(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cerrarAjustes(); cerrarMenuLateral(); cerrarModales(); } });
   document.querySelectorAll('.btn-tema').forEach(function (b) {
     b.addEventListener('click', function () { aplicarTema(b.getAttribute('data-tema')); });
   });
@@ -130,7 +131,10 @@
   var swM = $('sw-moderacion');
   if (swM) swM.addEventListener('change', async function () {
     if (!sesion || sesion.rol !== 'maestro') { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva); notaInterruptores('Solo el maestro puede cambiar la revisión de reseñas.'); return; }
-    if (!swM.checked && !confirm('Si lo apagas, las reseñas nuevas se publicarán solas en la web, sin que las revises. ¿Seguro?')) { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', true); return; }
+    if (!swM.checked) {
+      var siM = await preguntar('⭐ ¿Apagar la revisión de reseñas?', 'Si lo apagas, las reseñas nuevas se publicarán solas en la web, sin que las revises.', 'Sí, apagar');
+      if (!siM) { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', true); return; }
+    }
     var j = await llamar('ajusteModeracion', { activo: swM.checked });
     if (!j.ok) { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva); notaInterruptores(j.error || 'No se pudo cambiar la revisión de reseñas.'); return; }
     moderacionActiva = swM.checked;
@@ -228,6 +232,8 @@
     $('pantalla-panel').classList.remove('oculto');
     $('quien').classList.remove('oculto');
     $('quien-texto').textContent = sesion.usuario + ' · ' + (sesion.rol === 'maestro' ? 'maestro' : 'editor');
+    var idAct = $('id-actual'); if (idAct) idAct.textContent = sesion.usuario;
+    actualizarSaludo();
     var esMaestro = sesion.rol === 'maestro';
     var miUsuarios = document.querySelector('.menu-item[data-ir-pestana="usuarios"]');
     if (miUsuarios) miUsuarios.classList.toggle('oculto', !esMaestro);
@@ -305,15 +311,83 @@
     $('pantalla-panel').classList.remove('oculto');
     armarBloqueo();
   });
-  /* Cerrar sesión en ESTE dispositivo: solo a propósito, desde Seguridad.
-   * No es lo normal: lo normal es bloquear con biometría y seguir. */
-  var btnCerrar = $('btn-cerrar-sesion');
-  if (btnCerrar) btnCerrar.addEventListener('click', function () {
-    if (!confirm('¿Cerrar la sesión en este dispositivo? Tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña.')) return;
+  /* ---------- Modales del panel (en vez de las ventanitas grises) ----------
+   * preguntar(): Sí / Cancelar con el estilo violeta + ámbar.
+   * pedirLlave(): antes de una acción sensible, pide la llave de
+   * seguridad del dispositivo (huella/rostro/PIN/patrón). Si falla o se
+   * te olvida, sale la contraseña como respaldo. Si marcas "Recordar",
+   * la próxima vez la huella va primero. */
+  var LLAVE_KEY = 'hiromi-panel-llave-recordada';
+  function abrirModal(id) { $('modal-fondo').classList.remove('oculto'); $(id).classList.remove('oculto'); }
+  function cerrarModales() { $('modal-fondo').classList.add('oculto'); $('modal-confirmar').classList.add('oculto'); $('modal-llave').classList.add('oculto'); }
+  function preguntar(titulo, texto, textoSi) {
+    return new Promise(function (res) {
+      $('modal-titulo').textContent = titulo;
+      $('modal-texto').textContent = texto;
+      var btnSi = $('modal-si'); btnSi.textContent = textoSi || 'Sí, hacerlo';
+      abrirModal('modal-confirmar');
+      function fin(v) { cerrarModales(); btnSi.onclick = null; $('modal-no').onclick = null; $('modal-fondo').onclick = null; res(v); }
+      btnSi.onclick = function () { fin(true); };
+      $('modal-no').onclick = function () { fin(false); };
+      $('modal-fondo').onclick = function () { fin(false); };
+    });
+  }
+  function pedirLlave(accionTexto) {
+    return new Promise(function (res) {
+      var err = $('llave-error'); err.classList.add('oculto');
+      $('llave-texto').textContent = 'Antes de ' + accionTexto + ', comprueba que eres tú con la llave de este dispositivo.';
+      $('form-llave').reset();
+      var rec = leerLocal(LLAVE_KEY) === '1';
+      $('llave-recordar').checked = rec;
+      abrirModal('modal-llave');
+      var btnBio = $('llave-bio');
+      if (rec) btnBio.focus();
+      function fin(v) {
+        cerrarModales();
+        btnBio.onclick = null; $('form-llave').onsubmit = null; $('llave-cancelar').onclick = null; $('modal-fondo').onclick = null;
+        res(v);
+      }
+      btnBio.onclick = async function () {
+        err.classList.add('oculto');
+        var j = await entrarConPasskey(sesion.usuario, err);
+        if (!j) return; // el error ya se muestra; queda la contraseña
+        guardarToken(j.token);
+        escribirLocal(LLAVE_KEY, $('llave-recordar').checked ? '1' : '0');
+        mensaje('✅ Eres tú. Sigue.', 'ok');
+        fin(true);
+      };
+      $('form-llave').onsubmit = async function (e) {
+        e.preventDefault();
+        err.classList.add('oculto');
+        var j = await llamar('verificarClave', { contrasena: $('llave-clave').value });
+        if (!j.ok) { err.textContent = j.error || 'Contraseña incorrecta.'; err.classList.remove('oculto'); return; }
+        escribirLocal(LLAVE_KEY, $('llave-recordar').checked ? '1' : '0');
+        fin(true);
+      };
+      $('llave-cancelar').onclick = function () { fin(false); };
+      $('modal-fondo').onclick = function () { fin(false); };
+    });
+  }
+  /* Cerrar sesión en ESTE dispositivo: solo a propósito. Sale un panel
+   * con Sí, cerrar sesión / Cancelar. No es lo normal: lo normal es
+   * bloquear con biometría y seguir. */
+  function cerrarSesionAhora() {
     borrarToken(); sesion = null; bloqueado = false;
     if (temporizadorBloqueo) clearTimeout(temporizadorBloqueo);
     location.reload();
-  });
+  }
+  async function pedirCerrarSesion() {
+    var si = await preguntar('🚪 ¿Cerrar la sesión?', 'Saldrás del panel en este dispositivo. Tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña. Tus cambios guardados quedan; los sin guardar, no.', 'Sí, cerrar sesión');
+    if (si) cerrarSesionAhora();
+  }
+  var btnCerrar = $('btn-cerrar-sesion');
+  if (btnCerrar) btnCerrar.addEventListener('click', pedirCerrarSesion);
+  var btnCerrarAj = $('ajustes-cerrar-sesion');
+  if (btnCerrarAj) btnCerrarAj.addEventListener('click', function () { cerrarAjustes(); pedirCerrarSesion(); });
+  var btnCerrarMenu = $('menu-cerrar-sesion');
+  if (btnCerrarMenu) btnCerrarMenu.addEventListener('click', function () { cerrarMenuLateral(); pedirCerrarSesion(); });
+  var btnBloqSesion = $('btn-bloquear-sesion');
+  if (btnBloqSesion) btnBloqSesion.addEventListener('click', bloquearPantalla);
   $('form-login').addEventListener('submit', async function (e) {
     e.preventDefault();
     /* Sin cuentas no se puede entrar: toca crear la primera. */
@@ -1015,12 +1089,14 @@
     if (ap) { var card = ap.closest('.resena'); if (card) card.classList.add('saliendo'); await accionResena('resenaAprobar', ap.getAttribute('data-resena-aprobar')); return; }
     var rc = e.target.closest('[data-resena-rechazar]');
     if (rc) {
-      if (!confirm('¿Rechazar esta reseña? No se publicará en la web. Se puede volver a aprobar después.')) return;
+      var siRc = await preguntar('❌ ¿Rechazar esta reseña?', 'No se publicará en la web. Se puede volver a aprobar después.', 'Sí, rechazar');
+      if (!siRc) return;
       await accionResena('resenaRechazar', rc.getAttribute('data-resena-rechazar')); return;
     }
     var el = e.target.closest('[data-resena-eliminar]');
     if (el) {
-      if (!confirm('¿Eliminar esta reseña para siempre? No se puede recuperar.')) return;
+      var siEl = await preguntar('🗑️ ¿Eliminar esta reseña para siempre?', 'No se puede recuperar.', 'Sí, eliminar');
+      if (!siEl) return;
       await accionResena('resenaEliminar', el.getAttribute('data-resena-eliminar')); return;
     }
     var rs = e.target.closest('[data-resena-responder]');
@@ -1034,29 +1110,42 @@
   });
 
   /* ------------------------------ usuarios ------------------------------ */
+  var listaUsuarios = []; // última lista cargada: llena el desplegable de "¿A quién se la cambias?"
   async function cargarUsuarios() {
     var j = await llamar('usuarios', {});
     var caja = $('lista-usuarios');
     if (!j.ok) { caja.innerHTML = '<div class="error">' + esc(j.error || 'No se pudieron cargar los usuarios.') + '</div>'; return; }
     var estado2fa = j.ajustes && j.ajustes.dobleSeguridadActiva;
     $('estado-2fa').textContent = 'Estado: ' + (estado2fa ? 'ACTIVADA (código por correo).' : 'desactivada.');
-    if (!j.usuarios.length) { caja.innerHTML = '<p>No hay editores todavía. Crea el primero arriba. No hay límite de editores.</p>'; return; }
+    listaUsuarios = j.usuarios || [];
+    var sel = $('cpu-id');
+    if (sel) {
+      var actual = sel.value;
+      sel.innerHTML = '<option value="">Elige una cuenta…</option>' + listaUsuarios.map(function (u) { return '<option value="' + esc(u.usuario) + '">' + esc(u.usuario) + ' · ' + esc(u.rol) + (u.activo ? '' : ' (bloqueada)') + '</option>'; }).join('');
+      if (actual) sel.value = actual;
+    }
+    if (!listaUsuarios.length) { caja.innerHTML = '<p>No hay editores todavía. Crea el primero arriba. No hay límite de editores.</p>'; return; }
     var h = '<div class="lista-usuarios">';
-    j.usuarios.forEach(function (u) {
+    listaUsuarios.forEach(function (u) {
       var esYo = sesion && u.usuario === sesion.usuario;
       h += '<article class="usuario-tarjeta">'
-        + '<div class="usuario-cabecera"><strong>' + esc(u.usuario) + '</strong><span class="etiqueta">' + esc(u.rol) + '</span>' + (u.activo ? '<span class="etiqueta">✅ Activo</span>' : '<span class="etiqueta roja">⛔ Revocado</span>') + '</div>'
+        + '<div class="usuario-cabecera"><strong>' + esc(u.usuario) + '</strong><span class="etiqueta">' + esc(u.rol) + '</span>' + (u.activo ? '<span class="etiqueta">✅ Activo</span>' : '<span class="etiqueta roja">⛔ Bloqueado</span>') + (esYo ? '<span class="etiqueta ambar">Eres tú</span>' : '') + '</div>'
         + '<p class="nota">Creado por ' + esc(u.creadoPor || '—') + (u.passkeys && u.passkeys.length ? ' · 👆 ' + u.passkeys.length + ' dispositivo(s)' : '') + '</p>'
         + '<label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" class="interruptor-bio-usuario" data-usuario="' + esc(u.usuario) + '" ' + (u.biometriaActiva ? 'checked' : '') + ' role="switch" aria-label="Biometría de ' + esc(u.usuario) + '"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado">' + (u.biometriaActiva ? 'ON' : 'OFF') + '</span></label>'
         + '<p class="nota">' + (u.biometriaActiva ? (esYo ? 'Activa. Tu huella/rostro se registra en Seguridad.' : 'Activa. Esa persona registra su huella en su propio dispositivo.') : 'Apagada.') + '</p>'
         + '<div class="fila-botones">'
-        + (u.activo ? '<button class="btn secundario pequeno" data-revocar="' + esc(u.usuario) + '" type="button">⛔ Revocar</button> ' : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">✅ Reactivar</button> ')
+        + (esYo
+          ? '<span class="nota">Eres tú: para salir usa 🔒 Bloquear o 🚪 Cerrar sesión en Seguridad. No te puedes bloquear ni eliminar a ti mismo.</span>'
+          : (u.activo ? '<button class="btn secundario pequeno" data-bloquear="' + esc(u.usuario) + '" type="button">⛔ Bloquear</button> ' : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">✅ Reactivar</button> ')
+            + '<button class="btn secundario pequeno" data-cambiar-pass="' + esc(u.usuario) + '" type="button">🔑 Cambiar su contraseña</button> '
+            + '<button class="btn secundario pequeno" data-eliminar="' + esc(u.usuario) + '" type="button">🗑️ Eliminar</button>')
         + '</div></article>';
     });
-    h += '</div><p class="nota">Revocar es inmediato: esa persona ya no puede entrar.</p>';
+    h += '</div><p class="nota">⛔ <strong>Bloquear</strong> = no puede entrar, pero se puede reactivar después. 🗑️ <strong>Eliminar</strong> = la cuenta se borra para siempre, no vuelve. Todo queda apuntado en el Historial.</p>';
     caja.innerHTML = h;
   }
   // Crear cuenta: contraseña + repetir contraseña, con ojito en cada una.
+  // Antes, la llave: huella/rostro, y si falla, la contraseña.
   $('form-crear').addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = $('crear-error'), ok = $('crear-ok');
@@ -1065,6 +1154,7 @@
     var p1 = $('crear-pass').value, p2 = $('crear-pass2').value;
     if (p1 !== p2) { err.textContent = 'Las contraseñas no coinciden. Escríbelas otra vez (puedes usar el ojo 👁 para verlas).'; err.classList.remove('oculto'); return; }
     if (p1.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; err.classList.remove('oculto'); return; }
+    if (!await pedirLlave('crear la cuenta de ' + id)) return;
     var j = await llamar('crearUsuario', { usuario: id, contrasena: p1, repetirContrasena: p2, rol: 'editor' });
     if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
     ok.textContent = j.mensaje || 'Cuenta creada.';
@@ -1073,18 +1163,40 @@
     cargarUsuarios();
   });
   document.addEventListener('click', async function (e) {
-    var rev = e.target.closest('[data-revocar]');
+    var blq = e.target.closest('[data-bloquear]');
     var rea = e.target.closest('[data-reactivar]');
-    var bio = e.target.closest('[data-bio]');
-    if (rev) {
-      if (!confirm('¿Revocar a ' + rev.getAttribute('data-revocar') + '? Ya no podrá entrar.')) return;
-      var j = await llamar('revocarUsuario', { usuario: rev.getAttribute('data-revocar') });
-      mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo revocar.'), j.ok ? 'ok' : 'error');
+    var del = e.target.closest('[data-eliminar]');
+    var cp = e.target.closest('[data-cambiar-pass]');
+    if (cp) {
+      var sel = $('cpu-id'); if (sel) sel.value = cp.getAttribute('data-cambiar-pass');
+      var form = $('form-cambiar-pass-usuario'); if (form) { form.scrollIntoView({ behavior: 'smooth', block: 'start' }); var inp = $('cpu-nueva'); if (inp) inp.focus(); }
+      return;
+    }
+    if (blq) {
+      var quienB = blq.getAttribute('data-bloquear');
+      var siB = await preguntar('⛔ ¿Bloquear a ' + quienB + '?', 'Ya no podrá entrar. Se puede reactivar después, cuando quieras.', 'Sí, bloquear');
+      if (!siB) return;
+      if (!await pedirLlave('bloquear a ' + quienB)) return;
+      var j = await llamar('revocarUsuario', { usuario: quienB });
+      mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo bloquear.'), j.ok ? 'ok' : 'error');
       cargarUsuarios();
     }
     if (rea) {
-      var j2 = await llamar('reactivarUsuario', { usuario: rea.getAttribute('data-reactivar') });
+      var quienR = rea.getAttribute('data-reactivar');
+      var siR = await preguntar('✅ ¿Reactivar a ' + quienR + '?', 'Volverá a poder entrar con su ID y su contraseña.', 'Sí, reactivar');
+      if (!siR) return;
+      if (!await pedirLlave('reactivar a ' + quienR)) return;
+      var j2 = await llamar('reactivarUsuario', { usuario: quienR });
       mensaje(j2.ok ? esc(j2.mensaje) : esc(j2.error || 'No se pudo reactivar.'), j2.ok ? 'ok' : 'error');
+      cargarUsuarios();
+    }
+    if (del) {
+      var quienD = del.getAttribute('data-eliminar');
+      var siD = await preguntar('🗑️ ¿Eliminar a ' + quienD + ' para siempre?', 'La cuenta se borra y no vuelve. Si solo quieres que no entre por ahora, usa Bloquear.', 'Sí, eliminar para siempre');
+      if (!siD) return;
+      if (!await pedirLlave('eliminar a ' + quienD)) return;
+      var j3 = await llamar('eliminarUsuario', { usuario: quienD });
+      mensaje(j3.ok ? esc(j3.mensaje) : esc(j3.error || 'No se pudo eliminar.'), j3.ok ? 'ok' : 'error');
       cargarUsuarios();
     }
   });
@@ -1163,7 +1275,8 @@
   $('btn-borrar-historial').addEventListener('click', async function () {
     var err = $('borrar-error'), ok = $('borrar-ok');
     err.classList.add('oculto'); ok.classList.add('oculto');
-    if (!confirm('¿Borrar TODO el historial? Ya lo descargaste, así que la copia guardada es la descarga. Esta acción queda registrada.')) return;
+    var si = await preguntar('🗑️ ¿Borrar TODO el historial?', 'Ya lo descargaste, así que la copia guardada es la descarga. Esta acción queda registrada.', 'Sí, borrar todo');
+    if (!si) return;
     var j = await llamar('borrarRegistro', { confirmar: true });
     if (!j.ok) { err.textContent = j.error || 'No se pudo borrar el historial.'; err.classList.remove('oculto'); return; }
     historialDescargado = false;
@@ -1174,20 +1287,40 @@
   });
 
   /* ------------------------------ seguridad ------------------------------ */
+  /* Saludo del menú lateral: según la hora, y qué vas a hacer hoy. */
+  function nombreBonito(usuario) {
+    var base = String(usuario || '').split(/[_.\-]/)[0] || 'Luis';
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+  function actualizarSaludo() {
+    var el = $('saludo-hora'); if (!el || !sesion) return;
+    var h = new Date().getHours();
+    var cuando = h < 7 ? 'Buenas noches' : h < 12 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';
+    el.textContent = '👋 ' + cuando + ', ' + nombreBonito(sesion.usuario) + ' · ¿Qué tienes planeado hacer hoy?';
+  }
   /* Cambiar MI ID: solo el ID nuevo. NO se pide la contraseña actual.
+   * Antes, la llave: huella/rostro, y si falla, la contraseña.
    * El servidor devuelve un token nuevo con el ID nuevo y la sesión
    * sigue sin volver a entrar. */
+  var inputIdNuevo = $('id-nuevo');
+  if (inputIdNuevo) inputIdNuevo.addEventListener('input', function () {
+    var vista = $('id-vista-previa'); if (vista) vista.textContent = inputIdNuevo.value.trim() || '—';
+  });
   $('form-cambiar-id').addEventListener('submit', async function (e) {
     e.preventDefault();
     var err = $('id-error'), ok = $('id-ok');
     err.classList.add('oculto'); ok.classList.add('oculto');
     var nuevoId = $('id-nuevo').value.trim();
+    if (!nuevoId) { err.textContent = 'Escribe el ID nuevo.'; err.classList.remove('oculto'); return; }
+    if (!await pedirLlave('cambiar tu ID a ' + nuevoId)) return;
     var j = await llamar('cambiarMiId', { nuevoId: nuevoId });
     if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
     if (j.token) guardarToken(j.token);
     sesion = { usuario: j.usuario, rol: sesion ? sesion.rol : 'maestro' };
     guardarId(j.usuario);
     $('quien-texto').textContent = sesion.usuario + ' · ' + (sesion.rol === 'maestro' ? 'maestro' : 'editor');
+    var idAct = $('id-actual'); if (idAct) idAct.textContent = sesion.usuario;
+    actualizarSaludo();
     ok.textContent = j.mensaje || 'ID cambiado.';
     ok.classList.remove('oculto');
     $('form-cambiar-id').reset();
@@ -1200,6 +1333,7 @@
     err.classList.add('oculto'); ok.classList.add('oculto');
     var nueva = $('pass-nueva').value, nueva2 = $('pass-nueva2').value;
     if (nueva !== nueva2) { err.textContent = 'Las contraseñas nuevas no coinciden.'; err.classList.remove('oculto'); return; }
+    if (!await pedirLlave('cambiar tu contraseña')) return;
     var j = await llamar('cambiarContrasena', { nueva: nueva, repetirNueva: nueva2 });
     if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
     ok.textContent = j.mensaje || 'Contraseña cambiada.';
@@ -1214,7 +1348,9 @@
     err.classList.add('oculto'); ok.classList.add('oculto');
     var id = $('cpu-id').value.trim();
     var nueva = $('cpu-nueva').value, nueva2 = $('cpu-nueva2').value;
+    if (!id) { err.textContent = 'Elige primero a quién se la cambias en la lista.'; err.classList.remove('oculto'); return; }
     if (nueva !== nueva2) { err.textContent = 'Las contraseñas nuevas no coinciden.'; err.classList.remove('oculto'); return; }
+    if (!await pedirLlave('cambiar la contraseña de ' + id)) return;
     var j = await llamar('cambiarContrasena', { usuario: id, nueva: nueva, repetirNueva: nueva2 });
     if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
     ok.textContent = j.mensaje || 'Contraseña cambiada.';
@@ -1286,8 +1422,9 @@
   setTimeout(mostrarPwa, 900);
 
   /* Menú lateral: un botón ☰ abre el panel con las 7 secciones y qué hay
-   * en cada una; fuera solo queda lo principal. */
-  function abrirMenuLateral() { $('menu-drawer').classList.remove('oculto'); $('menu-fondo').classList.remove('oculto'); }
+   * en cada una; fuera solo queda lo principal. Al abrir un panel se
+   * cierra el anterior: menú, ajustes o sección, nunca dos a la vez. */
+  function abrirMenuLateral() { cerrarAjustes(); cerrarModales(); actualizarSaludo(); $('menu-drawer').classList.remove('oculto'); $('menu-fondo').classList.remove('oculto'); }
   function cerrarMenuLateral() { $('menu-drawer').classList.add('oculto'); $('menu-fondo').classList.add('oculto'); }
   var marca = $('marca-panel');
   if (marca) {

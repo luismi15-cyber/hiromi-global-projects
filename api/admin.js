@@ -25,7 +25,7 @@
  *   login, login2fa, webauthnReto, webauthnRegistrar, webauthnLogin,
  *   sesion, renovarSesion,
  *   contenido, guardar, media, usuarios, crearUsuario, revocarUsuario,
- *   reactivarUsuario, cambiarContrasena, cambiarMiId, biometria,
+ *   reactivarUsuario, eliminarUsuario, verificarClave, cambiarContrasena, cambiarMiId, biometria,
  *   registro, exportarRegistro, borrarRegistro, ajustes2fa
  * GET ?accion=ping -> { ok:true } (salud, sin auth).
  *
@@ -1113,6 +1113,37 @@ module.exports = async function handler(req, res) {
       await guardarUsuarios(datos);
       await registrar(datos, { usuario: sesion.u, accion: accion === 'revocarUsuario' ? 'revocar-usuario' : 'reactivar-usuario', detalle: `${objetivo.usuario} -> activo=${objetivo.activo}. Efecto inmediato.` });
       return json(res, 200, { ok: true, mensaje: objetivo.activo ? `${objetivo.usuario} reactivado.` : `${objetivo.usuario} revocado. Ya no puede entrar.` });
+    }
+
+    /* Eliminar una cuenta PARA SIEMPRE (no es lo mismo que bloquear):
+     * bloquear = no puede entrar, pero se puede reactivar; eliminar =
+     * la cuenta desaparece y no vuelve. Solo el maestro. No se puede
+     * eliminar uno mismo ni al maestro (si no, nadie mandaría en el
+     * panel). Queda apuntado en el Historial. */
+    if (accion === 'eliminarUsuario') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede eliminar usuarios.' });
+      const objetivo = buscarUsuario(datos, body.usuario);
+      if (!objetivo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      if (String(objetivo.usuario).toLowerCase() === String(sesion.u).toLowerCase()) return json(res, 400, { ok: false, error: 'No puedes eliminarte a ti mismo. Para salir, usa Cerrar sesión en Seguridad.' });
+      if (objetivo.rol === 'maestro') return json(res, 400, { ok: false, error: 'No se puede eliminar la cuenta del maestro: si no, nadie mandaría en el panel.' });
+      const sqlDel = await db();
+      await sqlDel`DELETE FROM hiromi_panel_usuarios WHERE lower(usuario) = ${String(objetivo.usuario).toLowerCase()}`;
+      datos.usuarios = datos.usuarios.filter(u => String(u.usuario || '').toLowerCase() !== String(objetivo.usuario).toLowerCase());
+      await registrar(datos, { usuario: sesion.u, accion: 'eliminar-usuario', detalle: `Cuenta ${objetivo.usuario} eliminada para siempre por el maestro.` });
+      return json(res, 200, { ok: true, mensaje: `${objetivo.usuario} eliminado para siempre.` });
+    }
+
+    /* Verificar MI contraseña sin cambiar nada: es el respaldo de la
+     * llave de seguridad. Antes de una acción sensible (crear cuenta,
+     * cambiar ID o contraseña, bloquear o eliminar a alguien), el panel
+     * pide la huella/rostro; si falla o se te olvida, aquí se comprueba
+     * la contraseña y sigues. No crea sesión nueva ni cambia nada. */
+    if (accion === 'verificarClave') {
+      const yo = buscarUsuario(datos, sesion.u);
+      if (!yo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      if (!verificarContrasena(String(body.contrasena || ''), yo.hashScrypt)) return json(res, 401, { ok: false, error: 'Contraseña incorrecta.' });
+      await registrar(datos, { usuario: sesion.u, accion: 'verificar-clave', detalle: 'Contraseña comprobada antes de una acción sensible (sin cambiar nada).' });
+      return json(res, 200, { ok: true, mensaje: 'Contraseña correcta.' });
     }
 
     /* Cambiar contraseña SIN pedir la actual: solo la nueva y repetirla.

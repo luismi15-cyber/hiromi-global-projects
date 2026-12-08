@@ -207,7 +207,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <!-- ============ PANEL ============ -->
   <section id="pantalla-panel" class="oculto">
     <div class="layout-panel">
-    <button class="btn secundario pequeno btn-atras oculto" id="btn-atras" type="button">← Menú</button>
+    <button class="btn-atras oculto" id="btn-atras" type="button">← Menú</button>
     <div class="panel-contenido">
     <div id="mensaje" role="status"></div>
 
@@ -312,8 +312,13 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <div id="tab-usuarios" class="oculto">
       <div class="tarjeta verde">
         <h2>👥 Usuarios: sin límite</h2>
-        <p class="guia">👉 Aquí mandas tú: creas a las personas que pueden editar, les pones su ID y su contraseña, y las quitas cuando quieras. Nadie se crea una cuenta solo con el enlace.</p>
-        <p>El maestro (Luis) crea aquí a cada editor, <strong>eligiendo el ID con el que entra</strong> (por ejemplo <em>maria</em>). Cada persona creada puede editar contenido y medios. <strong>Nadie más</strong> puede gestionar usuarios, cambiar la contraseña maestra ni borrar la web.</p>
+        <p class="guia">👉 Aquí mandas tú, Luis: solo el maestro crea, cambia y quita personas. Nadie se crea una cuenta solo con el enlace.</p>
+        <ol class="pasos">
+          <li><strong>1 · Crea</strong>: escribe el ID con el que entrará (por ejemplo <em>maria</em>) y su contraseña dos veces. Esa persona ya puede editar.</li>
+          <li><strong>2 · Cambia su contraseña</strong>: elige su nombre en la lista de abajo, escribe la nueva dos veces y listo. No hace falta la contraseña actual.</li>
+          <li><strong>3 · Quítala cuando quieras</strong>: <strong>⛔ Bloquear</strong> = no puede entrar, pero se puede reactivar después. <strong>🗑️ Eliminar</strong> = la cuenta se borra para siempre, no vuelve.</li>
+        </ol>
+        <p class="nota">Cada persona creada puede editar contenido y medios. <strong>Nadie más</strong> puede gestionar usuarios, cambiar la contraseña maestra ni borrar la web. Antes de crear, bloquear o eliminar a alguien, el panel te pide tu llave: tu huella o rostro, y si falla, tu contraseña.</p>
       </div>
       <div class="tarjeta">
         <h2>Crear cuenta</h2>
@@ -337,13 +342,13 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         </form>
       </div>
       <div class="tarjeta">
-        <h2>Cambiar la contraseña de una cuenta</h2>
-        <p class="nota">Solo el maestro. Escribe el ID de la cuenta y su contraseña nueva dos veces. <strong>No hace falta la contraseña actual.</strong></p>
+        <h2>🔑 Cambiar la contraseña de una cuenta</h2>
+        <p class="nota">Solo el maestro. <strong>1 ·</strong> Elige de la lista a quién se la cambias. <strong>2 ·</strong> Escribe la contraseña nueva dos veces. <strong>No hace falta la contraseña actual.</strong> Esa persona entra con la nueva.</p>
         <div id="cpu-error" class="error oculto" role="alert"></div>
         <div id="cpu-ok" class="ok oculto" role="status"></div>
         <form id="form-cambiar-pass-usuario" autocomplete="off">
-          <label for="cpu-id">ID de la cuenta</label>
-          <input id="cpu-id" required minlength="3" maxlength="32" placeholder="Por ejemplo: maria">
+          <label for="cpu-id">¿A quién se la cambias?</label>
+          <select id="cpu-id" required><option value="">Cargando cuentas…</option></select>
           <label for="cpu-nueva">Contraseña nueva <span class="nota">— mínimo 8 caracteres</span></label>
           <div class="campo-clave">
             <input id="cpu-nueva" type="password" autocomplete="new-password" required minlength="8">
@@ -395,7 +400,13 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       </div>
       <div class="tarjeta">
         <h2>Cambiar mi ID</h2>
-        <p class="nota">Tu ID es con lo que entras al panel. Escríbelo nuevo una sola vez. <strong>No hace falta la contraseña actual.</strong> El cambio queda en el historial y sigues dentro sin volver a entrar.</p>
+        <p class="nota">Tu ID es con lo que entras al panel. <strong>Tu ID ahora: <span id="id-actual">…</span></strong></p>
+        <ol class="pasos">
+          <li><strong>1 ·</strong> Escribe el ID nuevo una sola vez.</li>
+          <li><strong>2 ·</strong> Mira abajo cómo quedará: <strong>entrarás con <span id="id-vista-previa">—</span></strong>.</li>
+          <li><strong>3 ·</strong> Pulsa «Cambiar mi ID» y confirma con tu huella/rostro (o tu contraseña si falla).</li>
+        </ol>
+        <p class="nota"><strong>No hace falta la contraseña actual.</strong> El cambio queda en el historial y sigues dentro sin volver a entrar.</p>
         <div id="id-error" class="error oculto" role="alert"></div>
         <div id="id-ok" class="ok oculto" role="status"></div>
         <form id="form-cambiar-id" autocomplete="off">
@@ -440,9 +451,11 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       </div>
       <div class="tarjeta">
         <h2>Sesión en este dispositivo</h2>
-        <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: la pantalla se bloquea y se desbloquea con tu huella o rostro, sin meter datos. Cerrar la sesión solo hace falta si otra persona va a usar este dispositivo.</p>
+        <p class="nota"><strong>🔒 Bloquear</strong> es lo normal: la pantalla se bloquea y se desbloquea con tu huella o rostro, sin meter datos, y sigues dentro. <strong>🚪 Cerrar sesión</strong> es salir del todo: tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña. Solo hace falta si otra persona va a usar este dispositivo.</p>
+        <p class="nota">¿Bloquearte a ti mismo? Desde dentro no se puede: te quedarías fuera sin nadie que te desbloquee. Para eso usa <strong>Bloquear</strong> o <strong>Cerrar sesión</strong>.</p>
         <div class="fila-botones">
-          <button class="btn secundario" id="btn-cerrar-sesion" type="button">Cerrar la sesión en este dispositivo</button>
+          <button class="btn secundario" id="btn-bloquear-sesion" type="button">🔒 Bloquear mi sesión ahora</button>
+          <button class="btn secundario" id="btn-cerrar-sesion" type="button">🚪 Cerrar la sesión en este dispositivo</button>
         </div>
       </div>
     </div>
@@ -482,18 +495,18 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     </div>
     <h3>🔒 Tu sesión</h3>
     <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: se bloquea y se desbloquea con tu huella o rostro.</p>
-    <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button">🔒 Bloquear ahora</button></div>
+    <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button">🔒 Bloquear ahora</button><button class="btn secundario" id="ajustes-cerrar-sesion" type="button">🚪 Cerrar sesión</button></div>
   </div>
 
   <div id="menu-fondo" class="drawer-fondo oculto"></div>
   <div id="menu-drawer" class="drawer izquierda oculto" role="dialog" aria-modal="true" aria-label="Menú del panel">
     <div class="drawer-cabecera"><h2>☰ Menú</h2><button class="btn secundario pequeno" id="menu-cerrar" type="button" aria-label="Cerrar menú">✕ Cerrar</button></div>
-    <p class="nota">Toca una sección y se abre. Fuera solo queda lo principal.</p>
-    <p id="quien" class="menu-quien oculto"><span id="quien-texto"></span></p>
-    <div class="fila-botones menu-acciones">
-      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
-      <button class="btn secundario pequeno" id="btn-bloquear" type="button">Bloquear</button>
+    <div id="quien" class="menu-saludo oculto">
+      <strong id="saludo-hora">👋 ¡Hola, Luis!</strong>
+      <span class="menu-saludo-pregunta">¿Qué tienes planeado hacer hoy?</span>
+      <span id="quien-texto" class="menu-quien-texto"></span>
     </div>
+    <p class="nota">Toca una sección y se abre. Fuera solo queda lo principal.</p>
     <div class="menu-lista">
       <button type="button" class="menu-item" data-ir-pestana="inicio"><span class="ico-grande" aria-hidden="true">🏠</span><span class="menu-texto"><strong>Inicio</strong><span class="menu-desc">Tus números y atajos a todo.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><span class="menu-texto"><strong>Contenido</strong><span class="menu-desc">Los textos de la web, en español e inglés.</span></span></button>
@@ -503,6 +516,40 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <button type="button" class="menu-item" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><span class="menu-texto"><strong>Historial</strong><span class="menu-desc">Quién entró y qué cambió. Se descarga.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><span class="menu-texto"><strong>Seguridad</strong><span class="menu-desc">Tu ID, tu contraseña y tu huella/rostro.</span></span></button>
     </div>
+    <div class="menu-pie">
+      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
+      <button class="btn secundario pequeno" id="btn-bloquear" type="button">🔓 Bloquear</button>
+      <button class="btn secundario pequeno" id="menu-cerrar-sesion" type="button">🚪 Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- Confirmar y llave de seguridad: modales con el estilo del panel
+       (violeta + ámbar), en vez de las ventanitas grises del navegador. -->
+  <div id="modal-fondo" class="modal-fondo oculto"></div>
+  <div id="modal-confirmar" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <h2 id="modal-titulo">¿Seguro?</h2>
+    <p id="modal-texto"></p>
+    <div class="fila-botones modal-botones">
+      <button class="btn peligro" id="modal-si" type="button">Sí, hacerlo</button>
+      <button class="btn secundario" id="modal-no" type="button">Cancelar</button>
+    </div>
+  </div>
+  <div id="modal-llave" class="modal oculto" role="dialog" aria-modal="true" aria-labelledby="llave-titulo">
+    <h2 id="llave-titulo">🔑 Confirma que eres tú</h2>
+    <p id="llave-texto">Antes de hacer esto, comprueba que eres tú con la llave de este dispositivo.</p>
+    <div class="fila-botones"><button class="btn" id="llave-bio" type="button">👆 Usar mi huella / rostro</button></div>
+    <p class="nota">El teléfono te pedirá tu huella, tu rostro, tu PIN, tu patrón o tu contraseña del sistema, lo que tú tengas puesto. Nada de eso sale del teléfono. Si se te olvida la huella, o no la tienes puesta, usa tu contraseña de abajo: es la que guardaste en el gestor de contraseñas de tu teléfono.</p>
+    <div id="llave-error" class="error oculto" role="alert"></div>
+    <form id="form-llave" autocomplete="off">
+      <label for="llave-clave">Mi contraseña (respaldo)</label>
+      <div class="campo-clave">
+        <input id="llave-clave" type="password" autocomplete="current-password" placeholder="Tu contraseña del panel">
+        <button type="button" class="ojo" data-ojo="llave-clave" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+      </div>
+      <div class="fila-botones"><button class="btn secundario" type="submit">Comprobar con mi contraseña</button></div>
+    </form>
+    <label class="pwa-recordar"><input type="checkbox" id="llave-recordar" checked> Recordar en este dispositivo: la próxima vez pide la huella primero.</label>
+    <div class="fila-botones"><button class="btn secundario" id="llave-cancelar" type="button">Cancelar</button></div>
   </div>
 
   <p class="pie">Panel privado de HIROMI GLOBAL PROJECTS S.L. · Sin rastreadores · Los datos de contacto no se editan desde aquí.</p>
