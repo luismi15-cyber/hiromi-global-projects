@@ -25,6 +25,8 @@
 <meta property="og:title" content="Panel de edición · Hiromi Global">
 <meta property="og:description" content="Acceso privado para editar la web de Hiromi Global">
 <meta property="og:image" content="https://hiromi-global.vercel.app/og-panel.jpg">
+<meta property="og:image:secure_url" content="https://hiromi-global.vercel.app/og-panel.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Panel de edición · Hiromi Global — Acceso privado">
@@ -32,6 +34,13 @@
 <meta name="twitter:title" content="Panel de edición · Hiromi Global">
 <meta name="twitter:description" content="Acceso privado para editar la web de Hiromi Global">
 <meta name="twitter:image" content="https://hiromi-global.vercel.app/og-panel.jpg">
+<script>
+/* Tema del panel (claro / oscuro / sistema) antes de pintar: sin parpadeo.
+ * Se guarda en este dispositivo (hiromi-panel-tema). Por defecto "sistema". */
+try{var __t=localStorage.getItem('hiromi-panel-tema')||'sistema';
+var __r=__t==='sistema'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'oscuro':'claro'):__t;
+document.documentElement.setAttribute('data-tema',__r);}catch(e){}
+</script>
 <link rel="stylesheet" href="/admin.css">
 </head>
 <body>
@@ -40,6 +49,7 @@
     <div class="marca-panel"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="logo">Panel de edición · Hiromi Global</span><span class="insignia-privado">Acceso privado</span></div>
     <div class="quien oculto" id="quien">
       <span id="quien-texto"></span>
+      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
       <button class="btn secundario pequeno" id="btn-bloquear" type="button" style="background:#fff">Bloquear</button>
     </div>
   </div>
@@ -181,20 +191,60 @@
 
   <!-- ============ PANEL ============ -->
   <section id="pantalla-panel" class="oculto">
+    <div class="layout-panel">
     <nav class="pestanas" aria-label="Secciones del panel">
-      <button type="button" data-pestana="contenido" class="activa">Contenido</button>
-      <button type="button" data-pestana="medios">Fotos y vídeos</button>
-      <button type="button" data-pestana="usuarios" id="pestana-usuarios">Usuarios</button>
-      <button type="button" data-pestana="historial">Historial</button>
-      <button type="button" data-pestana="seguridad">Seguridad</button>
+      <button type="button" data-pestana="inicio" class="activa"><span class="ico" aria-hidden="true">🏠</span><span class="etiq">Inicio</span></button>
+      <button type="button" data-pestana="contenido"><span class="ico" aria-hidden="true">✏️</span><span class="etiq">Contenido</span></button>
+      <button type="button" data-pestana="medios"><span class="ico" aria-hidden="true">🖼️</span><span class="etiq">Fotos y vídeos</span></button>
+      <button type="button" data-pestana="resenas"><span class="ico" aria-hidden="true">⭐</span><span class="etiq">Reseñas</span><span class="burbuja oculto" id="burbuja-resenas"></span></button>
+      <button type="button" data-pestana="usuarios" id="pestana-usuarios"><span class="ico" aria-hidden="true">👥</span><span class="etiq">Usuarios</span></button>
+      <button type="button" data-pestana="historial"><span class="ico" aria-hidden="true">🕘</span><span class="etiq">Historial</span></button>
+      <button type="button" data-pestana="seguridad"><span class="ico" aria-hidden="true">🔒</span><span class="etiq">Seguridad</span></button>
     </nav>
+    <div class="panel-contenido">
     <div id="mensaje" role="status"></div>
 
+    <!-- Inicio: mapa del panel, como para un niño -->
+    <div id="tab-inicio">
+      <div class="tarjeta bienvenida">
+        <h2>👋 Hola, aquí mandas tú</h2>
+        <p>Este es tu panel para cambiar la web de Hiromi Global. Todo se hace en <strong>3 pasos</strong>, como un juego:</p>
+        <ol class="pasos">
+          <li><strong>1 · Elige qué quieres cambiar</strong> en las tarjetas de abajo (un texto, una foto o una reseña).</li>
+          <li><strong>2 · Escríbelo o súbelo</strong> y míralo en la vista previa, sin publicar todavía.</li>
+          <li><strong>3 · Pulsa Guardar y publicar</strong>: la web se actualiza sola en unos instantes.</li>
+        </ol>
+        <p class="nota">¿No sabes dónde está algo? Toca la tarjeta y te lleva directo. Los datos de contacto (teléfonos, correo y dirección) <strong>no se cambian aquí</strong>: díselo a Muse.</p>
+      </div>
+      <div class="rejilla-menu">
+        <button type="button" class="tarjeta-menu" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><strong>Textos de la web</strong><span>El título, el eslogan, los servicios, las preguntas… en español y en inglés.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="medios"><span class="ico-grande" aria-hidden="true">🖼️</span><strong>Fotos y vídeos</strong><span>Cambia una foto por otra: se ve dónde va cada una y cómo queda antes de publicar.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><strong>Reseñas de clientes</strong><span>Aprueba las nuevas, responde, rechaza o elimina. Nada se publica sin tu visto bueno.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="usuarios"><span class="ico-grande" aria-hidden="true">👥</span><strong>Personas que editan</strong><span>Crea cuentas para tu equipo y quítalas cuando quieras. Solo tú, el maestro.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><strong>Historial</strong><span>Quién entró, a qué hora y qué cambió. Se descarga en Excel, Word o PDF.</span></button>
+        <button type="button" class="tarjeta-menu" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><strong>Mi cuenta y seguridad</strong><span>Tu ID, tu contraseña, tu huella o rostro y la doble seguridad.</span></button>
+      </div>
+      <div class="tarjeta">
+        <h2>📊 De un vistazo</h2>
+        <p class="nota">Números de hoy en el panel:</p>
+        <p><strong id="stat-resenas">…</strong> reseñas esperando tu visto bueno · <strong id="stat-usuarios">…</strong> cuentas en el panel · <strong id="stat-historial">…</strong> entradas en el historial.</p>
+        <div class="fila-botones">
+          <button class="btn secundario" type="button" data-ir-pestana="resenas">Ver reseñas pendientes</button>
+          <a class="btn secundario" href="/" target="_blank" rel="noopener">Ver web pública</a>
+        </div>
+      </div>
+    </div>
+
     <!-- Contenido -->
-    <div id="tab-contenido">
+    <div id="tab-contenido" class="oculto">
       <div class="tarjeta verde">
-        <h2>Cómo se edita</h2>
-        <p>Escribe como en Word: cada campo tiene su versión en español y en inglés. Las listas («qué incluye», «pasos») se escriben <strong>una línea por punto</strong>. <strong>Guardar publica</strong>: al guardar, la web se actualiza sola en unos instantes (Vercel redespliega). Antes de guardar puedes usar <strong>Vista previa</strong> para ver cómo queda.</p>
+        <h2>✏️ Cómo se edita</h2>
+        <ol class="pasos">
+          <li><strong>Busca la parte</strong> que quieres cambiar (Portada, Servicios, Preguntas…).</li>
+          <li><strong>Escribe como en Word</strong>: cada campo tiene su versión en español 🇪🇸 y en inglés 🇬🇧. Las listas se escriben <strong>una línea por punto</strong>.</li>
+          <li><strong>Mira la Vista previa</strong> y, si te gusta, pulsa <strong>Guardar y publicar</strong>: la web se actualiza sola.</li>
+        </ol>
+        <p>Abajo, cada tarjeta tiene su dibujo y su nombre: 🏠 Portada es lo primero que se ve, 🛠️ Servicios son los 7 trabajos, ❓ Preguntas son las dudas de los clientes.</p>
         <p class="nota">Los teléfonos (653 393 449 y 675 340 009), el correo (hiromiglobal.sl@gmail.com) y la dirección (Calle Juan de Coca 98, Marbella) <strong>no se pueden cambiar desde aquí</strong>: se muestran solo para leer. Si hay que cambiarlos, díselo a Muse.</p>
       </div>
       <div id="editor-contenido"><p>Cargando contenido…</p></div>
@@ -214,17 +264,47 @@
     <!-- Medios -->
     <div id="tab-medios" class="oculto">
       <div class="tarjeta verde">
-        <h2>Fotos y vídeos: sin tocar el diseño</h2>
-        <p>Al sustituir una foto <strong>solo cambia el archivo</strong>: se guarda en la misma ruta y con el mismo nombre, así que su posición, tamaño, recorte y marco en la web pública quedan <strong>exactamente igual</strong>. Las variantes antiguas en webp/avif de esa foto se retiran para que el navegador no siga mostrando la foto vieja.</p>
+        <h2>🖼️ Fotos y vídeos: sin tocar el diseño</h2>
+        <ol class="pasos">
+          <li><strong>1 · Busca la foto</strong> por su dibujo: cada tarjeta te enseña la foto actual y te dice dónde se ve en la web.</li>
+          <li><strong>2 · Elige la foto nueva</strong> en tu teléfono u ordenador y mírala en el mismo marco, tal como quedará.</li>
+          <li><strong>3 · Pulsa «Sustituir y publicar»</strong>: solo cambia el archivo, en la misma ruta y con el mismo nombre. Su posición, tamaño, recorte y marco quedan <strong>exactamente igual</strong>.</li>
+        </ol>
+        <p>Las variantes antiguas en webp/avif de esa foto se retiran para que el navegador no siga mostrando la foto vieja.</p>
         <p class="nota">Límites: imágenes hasta <strong>5 MB</strong> (jpg, png o webp) y vídeos hasta <strong>20 MB</strong> (mp4 o webm). Si la foto no tiene la proporción del marco, el panel <strong>avisa y no la deforma</strong>: tendrás que recortarla antes o confirmar que se recortará al encajar.</p>
       </div>
       <div id="lista-medios"><p>Cargando medios…</p></div>
     </div>
 
+    <!-- Reseñas: moderación, solo en el panel -->
+    <div id="tab-resenas" class="oculto">
+      <div class="tarjeta verde">
+        <h2>⭐ Reseñas: tú decides qué se publica</h2>
+        <ol class="pasos">
+          <li><strong>1 · Llega una reseña nueva</strong> y se queda aquí, en <strong>Pendiente</strong>. En la web pública <strong>no se ve todavía</strong>.</li>
+          <li><strong>2 · Tú la lees</strong>: mira las estrellas ⭐, el servicio y lo que escribió el cliente.</li>
+          <li><strong>3 · Decides</strong>: ✅ <strong>Aprobar</strong> (se publica), 💬 <strong>Responder</strong> (tu respuesta sale junto a su reseña), ❌ <strong>Rechazar</strong> (no se publica) o 🗑️ <strong>Eliminar</strong> (se borra para siempre).</li>
+        </ol>
+        <p class="nota">Como en Google, TripAdvisor o Booking: nada se publica sin que el dueño lo revise primero. Cada decisión queda apuntada en el Historial.</p>
+      </div>
+      <div class="tarjeta">
+        <h2>¿Qué reseñas quieres ver?</h2>
+        <div class="fila-botones" role="group" aria-label="Filtro de reseñas">
+          <button class="btn secundario chip-filtro activo" type="button" data-filtro-resena="pendiente">⏳ Pendientes <span id="n-pendientes"></span></button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="aprobada">✅ Aprobadas</button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="rechazada">❌ Rechazadas</button>
+          <button class="btn secundario chip-filtro" type="button" data-filtro-resena="todas">📋 Todas</button>
+        </div>
+        <p class="nota" id="conteo-resenas"></p>
+        <div id="lista-resenas"><p>Cargando reseñas…</p></div>
+      </div>
+    </div>
+
     <!-- Usuarios (maestro) -->
     <div id="tab-usuarios" class="oculto">
       <div class="tarjeta verde">
-        <h2>Usuarios: sin límite</h2>
+        <h2>👥 Usuarios: sin límite</h2>
+        <p class="guia">👉 Aquí mandas tú: creas a las personas que pueden editar, les pones su ID y su contraseña, y las quitas cuando quieras. Nadie se crea una cuenta solo con el enlace.</p>
         <p>El maestro (Luis) crea aquí a cada editor, <strong>eligiendo el ID con el que entra</strong> (por ejemplo <em>maria</em>). Cada persona creada puede editar contenido y medios. <strong>Nadie más</strong> puede gestionar usuarios, cambiar la contraseña maestra ni borrar la web.</p>
       </div>
       <div class="tarjeta">
@@ -278,7 +358,8 @@
     <!-- Historial -->
     <div id="tab-historial" class="oculto">
       <div class="tarjeta">
-        <h2>Historial de cambios</h2>
+        <h2>🕘 Historial de cambios</h2>
+        <p class="guia">👉 Aquí queda todo apuntado: quién entró, a qué hora y qué cambió. Es tu cuaderno de control.</p>
         <p class="nota">Cada entrada al panel, cada guardado, cada subida y cada gestión de usuarios queda aquí: quién, cuándo y qué cambió. El historial guarda hasta 200 entradas.</p>
         <div id="aviso-historial" class="error oculto" role="alert"></div>
         <p id="conteo-historial" class="nota"></p>
@@ -300,6 +381,10 @@
 
     <!-- Seguridad -->
     <div id="tab-seguridad" class="oculto">
+      <div class="tarjeta verde">
+        <h2>🔒 Mi cuenta y seguridad</h2>
+        <p class="guia">👉 Aquí cambias <strong>tu</strong> ID y <strong>tu</strong> contraseña, sin escribir la actual: solo la nueva, dos veces. Y activas tu huella o rostro en este dispositivo.</p>
+      </div>
       <div class="tarjeta">
         <h2>Cambiar mi ID</h2>
         <p class="nota">Tu ID es con lo que entras al panel. Escríbelo nuevo una sola vez. <strong>No hace falta la contraseña actual.</strong> El cambio queda en el historial y sigues dentro sin volver a entrar.</p>
@@ -356,7 +441,35 @@
         </div>
       </div>
     </div>
+    </div>
+  </div>
   </section>
+
+  <!-- Ajustes del panel (ruedita ⚙️): tema y atajos, sin salir de aquí -->
+  <div id="ajustes-fondo" class="drawer-fondo oculto"></div>
+  <div id="ajustes-drawer" class="drawer oculto" role="dialog" aria-modal="true" aria-label="Ajustes del panel">
+    <div class="drawer-cabecera"><h2>⚙️ Ajustes</h2><button class="btn secundario pequeno" id="ajustes-cerrar" type="button" aria-label="Cerrar ajustes">✕ Cerrar</button></div>
+    <p class="nota">Todo lo del panel se cambia aquí, sin romper nada: el tema, los atajos y tu sesión.</p>
+    <h3>🎨 Cómo se ve el panel</h3>
+    <p class="nota">Elige cómo quieres ver <strong>este panel</strong> (la web pública no cambia):</p>
+    <div class="fila-botones" role="group" aria-label="Tema del panel">
+      <button class="btn secundario btn-tema" type="button" data-tema="claro">☀️ Claro</button>
+      <button class="btn secundario btn-tema" type="button" data-tema="oscuro">🌙 Oscuro</button>
+      <button class="btn secundario btn-tema" type="button" data-tema="sistema">💻 Como el dispositivo</button>
+    </div>
+    <p class="nota">💻 «Como el dispositivo» significa: si tu teléfono está en oscuro, el panel sale oscuro; si está en claro, sale claro. Se guarda en este dispositivo.</p>
+    <h3>🚀 Atajos</h3>
+    <div class="fila-botones">
+      <button class="btn secundario" type="button" data-ir-pestana="contenido">✏️ Textos</button>
+      <button class="btn secundario" type="button" data-ir-pestana="medios">🖼️ Fotos</button>
+      <button class="btn secundario" type="button" data-ir-pestana="resenas">⭐ Reseñas</button>
+      <button class="btn secundario" type="button" data-ir-pestana="historial">🕘 Historial</button>
+      <button class="btn secundario" type="button" data-ir-pestana="seguridad">🔒 Seguridad</button>
+    </div>
+    <h3>🔒 Tu sesión</h3>
+    <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: se bloquea y se desbloquea con tu huella o rostro.</p>
+    <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button">🔒 Bloquear ahora</button></div>
+  </div>
 
   <p class="pie">Panel privado de HIROMI GLOBAL PROJECTS S.L. · Sin rastreadores · Los datos de contacto no se editan desde aquí.</p>
 </main>

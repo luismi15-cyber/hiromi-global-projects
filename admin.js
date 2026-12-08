@@ -39,6 +39,47 @@
    * es "Crea tu cuenta". Solo cuando es true queda solo el login. */
   var sinCuentas = null;
 
+  /* ---------------- tema claro / oscuro / sistema (ruedita) ----------------
+   * El script del <head> ya aplicó el tema antes de pintar (sin parpadeo).
+   * Aquí solo se guardan los cambios y se marcan los botones del cajón.
+   * Por defecto "sistema": como tenga el teléfono u ordenador. */
+  function aplicarTema(tema) {
+    var resuelto = tema === 'sistema'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro')
+      : tema;
+    escribirLocal('hiromi-panel-tema', tema);
+    document.documentElement.setAttribute('data-tema', resuelto);
+    document.querySelectorAll('.btn-tema').forEach(function (b) {
+      b.classList.toggle('activo', b.getAttribute('data-tema') === tema);
+    });
+  }
+  function abrirAjustes() {
+    document.querySelectorAll('.btn-tema').forEach(function (b) {
+      b.classList.toggle('activo', b.getAttribute('data-tema') === (leerLocal('hiromi-panel-tema') || 'sistema'));
+    });
+    $('ajustes-drawer').classList.remove('oculto');
+    $('ajustes-fondo').classList.remove('oculto');
+  }
+  function cerrarAjustes() {
+    $('ajustes-drawer').classList.add('oculto');
+    $('ajustes-fondo').classList.add('oculto');
+  }
+  var btnAj = $('btn-ajustes');
+  if (btnAj) btnAj.addEventListener('click', abrirAjustes);
+  var btnAjC = $('ajustes-cerrar');
+  if (btnAjC) btnAjC.addEventListener('click', cerrarAjustes);
+  var fondoAj = $('ajustes-fondo');
+  if (fondoAj) fondoAj.addEventListener('click', cerrarAjustes);
+  var btnAjB = $('ajustes-bloquear');
+  if (btnAjB) btnAjB.addEventListener('click', function () { cerrarAjustes(); bloquearPantalla(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarAjustes(); });
+  document.querySelectorAll('.btn-tema').forEach(function (b) {
+    b.addEventListener('click', function () { aplicarTema(b.getAttribute('data-tema')); });
+  });
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+    if ((leerLocal('hiromi-panel-tema') || 'sistema') === 'sistema') aplicarTema('sistema');
+  });
+
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -119,6 +160,7 @@
     $('caja-2fa-ajustes').classList.toggle('oculto', !esMaestro);
     armarBloqueo();
     cargarContenido();
+    cargarResumenInicio();
     // Aviso automático del historial al entrar: si se acerca al límite,
     // avisa arriba para descargar en Excel, Word o PDF y borrarlo.
     llamar('registro', {}).then(function (jr) {
@@ -351,14 +393,52 @@
     btn.addEventListener('click', function () {
       document.querySelectorAll('[data-pestana]').forEach(function (b) { b.classList.remove('activa'); });
       btn.classList.add('activa');
-      ['contenido', 'medios', 'usuarios', 'historial', 'seguridad'].forEach(function (t) {
+      ['inicio', 'contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad'].forEach(function (t) {
         $('tab-' + t).classList.toggle('oculto', t !== btn.getAttribute('data-pestana'));
       });
+      cerrarAjustes();
       if (btn.getAttribute('data-pestana') === 'usuarios') cargarUsuarios();
       if (btn.getAttribute('data-pestana') === 'historial') cargarHistorial();
       if (btn.getAttribute('data-pestana') === 'medios') pintarMedios();
+      if (btn.getAttribute('data-pestana') === 'resenas') cargarResenas();
+      if (btn.getAttribute('data-pestana') === 'inicio') cargarResumenInicio();
     });
   });
+
+  /* Atajos: las tarjetas de Inicio y del cajón de Ajustes llevan directo
+   * a su sección (mismo clic que la barra de secciones). */
+  document.addEventListener('click', function (e) {
+    var ir = e.target.closest('[data-ir-pestana]');
+    if (!ir) return;
+    var destino = document.querySelector('[data-pestana="' + ir.getAttribute('data-ir-pestana') + '"]');
+    if (destino) destino.click();
+  });
+
+  /* Resumen de Inicio: reseñas pendientes, cuentas e historial, de un vistazo. */
+  async function cargarResumenInicio() {
+    var sr = $('stat-resenas'), su = $('stat-usuarios'), sh = $('stat-historial');
+    if (!sr && !su && !sh) return;
+    try {
+      var jr = await llamar('resenas', { filtro: 'pendiente' });
+      if (jr && jr.ok) {
+        var n = (jr.resenas || []).length;
+        sr.textContent = n; su.textContent = '…'; sh.textContent = '…';
+        var b = $('burbuja-resenas');
+        if (b) { b.textContent = n > 0 ? n : ''; b.classList.toggle('oculto', n === 0); }
+        var np = $('n-pendientes'); if (np) np.textContent = n > 0 ? '(' + n + ')' : '';
+      }
+    } catch (e) {}
+    try {
+      if (sesion && sesion.rol === 'maestro') {
+        var ju = await llamar('usuarios', {});
+        if (ju && ju.ok) su.textContent = (ju.usuarios || []).length;
+      } else { su.textContent = '—'; }
+    } catch (e) {}
+    try {
+      var jh = await llamar('registro', {});
+      if (jh && jh.ok) sh.textContent = (typeof jh.total === 'number' ? jh.total : (jh.entradas || []).length);
+    } catch (e) {}
+  }
 
   /* --------------------------- editor de texto --------------------------- */
   function campoTexto(ruta, etiqueta, valor, esArea) {
@@ -387,19 +467,19 @@
   function pintarEditor() {
     var c = contenido; if (!c) return;
     var h = '';
-    h += '<div class="tarjeta"><h2>Portada</h2>'
+    h += '<div class="tarjeta"><h2>🏠 Portada</h2>'
       + campoIdiomas('portada.titulo', 'Título', c.portada.titulo)
       + campoIdiomas('portada.eslogan', 'Eslogan', c.portada.eslogan, true)
       + campoIdiomas('portada.cta', 'Botón de contacto', c.portada.cta)
       + campoIdiomas('portada.llamar', 'Botón: Llamar', c.portada.llamar)
       + campoIdiomas('portada.bajar', 'Botón: Bajar', c.portada.bajar)
       + campoIdiomas('portada.lema', 'Lema', c.portada.lema) + '</div>';
-    h += '<div class="tarjeta"><h2>Quiénes somos</h2>'
+    h += '<div class="tarjeta"><h2>👥 Quiénes somos</h2>'
       + campoIdiomas('quienesSomos.titulo', 'Título', c.quienesSomos.titulo)
       + campoIdiomas('quienesSomos.texto', 'Texto', c.quienesSomos.texto, true)
       + campoIdiomas('quienesSomos.cita', 'Cita', c.quienesSomos.cita)
       + campoIdiomas('quienesSomos.resumen', 'Resumen', c.quienesSomos.resumen, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Servicios (7)</h2>';
+    h += '<div class="tarjeta"><h2>🛠️ Servicios (7)</h2>';
     c.servicios.forEach(function (s, i) {
       h += '<details class="servicio"><summary>' + esc(s.titulo.es || s.id) + '</summary>'
         + campoIdiomas('servicios.' + i + '.titulo', 'Título', s.titulo)
@@ -413,33 +493,33 @@
         + '</details>';
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>Proyectos</h2>'
+    h += '<div class="tarjeta"><h2>🏗️ Proyectos</h2>'
       + campoIdiomas('proyectos.titulo', 'Título', c.proyectos.titulo)
       + campoIdiomas('proyectos.intro', 'Introducción', c.proyectos.intro, true);
     c.proyectos.items.forEach(function (it, i) {
       h += campoIdiomas('proyectos.items.' + i + '.titulo', 'Proyecto ' + (i + 1), it.titulo);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>Valor añadido</h2>'
+    h += '<div class="tarjeta"><h2>💎 Valor añadido</h2>'
       + campoIdiomas('valor.titulo', 'Título', c.valor.titulo);
     c.valor.items.forEach(function (it, i) {
       h += campoIdiomas('valor.items.' + i + '.titulo', 'Compromiso ' + (i + 1), it.titulo)
         + campoIdiomas('valor.items.' + i + '.texto', 'Texto ' + (i + 1), it.texto, true);
     });
     h += campoIdiomas('valor.cierre', 'Cierre', c.valor.cierre, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Cómo trabajamos</h2>'
+    h += '<div class="tarjeta"><h2>🗺️ Cómo trabajamos</h2>'
       + campoIdiomas('comoTrabajamos.titulo', 'Título', c.comoTrabajamos.titulo)
       + campoLista('comoTrabajamos.pasos', 'Pasos', c.comoTrabajamos.pasos)
       + campoIdiomas('comoTrabajamos.resultado', 'Qué queda hecho', c.comoTrabajamos.resultado, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Reserva</h2>'
+    h += '<div class="tarjeta"><h2>📅 Reserva</h2>'
       + campoIdiomas('reserva.titulo', 'Título', c.reserva.titulo)
       + campoIdiomas('reserva.texto', 'Texto', c.reserva.texto, true)
       + campoIdiomas('reserva.cta', 'Botón', c.reserva.cta) + '</div>';
-    h += '<div class="tarjeta"><h2>Contacto</h2>'
+    h += '<div class="tarjeta"><h2>📞 Contacto</h2>'
       + campoIdiomas('contacto.titulo', 'Título', c.contacto.titulo)
       + campoIdiomas('contacto.intro', 'Introducción', c.contacto.intro, true)
       + campoIdiomas('contacto.texto', 'Texto', c.contacto.texto, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Menú y apariencia</h2>'
+    h += '<div class="tarjeta"><h2>🧭 Menú y apariencia</h2>'
       + campoIdiomas('menu.navegacion.quienesSomos', 'Menú: Quiénes somos', c.menu.navegacion.quienesSomos)
       + campoIdiomas('menu.navegacion.servicios', 'Menú: Servicios', c.menu.navegacion.servicios)
       + campoIdiomas('menu.navegacion.preguntas', 'Menú: Preguntas', c.menu.navegacion.preguntas)
@@ -451,7 +531,7 @@
       + campoIdiomas('menu.apariencia.oscuro', 'Apariencia: Oscuro', c.menu.apariencia.oscuro)
       + campoIdiomas('menu.apariencia.sistema', 'Apariencia: Sistema', c.menu.apariencia.sistema)
       + campoIdiomas('menu.pie.derechos', 'Pie: derechos reservados', c.menu.pie.derechos) + '</div>';
-    h += '<div class="tarjeta"><h2>Etiquetas de servicios</h2>'
+    h += '<div class="tarjeta"><h2>🏷️ Etiquetas de servicios</h2>'
       + '<p class="nota">Estos textos se repiten en los 7 servicios: se editan una sola vez aquí y cambian en todos.</p>'
       + campoIdiomas('serviciosEtiquetas.seccion', 'Sección', c.serviciosEtiquetas.seccion)
       + campoIdiomas('serviciosEtiquetas.titulo', 'Título', c.serviciosEtiquetas.titulo)
@@ -459,14 +539,14 @@
       + campoIdiomas('serviciosEtiquetas.verDetalle', 'Botón: Ver el detalle', c.serviciosEtiquetas.verDetalle)
       + campoIdiomas('serviciosEtiquetas.incluye', 'Etiqueta: Incluye', c.serviciosEtiquetas.incluye)
       + campoIdiomas('serviciosEtiquetas.espacios', 'Etiqueta: Espacios', c.serviciosEtiquetas.espacios) + '</div>';
-    h += '<div class="tarjeta"><h2>Obra y maquinaria</h2>'
+    h += '<div class="tarjeta"><h2>🚜 Obra y maquinaria</h2>'
       + campoIdiomas('maquinaria.titulo', 'Título', c.maquinaria.titulo)
       + campoIdiomas('maquinaria.subtitulo', 'Subtítulo', c.maquinaria.subtitulo);
     c.maquinaria.items.forEach(function (it, i) {
       h += campoIdiomas('maquinaria.items.' + i, 'Máquina ' + (i + 1), it);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>Preguntas frecuentes</h2>'
+    h += '<div class="tarjeta"><h2>❓ Preguntas frecuentes</h2>'
       + campoIdiomas('preguntas.seccion', 'Sección', c.preguntas.seccion)
       + campoIdiomas('preguntas.titulo', 'Título', c.preguntas.titulo);
     c.preguntas.items.forEach(function (it, i) {
@@ -474,7 +554,7 @@
         + campoIdiomas('preguntas.items.' + i + '.respuesta', 'Respuesta ' + (i + 1), it.respuesta, true);
     });
     h += '</div>';
-    h += '<div class="tarjeta"><h2>Confianza y sellos</h2>'
+    h += '<div class="tarjeta"><h2>🛡️ Confianza y sellos</h2>'
       + campoIdiomas('confianza.serviciosIntegrales', 'Servicios integrales', c.confianza.serviciosIntegrales)
       + campoIdiomas('confianza.idiomas', 'Idiomas', c.confianza.idiomas)
       + campoIdiomas('confianza.zona', 'Zona de trabajo', c.confianza.zona)
@@ -484,7 +564,7 @@
       + campoIdiomas('confianza.sinCookies', 'Sin cookies', c.confianza.sinCookies, true)
       + campoIdiomas('confianza.contactoDirecto', 'Contacto directo', c.confianza.contactoDirecto, true)
       + campoIdiomas('confianza.empresa', 'Empresa', c.confianza.empresa, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Actividad</h2>'
+    h += '<div class="tarjeta"><h2>📈 Actividad</h2>'
       + campoIdiomas('actividad.titulo', 'Título', c.actividad.titulo)
       + campoIdiomas('actividad.subtitulo', 'Subtítulo', c.actividad.subtitulo)
       + campoIdiomas('actividad.visitasHoy', 'Visitas de hoy', c.actividad.visitasHoy)
@@ -494,12 +574,12 @@
       + campoIdiomas('actividad.media', 'Media', c.actividad.media)
       + campoIdiomas('actividad.idiomas', 'Idiomas', c.actividad.idiomas)
       + campoIdiomas('actividad.zona', 'Zona', c.actividad.zona) + '</div>';
-    h += '<div class="tarjeta"><h2>Formación (curso PRL)</h2>'
+    h += '<div class="tarjeta"><h2>🎓 Formación (curso PRL)</h2>'
       + campoIdiomas('formacion.seccion', 'Sección', c.formacion.seccion)
       + campoIdiomas('formacion.titulo', 'Título', c.formacion.titulo, true)
       + campoIdiomas('formacion.texto', 'Texto', c.formacion.texto, true)
       + campoIdiomas('formacion.cta', 'Botón', c.formacion.cta) + '</div>';
-    h += '<div class="tarjeta"><h2>Reseñas (etiquetas del formulario)</h2>'
+    h += '<div class="tarjeta"><h2>⭐ Reseñas (etiquetas del formulario)</h2>'
       + '<p class="nota">Las opiniones que dejan los clientes no se editan aquí: se moderan solas (sin vocabulario grosero). Aquí solo se editan los textos del formulario.</p>'
       + campoIdiomas('resenas.seccion', 'Sección', c.resenas.seccion)
       + campoIdiomas('resenas.titulo', 'Título', c.resenas.titulo)
@@ -510,7 +590,7 @@
       + campoIdiomas('resenas.servicio', 'Servicio', c.resenas.servicio)
       + campoIdiomas('resenas.comentario', 'Comentario', c.resenas.comentario)
       + campoIdiomas('resenas.enviar', 'Enviar reseña', c.resenas.enviar) + '</div>';
-    h += '<div class="tarjeta"><h2>Calculadora de proyecto</h2>'
+    h += '<div class="tarjeta"><h2>🧮 Calculadora de proyecto</h2>'
       + campoIdiomas('calculadora.titulo', 'Título', c.calculadora.titulo)
       + campoIdiomas('calculadora.subtitulo', 'Subtítulo', c.calculadora.subtitulo)
       + campoIdiomas('calculadora.texto', 'Texto', c.calculadora.texto, true)
@@ -521,7 +601,7 @@
       + campoIdiomas('calculadora.tamanoGrande', 'Espacio grande', c.calculadora.tamanoGrande)
       + campoIdiomas('calculadora.sinLineas', 'Sin líneas marcadas', c.calculadora.sinLineas)
       + campoIdiomas('calculadora.primerPaso', 'Primer paso', c.calculadora.primerPaso, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Zona de trabajo</h2>'
+    h += '<div class="tarjeta"><h2>📍 Zona de trabajo</h2>'
       + campoIdiomas('zona.titulo', 'Título', c.zona.titulo)
       + campoIdiomas('zona.marbella', 'Marbella', c.zona.marbella, true)
       + campoIdiomas('zona.costa', 'Costa del Sol', c.zona.costa, true)
@@ -529,7 +609,7 @@
       + campoIdiomas('zona.fuengirola', 'Fuengirola', c.zona.fuengirola, true)
       + campoIdiomas('zona.mijas', 'Mijas', c.zona.mijas, true)
       + campoIdiomas('zona.benalmadena', 'Benalmádena', c.zona.benalmadena, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Cómo trabajamos (detalle)</h2>'
+    h += '<div class="tarjeta"><h2>🗺️ Cómo trabajamos (detalle)</h2>'
       + campoIdiomas('comoTrabajamos.seccion', 'Sección', c.comoTrabajamos.seccion)
       + campoIdiomas('comoTrabajamos.intro', 'Introducción', c.comoTrabajamos.intro, true);
     c.comoTrabajamos.pasosDetalle.forEach(function (it, i) {
@@ -538,12 +618,12 @@
     });
     h += campoIdiomas('comoTrabajamos.queTenerAManoTitulo', 'Qué tener a mano (título)', c.comoTrabajamos.queTenerAManoTitulo)
       + campoIdiomas('comoTrabajamos.queTenerAMano', 'Qué tener a mano', c.comoTrabajamos.queTenerAMano, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Más textos de la web</h2>'
+    h += '<div class="tarjeta"><h2>📝 Más textos de la web</h2>'
       + campoIdiomas('masTextos.combinar', 'Combinar servicios', c.masTextos.combinar, true)
       + campoIdiomas('masTextos.cambios', 'Si algo cambia', c.masTextos.cambios, true)
       + campoIdiomas('masTextos.fotosReales', 'Fotos reales', c.masTextos.fotosReales, true)
       + campoIdiomas('masTextos.formaTrabajar', 'Forma de trabajar', c.masTextos.formaTrabajar, true) + '</div>';
-    h += '<div class="tarjeta"><h2>Contacto (botones y etiquetas)</h2>'
+    h += '<div class="tarjeta"><h2>📞 Contacto (botones y etiquetas)</h2>'
       + campoIdiomas('contacto.etiquetas.llamadas', 'Llamadas', c.contacto.etiquetas.llamadas)
       + campoIdiomas('contacto.etiquetas.correo', 'Correo', c.contacto.etiquetas.correo)
       + campoIdiomas('contacto.etiquetas.direccion', 'Dirección', c.contacto.etiquetas.direccion)
@@ -554,7 +634,7 @@
       + campoIdiomas('contacto.clip', 'Clip de la obra', c.contacto.clip)
       + campoIdiomas('contacto.cerrar', 'Cerrar', c.contacto.cerrar) + '</div>';
     var f = c.contactoFijo || {};
-    h += '<div class="tarjeta"><h2>Datos de contacto — solo lectura</h2>'
+    h += '<div class="tarjeta"><h2>🔒 Datos de contacto — solo lectura</h2>'
       + '<p>Teléfonos: <strong>' + esc((f.telefonos || []).join(' · ')) + '</strong><br>Correo: <strong>' + esc(f.correo || '') + '</strong><br>Dirección: <strong>' + esc(f.direccion || '') + '</strong></p>'
       + '<p class="nota">No se pueden cambiar desde el panel. Si hay que cambiarlos, díselo a Muse.</p></div>';
     $('editor-contenido').innerHTML = h;
@@ -580,10 +660,13 @@
   }
   $('btn-guardar').addEventListener('click', async function () {
     if (!contenido) return;
+    var btnG = $('btn-guardar');
+    btnG.disabled = true; btnG.textContent = 'Guardando…';
     mensaje('Guardando y publicando…', 'nota');
     var j = await llamar('guardar', { contenido: contenido, resumen: 'Guardado desde el panel por ' + sesion.usuario });
     mensaje(j.ok ? esc(j.mensaje || 'Contenido publicado.') : esc(j.error || 'No se pudo guardar.'), j.ok ? 'ok' : 'error');
     if (j.ok && j.contenido) { contenido = j.contenido; }
+    btnG.disabled = false; btnG.textContent = 'Guardar y publicar';
   });
   $('btn-vista-previa').addEventListener('click', function () {
     if (!contenido) return;
@@ -613,6 +696,7 @@
       var ratio = (m.ancho && m.alto) ? (m.ancho / m.alto) : 1;
       h += '<div class="medio" data-medio="' + i + '">'
         + '<h3>' + esc(m.etiqueta) + ' <span class="etiqueta">' + esc(m.tipo) + ' · ' + esc(m.ratioEsperado || '') + '</span></h3>'
+        + '<p class="guia">👉 Esta ' + (m.tipo === 'video' ? 'vídeo' : 'foto') + ' es la que se ve en: <strong>' + esc(m.etiqueta) + '</strong>. Abajo ves cómo queda ahora; al elegir otra, la ves en este mismo marco antes de publicar.</p>'
         + '<p class="nota">Archivo: <code>' + esc(m.rutaPrincipal) + '</code>. Se sustituye en esa misma ruta: posición, tamaño, recorte y marco no cambian.</p>'
         + '<div class="marco" style="aspect-ratio:' + m.ancho + ' / ' + m.alto + '">'
         + (m.tipo === 'video'
@@ -692,6 +776,99 @@
     });
     mensaje(j.ok ? esc(j.mensaje || 'Publicado.') : esc(j.error || 'No se pudo subir.'), j.ok ? 'ok' : 'error');
     btn.disabled = false;
+  });
+
+
+  /* ------------------------------ reseñas ------------------------------
+   * Moderación como en Google / TripAdvisor / Booking: la reseña nueva
+   * llega en "pendiente" y NO se ve en la web pública hasta que el
+   * maestro la aprueba. Solo el maestro aprueba, rechaza, elimina y
+   * responde; los editores solo las leen. Cada decisión queda en el
+   * Historial. La respuesta del maestro se guarda con la reseña y se
+   * sirve en la API pública (/api/resenas) para que la web la muestre. */
+  var filtroResenas = 'pendiente';
+  var resenasCargadas = [];
+  function estrellasTexto(n) {
+    var lleno = Math.round(Number(n) || 0);
+    var h = '';
+    for (var i = 1; i <= 5; i++) h += i <= lleno ? '★' : '☆';
+    return h;
+  }
+  function estadoResena(st) {
+    if (st === 'aprobada') return '<span class="estado aprobada">✅ Aprobada · se ve en la web</span>';
+    if (st === 'rechazada') return '<span class="estado rechazada">❌ Rechazada · no se ve</span>';
+    return '<span class="estado pendiente">⏳ Pendiente · aún no se ve</span>';
+  }
+  async function cargarResenas() {
+    var caja = $('lista-resenas');
+    var j = await llamar('resenas', { filtro: filtroResenas });
+    if (!j.ok) { caja.innerHTML = '<div class="error">' + esc(j.error || 'No se pudieron cargar las reseñas.') + '</div>'; return; }
+    resenasCargadas = j.resenas || [];
+    var conteo = $('conteo-resenas');
+    if (conteo) conteo.textContent = 'Hay ' + resenasCargadas.length + ' reseña(s) en esta vista · ' + (j.pendientes || 0) + ' pendiente(s) en total.';
+    var np = $('n-pendientes'); if (np) np.textContent = (j.pendientes || 0) > 0 ? '(' + j.pendientes + ')' : '';
+    var b = $('burbuja-resenas');
+    if (b) { b.textContent = (j.pendientes || 0) > 0 ? j.pendientes : ''; b.classList.toggle('oculto', !(j.pendientes > 0)); }
+    if (!resenasCargadas.length) {
+      caja.innerHTML = '<p>🎉 No hay reseñas aquí. ' + (filtroResenas === 'pendiente' ? 'Cuando un cliente escriba una, aparecerá aquí para que tú la apruebes.' : 'Cambia el filtro de arriba para ver otras.') + '</p>';
+      return;
+    }
+    var h = '';
+    resenasCargadas.forEach(function (r) {
+      h += '<article class="resena" data-resena="' + esc(r.id) + '">'
+        + '<div class="resena-cabecera"><strong>' + esc(r.name) + '</strong>'
+        + '<span class="estrellas" aria-label="' + esc(r.rating) + ' de 5 estrellas">' + estrellasTexto(r.rating) + '</span>'
+        + estadoResena(r.status) + '</div>'
+        + '<p class="nota">' + esc(r.service || 'Sin servicio') + ' · ' + esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16)) + ' · ♥ ' + (r.likes || 0) + '</p>'
+        + '<p>“' + esc(r.comment) + '”</p>';
+      if (r.reply) h += '<div class="respuesta"><strong>💬 Respuesta de Hiromi Global:</strong><br>' + esc(r.reply) + '</div>';
+      h += '<label>Responder como Hiromi Global <span class="nota">— máx. 500 caracteres; se ve junto a su reseña</span></label>'
+        + '<textarea data-respuesta="' + esc(r.id) + '" maxlength="500" placeholder="Gracias por tu reseña…">' + esc(r.reply || '') + '</textarea>'
+        + '<div class="fila-botones">'
+        + '<button class="btn" type="button" data-resena-aprobar="' + esc(r.id) + '">✅ Aprobar</button>'
+        + '<button class="btn secundario" type="button" data-resena-responder="' + esc(r.id) + '">💬 Guardar respuesta</button>'
+        + '<button class="btn secundario" type="button" data-resena-rechazar="' + esc(r.id) + '">❌ Rechazar</button>'
+        + '<button class="btn secundario" type="button" data-resena-eliminar="' + esc(r.id) + '">🗑️ Eliminar</button>'
+        + '</div></article>';
+    });
+    caja.innerHTML = h;
+  }
+  document.querySelectorAll('[data-filtro-resena]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-filtro-resena]').forEach(function (b) { b.classList.remove('activo'); });
+      btn.classList.add('activo');
+      filtroResenas = btn.getAttribute('data-filtro-resena');
+      cargarResenas();
+    });
+  });
+  async function accionResena(accion, id, extra) {
+    var cuerpo = Object.assign({ id: id }, extra || {});
+    var j = await llamar(accion, cuerpo);
+    mensaje(j.ok ? esc(j.mensaje || 'Hecho.') : esc(j.error || 'No se pudo hacer.'), j.ok ? 'ok' : 'error');
+    if (j.ok) { cargarResenas(); cargarResumenInicio(); }
+    return j;
+  }
+  document.addEventListener('click', async function (e) {
+    var ap = e.target.closest('[data-resena-aprobar]');
+    if (ap) { var card = ap.closest('.resena'); if (card) card.classList.add('saliendo'); await accionResena('resenaAprobar', ap.getAttribute('data-resena-aprobar')); return; }
+    var rc = e.target.closest('[data-resena-rechazar]');
+    if (rc) {
+      if (!confirm('¿Rechazar esta reseña? No se publicará en la web. Se puede volver a aprobar después.')) return;
+      await accionResena('resenaRechazar', rc.getAttribute('data-resena-rechazar')); return;
+    }
+    var el = e.target.closest('[data-resena-eliminar]');
+    if (el) {
+      if (!confirm('¿Eliminar esta reseña para siempre? No se puede recuperar.')) return;
+      await accionResena('resenaEliminar', el.getAttribute('data-resena-eliminar')); return;
+    }
+    var rs = e.target.closest('[data-resena-responder]');
+    if (rs) {
+      var idr = rs.getAttribute('data-resena-responder');
+      var ta = document.querySelector('[data-respuesta="' + idr + '"]');
+      var texto = ta ? ta.value.trim() : '';
+      if (!texto) { mensaje('Escribe primero la respuesta.', 'error'); return; }
+      await accionResena('resenaResponder', idr, { respuesta: texto });
+    }
   });
 
   /* ------------------------------ usuarios ------------------------------ */

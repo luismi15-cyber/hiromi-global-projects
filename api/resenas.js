@@ -96,7 +96,10 @@ function toPublic(rows) {
       rating: Number(row.rating),
       comment: row.comment,
       createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at || ""),
-      likes: Number(row.likes) || 0
+      likes: Number(row.likes) || 0,
+      reply: row.reply || "",
+      repliedBy: row.replied_by || "",
+      repliedAt: row.replied_at instanceof Date ? row.replied_at.toISOString() : (row.replied_at ? String(row.replied_at) : "")
     };
   });
   var count = reviews.length;
@@ -121,6 +124,9 @@ async function database() {
     likes integer NOT NULL DEFAULT 0,
     created_at timestamptz NOT NULL DEFAULT now()
   )`;
+  await sql`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS replied_by text NOT NULL DEFAULT ''`;
+  await sql`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS replied_at timestamptz`;
   var ratingColumn = await sql`SELECT data_type FROM information_schema.columns
     WHERE table_schema = current_schema()
       AND table_name = 'hiromi_reviews'
@@ -158,7 +164,7 @@ async function handler(request, response) {
       return;
     }
     if (request.method === "GET") {
-      var rows = await sql`SELECT id, name, service, rating, comment, likes, created_at
+      var rows = await sql`SELECT id, name, service, rating, comment, likes, created_at, reply, replied_by, replied_at
         FROM hiromi_reviews
         WHERE status = 'approved'
         ORDER BY created_at DESC`;
@@ -198,9 +204,13 @@ async function handler(request, response) {
       return;
     }
     var review = checked.review;
+    /* Moderación: la reseña nueva queda PENDIENTE. No se ve en la web
+     * hasta que el maestro la aprueba en /editar (pestaña Reseñas).
+     * Así nada se publica sin revisarlo primero, como en Google o
+     * TripAdvisor. La respuesta del maestro se guarda en reply. */
     await sql`INSERT INTO hiromi_reviews (id, name, service, rating, comment, status)
-      VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, 'approved')`;
-    response.status(200).json({ ok: true, status: "approved" });
+      VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, 'pending')`;
+    response.status(200).json({ ok: true, status: "pending" });
   } catch (error) {
     console.error("Failed to handle reviews request", error);
     response.status(500).json({ error: "internal" });

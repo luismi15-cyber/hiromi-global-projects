@@ -1185,6 +1185,73 @@ module.exports = async function handler(req, res) {
       return json(res, 200, { ok: true, mensaje: activo ? 'Doble seguridad activada.' : 'Doble seguridad desactivada.' });
     }
 
+
+    /* ---------- reseñas: moderación, solo en el panel ----------
+     * Como en Google / TripAdvisor / Booking: la reseña nueva llega en
+     * "pendiente" y NO se ve en la web pública hasta que el maestro la
+     * aprueba. Verlas las puede ver cualquiera que haya entrado; aprobar,
+     * rechazar, eliminar y responder, SOLO el maestro. Cada decisión
+     * queda apuntada en el Historial. La respuesta se guarda con la
+     * reseña (reply / replied_by / replied_at) y la API pública
+     * /api/resenas la sirve, para que la web la muestre junto a la reseña. */
+    async function asegurarColumnasResena(sqlR) {
+      await sqlR`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS reply text NOT NULL DEFAULT ''`;
+      await sqlR`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS replied_by text NOT NULL DEFAULT ''`;
+      await sqlR`ALTER TABLE hiromi_reviews ADD COLUMN IF NOT EXISTS replied_at timestamptz`;
+    }
+    function limpiarRespuesta(t) {
+      return String(t || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500);
+    }
+    if (accion === 'resenas') {
+      const sqlR = await db();
+      if (!sqlR) return json(res, 503, { ok: false, error: 'La base de datos no responde.' });
+      await asegurarColumnasResena(sqlR);
+      const filtro = String(body.filtro || 'pendiente').toLowerCase();
+      const filas = filtro === 'todas'
+        ? await sqlR`SELECT id, name, service, rating, comment, status, likes, created_at, reply, replied_by, replied_at FROM hiromi_reviews ORDER BY created_at DESC`
+        : await sqlR`SELECT id, name, service, rating, comment, status, likes, created_at, reply, replied_by, replied_at FROM hiromi_reviews WHERE status = ${filtro === 'aprobada' ? 'approved' : filtro === 'rechazada' ? 'rejected' : 'pending'} ORDER BY created_at DESC`;
+      const pend = await sqlR`SELECT COUNT(*)::int AS n FROM hiromi_reviews WHERE status = 'pending'`;
+      return json(res, 200, {
+        ok: true,
+        resenas: filas.map(f => ({
+          id: f.id, name: f.name, service: f.service || '', rating: Number(f.rating),
+          comment: f.comment, status: f.status === 'approved' ? 'aprobada' : f.status === 'rejected' ? 'rechazada' : 'pendiente',
+          likes: Number(f.likes) || 0,
+          createdAt: f.created_at instanceof Date ? f.created_at.toISOString() : String(f.created_at || ''),
+          reply: f.reply || '', repliedBy: f.replied_by || '',
+          repliedAt: f.replied_at instanceof Date ? f.replied_at.toISOString() : (f.replied_at ? String(f.replied_at) : ''),
+        })),
+        pendientes: (pend[0] && pend[0].n) || 0,
+      });
+    }
+    if (accion === 'resenaAprobar' || accion === 'resenaRechazar' || accion === 'resenaEliminar' || accion === 'resenaResponder') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede decidir sobre las reseñas.' });
+      const idR = String(body.id || '');
+      if (!/^[a-f0-9]{16}$/i.test(idR)) return json(res, 400, { ok: false, error: 'Reseña no válida.' });
+      const sqlR = await db();
+      if (!sqlR) return json(res, 503, { ok: false, error: 'La base de datos no responde.' });
+      await asegurarColumnasResena(sqlR);
+      if (accion === 'resenaAprobar' || accion === 'resenaRechazar') {
+        const nuevo = accion === 'resenaAprobar' ? 'approved' : 'rejected';
+        const hechas = await sqlR`UPDATE hiromi_reviews SET status = ${nuevo} WHERE id = ${idR} RETURNING id`;
+        if (!hechas.length) return json(res, 404, { ok: false, error: 'Reseña no encontrada.' });
+        await registrar(datos, { usuario: sesion.u, accion: accion === 'resenaAprobar' ? 'resena-aprobada' : 'resena-rechazada', detalle: `Reseña ${idR}: ${accion === 'resenaAprobar' ? 'aprobada, ya se ve en la web pública.' : 'rechazada, no se publica.'}` });
+        return json(res, 200, { ok: true, mensaje: accion === 'resenaAprobar' ? 'Reseña aprobada: ya se ve en la web pública.' : 'Reseña rechazada: no se publica.' });
+      }
+      if (accion === 'resenaEliminar') {
+        const borradas = await sqlR`DELETE FROM hiromi_reviews WHERE id = ${idR} RETURNING id`;
+        if (!borradas.length) return json(res, 404, { ok: false, error: 'Reseña no encontrada.' });
+        await registrar(datos, { usuario: sesion.u, accion: 'resena-eliminada', detalle: `Reseña ${idR} eliminada para siempre por el maestro.` });
+        return json(res, 200, { ok: true, mensaje: 'Reseña eliminada para siempre.' });
+      }
+      const respuesta = limpiarRespuesta(body.respuesta);
+      if (!respuesta) return json(res, 400, { ok: false, error: 'Escribe primero la respuesta.' });
+      const resp = await sqlR`UPDATE hiromi_reviews SET reply = ${respuesta}, replied_by = ${sesion.u}, replied_at = now() WHERE id = ${idR} RETURNING id`;
+      if (!resp.length) return json(res, 404, { ok: false, error: 'Reseña no encontrada.' });
+      await registrar(datos, { usuario: sesion.u, accion: 'resena-respondida', detalle: `Respuesta a la reseña ${idR}: «${respuesta.slice(0, 120)}${respuesta.length > 120 ? '…' : ''}»` });
+      return json(res, 200, { ok: true, mensaje: 'Respuesta guardada. Se ve junto a la reseña.' });
+    }
+
     return json(res, 400, { ok: false, error: `Acción desconocida: ${accion}` });
   } catch (e) {
     console.error(e);
