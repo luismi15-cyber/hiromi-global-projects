@@ -18,6 +18,12 @@
 <title>Panel de edición · Hiromi Global</title>
 <meta name="description" content="Acceso privado para editar la web de Hiromi Global">
 <meta name="theme-color" content="#3d1e5e">
+<link rel="manifest" href="/panel-manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Panel de edición">
+<link rel="apple-touch-icon" href="/assets/logo-oficial.png">
 <link rel="icon" href="/assets/emblem-oficial.png" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hiromi-global.vercel.app/editar">
@@ -46,7 +52,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
 <body>
 <header class="cabecera">
   <div class="dentro">
-    <div class="marca-panel"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="logo">Panel de edición · Hiromi Global</span><span class="insignia-privado">Acceso privado</span></div>
+    <div class="marca-panel" id="marca-panel" role="button" tabindex="0" title="Abrir menú" aria-label="Abrir menú del panel" aria-haspopup="dialog"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="logo">Panel de edición · Hiromi Global</span><span class="insignia-privado">Acceso privado</span></div>
     <div class="quien oculto" id="quien">
       <span id="quien-texto"></span>
       <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
@@ -56,6 +62,13 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
 </header>
 
 <main class="contenedor">
+  <div id="pwa-banner" class="pwa-banner oculto" role="status">
+    <img src="/assets/logo-oficial.png" alt="" class="pwa-icono">
+    <p class="pwa-texto" id="pwa-texto">Instala el panel en este dispositivo.</p>
+    <button class="btn pequeno" id="btn-pwa-instalar" type="button">📲 Instalar</button>
+    <button class="btn secundario pequeno" id="btn-pwa-cerrar" type="button" aria-label="Cerrar aviso">✕</button>
+    <p class="nota oculto" id="pwa-pasos"></p>
+  </div>
 
   <!-- ============ LOGIN: solo ID + llave del dispositivo ============
        Oculto por defecto: si aún no hay ninguna cuenta, la primera
@@ -192,10 +205,11 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <!-- ============ PANEL ============ -->
   <section id="pantalla-panel" class="oculto">
     <div class="layout-panel">
+    <button class="btn secundario pequeno btn-atras oculto" id="btn-atras" type="button">← Menú</button>
     <nav class="pestanas" aria-label="Secciones del panel">
       <button type="button" data-pestana="inicio" class="activa"><span class="ico" aria-hidden="true">🏠</span><span class="etiq">Inicio</span></button>
       <button type="button" data-pestana="contenido"><span class="ico" aria-hidden="true">✏️</span><span class="etiq">Contenido</span></button>
-      <button type="button" data-pestana="medios"><span class="ico" aria-hidden="true">🖼️</span><span class="etiq">Fotos y vídeos</span></button>
+      <button type="button" data-pestana="medios"><span class="ico" aria-hidden="true">🖼️</span><span class="etiq">Fotos y vídeos</span><span class="etiq-corta">Fotos</span></button>
       <button type="button" data-pestana="resenas"><span class="ico" aria-hidden="true">⭐</span><span class="etiq">Reseñas</span><span class="burbuja oculto" id="burbuja-resenas"></span></button>
       <button type="button" data-pestana="usuarios" id="pestana-usuarios"><span class="ico" aria-hidden="true">👥</span><span class="etiq">Usuarios</span></button>
       <button type="button" data-pestana="historial"><span class="ico" aria-hidden="true">🕘</span><span class="etiq">Historial</span></button>
@@ -244,6 +258,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
           <li><strong>Escribe como en Word</strong>: cada campo tiene su versión en español 🇪🇸 y en inglés 🇬🇧. Las listas se escriben <strong>una línea por punto</strong>.</li>
           <li><strong>Mira la Vista previa</strong> y, si te gusta, pulsa <strong>Guardar y publicar</strong>: la web se actualiza sola.</li>
         </ol>
+        <p class="nota">✍️ Se guarda tal cual lo escribes: con tus mayúsculas y minúsculas. En la web se ve con su letra normal.</p>
         <p>Abajo, cada tarjeta tiene su dibujo y su nombre: 🏠 Portada es lo primero que se ve, 🛠️ Servicios son los 7 trabajos, ❓ Preguntas son las dudas de los clientes.</p>
         <p class="nota">Los teléfonos (653 393 449 y 675 340 009), el correo (hiromiglobal.sl@gmail.com) y la dirección (Calle Juan de Coca 98, Marbella) <strong>no se pueden cambiar desde aquí</strong>: se muestran solo para leer. Si hay que cambiarlos, díselo a Muse.</p>
       </div>
@@ -251,7 +266,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <div class="fila-botones abajo">
         <button class="btn" id="btn-guardar" type="button">Guardar y publicar</button>
         <button class="btn secundario" id="btn-vista-previa" type="button">Vista previa</button>
-        <button class="btn secundario" id="btn-descargar" type="button">Descargar cambios (contenido.json)</button>
+        <button class="btn secundario" id="btn-descargar" type="button">📄 Descargar cambios</button>
         <a class="btn secundario" href="/" target="_blank" rel="noopener">Ver web pública</a>
       </div>
       <div id="vista-previa" class="tarjeta oculto">
@@ -364,9 +379,9 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <div id="aviso-historial" class="error oculto" role="alert"></div>
         <p id="conteo-historial" class="nota"></p>
         <div class="fila-botones">
-          <button class="btn secundario" id="btn-export-xlsx" type="button">Descargar en Excel</button>
-          <button class="btn secundario" id="btn-export-docx" type="button">Descargar en Word</button>
-          <button class="btn secundario" id="btn-export-pdf" type="button">Descargar en PDF</button>
+          <button class="btn secundario" id="btn-export-xlsx" type="button"><svg class="ico-formato" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#217346"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Arial,sans-serif">X</text></svg> Excel</button>
+          <button class="btn secundario" id="btn-export-docx" type="button"><svg class="ico-formato" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#2B579A"/><text x="12" y="17" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Arial,sans-serif">W</text></svg> Word</button>
+          <button class="btn secundario" id="btn-export-pdf" type="button"><svg class="ico-formato" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#D63028"/><text x="12" y="16.5" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" font-family="Arial,sans-serif">PDF</text></svg> PDF</button>
         </div>
         <p class="nota">La descarga guarda todo el historial en tu dispositivo. Solo después de descargarlo se puede borrar el historial desde aquí, para liberar espacio: el botón de borrar solo se activa cuando la descarga está hecha.</p>
         <div id="export-ok" class="ok oculto" role="status"></div>
@@ -418,11 +433,11 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <div class="tarjeta">
         <h2>Huella o rostro en este dispositivo</h2>
         <p class="nota">La biometría es <strong>del dispositivo</strong>: la huella o el rostro se comprueba en tu teléfono y nunca sale de él. Sin registrarla, la contraseña sigue siendo la llave. Para registrarla, el maestro tiene que haberla activado para tu cuenta (pestaña Usuarios).</p>
+        <p class="nota">👆 Un toque y listo: en ON, el teléfono te pide tu huella o rostro y queda activada. En OFF, se quita.</p>
+        <label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" id="interruptor-bio" role="switch" aria-label="Huella o rostro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="bio-estado">OFF</span></label>
+        <p class="nota" id="bio-linea">Comprobando este dispositivo…</p>
         <div id="bio-error" class="error oculto" role="alert"></div>
         <div id="bio-ok" class="ok oculto" role="status"></div>
-        <div class="fila-botones">
-          <button class="btn secundario" id="btn-registrar-bio" type="button">Registrar mi huella / rostro en este dispositivo</button>
-        </div>
       </div>
       <div class="tarjeta" id="caja-2fa-ajustes">
         <h2>Doble seguridad por correo (opcional)</h2>
@@ -469,6 +484,21 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
     <h3>🔒 Tu sesión</h3>
     <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: se bloquea y se desbloquea con tu huella o rostro.</p>
     <div class="fila-botones"><button class="btn secundario" id="ajustes-bloquear" type="button">🔒 Bloquear ahora</button></div>
+  </div>
+
+  <div id="menu-fondo" class="drawer-fondo oculto"></div>
+  <div id="menu-drawer" class="drawer izquierda oculto" role="dialog" aria-modal="true" aria-label="Menú del panel">
+    <div class="drawer-cabecera"><h2>☰ Menú</h2><button class="btn secundario pequeno" id="menu-cerrar" type="button" aria-label="Cerrar menú">✕ Cerrar</button></div>
+    <p class="nota">Toca una sección y se abre. Fuera solo queda lo principal.</p>
+    <div class="menu-lista">
+      <button type="button" class="menu-item" data-ir-pestana="inicio"><span class="ico-grande" aria-hidden="true">🏠</span><span class="menu-texto"><strong>Inicio</strong><span class="menu-desc">Tus números y atajos a todo.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><span class="menu-texto"><strong>Contenido</strong><span class="menu-desc">Los textos de la web, en español e inglés.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="medios"><span class="ico-grande" aria-hidden="true">🖼️</span><span class="menu-texto"><strong>Fotos y vídeos</strong><span class="menu-desc">Cambiar una foto o un vídeo por otra.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><span class="menu-texto"><strong>Reseñas</strong><span class="menu-desc">Aprobar, responder o rechazar opiniones.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="usuarios"><span class="ico-grande" aria-hidden="true">👥</span><span class="menu-texto"><strong>Usuarios</strong><span class="menu-desc">Crear y quitar personas. Solo el maestro.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><span class="menu-texto"><strong>Historial</strong><span class="menu-desc">Quién entró y qué cambió. Se descarga.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><span class="menu-texto"><strong>Seguridad</strong><span class="menu-desc">Tu ID, tu contraseña y tu huella/rostro.</span></span></button>
+    </div>
   </div>
 
   <p class="pie">Panel privado de HIROMI GLOBAL PROJECTS S.L. · Sin rastreadores · Los datos de contacto no se editan desde aquí.</p>
