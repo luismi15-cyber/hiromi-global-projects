@@ -47,8 +47,12 @@
 
 <main class="contenedor">
 
-  <!-- ============ LOGIN: solo ID + llave del dispositivo ============ -->
-  <section id="pantalla-login" class="tarjeta centrado">
+  <!-- ============ LOGIN: solo ID + llave del dispositivo ============
+       Oculto por defecto: si aún no hay ninguna cuenta, la primera
+       pantalla que se ve al abrir /editar es "Crea tu cuenta" (abajo),
+       no esta. Solo se muestra cuando el servidor confirma que ya
+       existe al menos una cuenta. -->
+  <section id="pantalla-login" class="tarjeta centrado oculto">
     <!-- Tarjeta de presentación del panel: lo define y lo diferencia de la
          web pública al instante, también dentro de la página. -->
     <div class="tarjeta-presentacion">
@@ -104,11 +108,13 @@
   </section>
 
   <!-- ============ CREAR LA PRIMERA CUENTA (solo si no hay ninguna) ============
-       La crea Luis mismo aquí: ID + contraseña + repetir contraseña. En
-       cuanto existe una cuenta, esta pantalla desaparece para siempre y
-       /editar solo muestra el portal de entrada. Nadie puede registrarse
+       Visible por defecto al abrir /editar: si aún no hay ninguna
+       cuenta, esta es la primera pantalla, grande y clara, sin tener
+       que esperar a ninguna llamada al servidor. Solo se oculta cuando
+       el servidor confirma que ya existe al menos una cuenta; en ese
+       caso queda solo el portal de entrada. Nadie puede registrarse
        solo desde fuera, aunque tenga el enlace. -->
-  <section id="pantalla-crear-primera" class="tarjeta centrado oculto">
+  <section id="pantalla-crear-primera" class="tarjeta centrado">
     <div class="tarjeta-presentacion">
       <img class="logo-presentacion" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L.">
       <span class="insignia-privado">Acceso privado</span>
