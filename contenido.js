@@ -80,8 +80,7 @@
         else el.textContent = valor;
       });
       document.querySelectorAll('[data-i18n-html="' + clave + '"]').forEach(function (el) {
-        if (valor.indexOf('<li>') === 0) el.innerHTML = valor;
-        else el.textContent = valor;
+        el.innerHTML = valor; // bloque HTML: figuras, listas, etc. (como hace i18n.js)
       });
     });
   }

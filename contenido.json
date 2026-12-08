@@ -24,11 +24,6 @@
       "en": "More than services, lasting solutions",
       "clave": "hero-motto"
     },
-    "valores": {
-      "es": "<figure><img src=\"assets/triptico/val-hoja.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Calidad</figcaption></figure><figure><img src=\"assets/triptico/val-escudo.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Confianza</figcaption></figure><figure><img src=\"assets/triptico/val-personas.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Profesionalidad</figcaption></figure><figure><img src=\"assets/triptico/val-engranaje.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Soluciones reales</figcaption></figure>",
-      "en": "<figure><img src=\"assets/triptico/val-hoja.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>People</figcaption><small>Our greatest value</small></figure><figure><img src=\"assets/triptico/val-barras.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Innovation</figcaption><small>in every project</small></figure><figure><img src=\"assets/triptico/val-engranaje.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Sustainability</figcaption><small>for a brighter future</small></figure>",
-      "clave": "hero-values"
-    },
     "llamar": {
       "es": "Llamar al 675 340 009",
       "en": "Call 675 340 009",
