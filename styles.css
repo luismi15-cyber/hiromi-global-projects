@@ -2346,3 +2346,15 @@ html[data-applied="dark"] .to-top { background: #0a2540; color: #fff; border: 0;
   .to-top { width: 48px; height: 48px; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 172px); }
   .to-top svg { width: 23px; height: 23px; }
 }
+
+/* ============ RONDA 8 (2026-12-08) ============ */
+/* --- R8.1 TikTok ORIGINAL en el menu lateral, en claro y en oscuro --- */
+/* El icono del menu lateral era de un solo color (currentColor) y en
+   tema oscuro se veia todo blanco. Ahora usa el mismo SVG original
+   que el flotante y el chip de contacto: fondo NEGRO, nota con
+   sombras cian #25F4EE y rosa #FE2C55 y capa principal blanca.
+   El fondo negro es fijo en ambos temas, nunca blanco ni claro. */
+.side-social { display: flex; gap: .6rem; align-items: center; }
+.side-social .soc-tt { background: #000; border: 1px solid #000; border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.side-social .soc-tt svg { width: 22px; height: 22px; display: block; }
+html[data-applied="dark"] .side-social .soc-tt { background: #000; border-color: #000; }
