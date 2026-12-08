@@ -119,6 +119,11 @@
     $('caja-2fa-ajustes').classList.toggle('oculto', !esMaestro);
     armarBloqueo();
     cargarContenido();
+    // Aviso automático del historial al entrar: si se acerca al límite,
+    // avisa arriba para descargar en Excel, Word o PDF y borrarlo.
+    llamar('registro', {}).then(function (jr) {
+      if (jr && jr.ok && jr.aviso && jr.mensajeAviso) mensaje(esc(jr.mensajeAviso), 'error');
+    }).catch(function () {});
   }
   /* ---------- Bloqueo con biometría (en vez de cerrar sesión) ----------
    * Tras 15 min sin tocar el panel, la pantalla se bloquea pero la sesión
@@ -753,10 +758,21 @@
   });
 
   /* ------------------------------ historial ------------------------------ */
+  var historialDescargado = false;
   async function cargarHistorial() {
     var j = await llamar('registro', {});
     var caja = $('lista-historial');
+    var aviso = $('aviso-historial');
+    var conteo = $('conteo-historial');
     if (!j.ok) { caja.innerHTML = '<div class="error">' + esc(j.error || 'No se pudo cargar el historial.') + '</div>'; return; }
+    var total = (typeof j.total === 'number') ? j.total : (j.entradas || []).length;
+    var limite = j.limite || 200;
+    conteo.textContent = 'Historial: ' + total + ' de ' + limite + ' entradas guardadas.';
+    if (j.aviso && j.mensajeAviso) { aviso.textContent = j.mensajeAviso; aviso.classList.remove('oculto'); }
+    else aviso.classList.add('oculto');
+    // El botón de borrar solo se activa cuando el historial se acaba de
+    // descargar en esta sesión; el servidor vuelve a comprobarlo.
+    $('btn-borrar-historial').disabled = !historialDescargado;
     if (!j.entradas || !j.entradas.length) { caja.innerHTML = '<p>Aún no hay cambios registrados.</p>'; return; }
     var h = '<table class="tabla"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Qué cambió</th></tr></thead><tbody>';
     j.entradas.forEach(function (en) {
@@ -764,8 +780,64 @@
     });
     caja.innerHTML = h + '</tbody></table>';
   }
+  /* Descargar el historial en Excel, Word o PDF. Después de descargar,
+   * el botón de borrar se activa (y el servidor exige esa descarga). */
+  async function exportarHistorial(formato) {
+    var ok = $('export-ok');
+    ok.classList.add('oculto');
+    var j = await llamar('exportarRegistro', { formato: formato });
+    if (!j.ok) { var be = $('borrar-error'); be.textContent = j.error || 'No se pudo descargar.'; be.classList.remove('oculto'); return; }
+    var bin = atob(j.base64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var blob = new Blob([bytes], { type: j.mime || 'application/octet-stream' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = j.nombre || ('hiromi-historial.' + formato);
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    historialDescargado = true;
+    $('btn-borrar-historial').disabled = false;
+    ok.textContent = j.mensaje || 'Historial descargado.';
+    ok.classList.remove('oculto');
+  }
+  $('btn-export-xlsx').addEventListener('click', function () { exportarHistorial('xlsx'); });
+  $('btn-export-docx').addEventListener('click', function () { exportarHistorial('docx'); });
+  $('btn-export-pdf').addEventListener('click', function () { exportarHistorial('pdf'); });
+  /* Borrar TODO el historial: solo después de descargarlo. El servidor
+   * lo vuelve a comprobar; si no hay descarga reciente, lo rechaza. */
+  $('btn-borrar-historial').addEventListener('click', async function () {
+    var err = $('borrar-error'), ok = $('borrar-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    if (!confirm('¿Borrar TODO el historial? Ya lo descargaste, así que la copia guardada es la descarga. Esta acción queda registrada.')) return;
+    var j = await llamar('borrarRegistro', { confirmar: true });
+    if (!j.ok) { err.textContent = j.error || 'No se pudo borrar el historial.'; err.classList.remove('oculto'); return; }
+    historialDescargado = false;
+    $('btn-borrar-historial').disabled = true;
+    ok.textContent = j.mensaje || 'Historial borrado.';
+    ok.classList.remove('oculto');
+    cargarHistorial();
+  });
 
   /* ------------------------------ seguridad ------------------------------ */
+  /* Cambiar MI ID: solo el ID nuevo. NO se pide la contraseña actual.
+   * El servidor devuelve un token nuevo con el ID nuevo y la sesión
+   * sigue sin volver a entrar. */
+  $('form-cambiar-id').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('id-error'), ok = $('id-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    var nuevoId = $('id-nuevo').value.trim();
+    var j = await llamar('cambiarMiId', { nuevoId: nuevoId });
+    if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
+    if (j.token) guardarToken(j.token);
+    sesion = { usuario: j.usuario, rol: sesion ? sesion.rol : 'maestro' };
+    guardarId(j.usuario);
+    $('quien-texto').textContent = sesion.usuario + ' · ' + (sesion.rol === 'maestro' ? 'maestro' : 'editor');
+    ok.textContent = j.mensaje || 'ID cambiado.';
+    ok.classList.remove('oculto');
+    $('form-cambiar-id').reset();
+  });
   /* Cambiar MI contraseña: solo la nueva y repetirla. NO se pide la
    * contraseña actual: solo contraseña nueva y repetir contraseña y ya. */
   $('form-pass').addEventListener('submit', async function (e) {

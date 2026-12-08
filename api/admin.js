@@ -7,7 +7,8 @@
  *   login, login2fa, webauthnReto, webauthnRegistrar, webauthnLogin,
  *   sesion, renovarSesion,
  *   contenido, guardar, media, usuarios, crearUsuario, revocarUsuario,
- *   reactivarUsuario, cambiarContrasena, biometria, registro, ajustes2fa
+ *   reactivarUsuario, cambiarContrasena, cambiarMiId, biometria,
+ *   registro, exportarRegistro, borrarRegistro, ajustes2fa
  * GET ?accion=ping -> { ok:true } (salud, sin auth).
  *
  * PRIMERA CUENTA (flujo final de Luis, sin contraseña inventada):
@@ -97,6 +98,18 @@ const BLOQUEO_MS = 15 * 60 * 1000;
 const CODIGO_2FA_MS = 10 * 60 * 1000;
 const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;   // 5 MB por imagen
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;   // 20 MB por vídeo
+/* Historial / auditoría: límite de entradas guardadas en el panel
+ * (plan gratuito: el archivo data/registro-cambios.json se mantiene
+ * pequeño). Al acercarse al límite el panel avisa (ver `registro` y
+ * `estado`): hay que descargar el historial en Excel, Word o PDF y
+ * después borrarlo desde dentro. Borrar solo se permite si antes se
+ * descargó (el servidor guarda un comprobante de la descarga).
+ * Cuando se llega al límite sin haberlo borrado, el servidor guarda
+ * ANTES una copia de las entradas más antiguas que se van a quitar
+ * (data/registro-respaldo-AAAA-MM-DD.json) y solo después las quita
+ * del historial. */
+const LIMITE_REGISTRO = 200;
+const AVISO_REGISTRO = 160; // a partir de aquí el panel avisa
 const TIPOS_IMAGEN = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const TIPOS_VIDEO = { '.mp4': 'video/mp4', '.webm': 'video/webm' };
 // Rutas de medios permitidas: solo las familias declaradas en contenido.json.
@@ -313,17 +326,46 @@ function resolverUsuario(datos, usuario) {
 }
 
 /* ------------------------------ registro -------------------------------- */
-async function registrar(datosUsuarios, entrada) {
+/* El registro es solo de añadido: ninguna acción del panel borra una
+ * entrada suelta ni edita una existente. Solo `borrarRegistro` vacía el
+ * historial entero, y solo el maestro, solo después de haberlo
+ * descargado (comprobante en data/usuarios.json), y la propia acción de
+ * borrar queda registrada como primera entrada del historial nuevo. */
+async function leerRegistro() {
   let reg = { version: 1, entradas: [] };
   try {
     const f = await ghLeer('data/registro-cambios.json');
     if (f && f.contenido) reg = JSON.parse(f.contenido);
   } catch (e) { /* empieza vacío */ }
   if (!Array.isArray(reg.entradas)) reg.entradas = [];
-  reg.entradas.push({ fecha: ahoraISO(), ...entrada });
-  reg.entradas = reg.entradas.slice(-200); // se guardan las últimas 200
-  await ghEscribir('data/registro-cambios.json', JSON.stringify(reg, null, 2) + '\n', `Panel: registro (${entrada.accion})`);
   return reg;
+}
+async function guardarRegistro(reg) {
+  await ghEscribir('data/registro-cambios.json', JSON.stringify(reg, null, 2) + '\n', 'Panel: actualizar registro');
+}
+async function registrar(datosUsuarios, entrada) {
+  const reg = await leerRegistro();
+  reg.entradas.push({ fecha: ahoraISO(), ...entrada });
+  if (reg.entradas.length > LIMITE_REGISTRO) {
+    // Límite alcanzado: ANTES de quitar nada, se guarda una copia de
+    // las entradas más antiguas en un archivo de respaldo con fecha,
+    // y solo después se quitan del historial.
+    const sobran = reg.entradas.slice(0, reg.entradas.length - LIMITE_REGISTRO);
+    const fecha = new Date().toISOString().slice(0, 10);
+    let respaldoOk = false;
+    try {
+      await ghEscribir(`data/registro-respaldo-${fecha}.json`,
+        JSON.stringify({ version: 1, respaldoDe: fecha, entradas: sobran }, null, 2) + '\n',
+        `Panel: respaldo automático del historial (${sobran.length} entradas)`);
+      respaldoOk = true;
+    } catch (e) { /* si el respaldo falla, no se borra nada: se conserva todo */ }
+    if (respaldoOk) reg.entradas = reg.entradas.slice(-LIMITE_REGISTRO);
+  }
+  await guardarRegistro(reg);
+  return reg;
+}
+function avisoLimite(total) {
+  return total >= AVISO_REGISTRO;
 }
 
 /* ------------------------- saneado de contenido ------------------------- */
@@ -450,6 +492,140 @@ function verificarFirmaWebAuthn(jwk, alg, datos, firma) {
   return false;
 }
 
+/* ----------------- exportar el historial (Excel / Word / PDF) -----------
+ * Sin dependencias externas: los tres archivos se construyen a mano.
+ * - Excel (.xlsx): ZIP con las hojas XML mínimas (cadenas en línea).
+ * - Word (.docx): ZIP con document.xml (párrafos y una tabla).
+ * - PDF (.pdf): documento PDF mínimo con fuente Helvetica, líneas con
+ *   salto de página. Todo el texto es el del historial: fecha y hora,
+ *   usuario, acción y detalle. Nada se inventa. */
+function crc32(buf) {
+  let tabla = crc32.tabla;
+  if (!tabla) {
+    tabla = crc32.tabla = new Int32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      tabla[n] = c;
+    }
+  }
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < buf.length; i++) c = tabla[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function zipCrear(archivos) {
+  // archivos: [{ nombre, contenido: Buffer|string, comprimir }]
+  const locales = []; const centrales = []; let offset = 0;
+  for (const a of archivos) {
+    const datos = Buffer.isBuffer(a.contenido) ? a.contenido : Buffer.from(a.contenido, 'utf8');
+    const cuerpo = a.comprimir === false ? datos : require('zlib').deflateSync(datos);
+    const metodo = a.comprimir === false ? 0 : 8;
+    const crc = crc32(datos);
+    const nombre = Buffer.from(a.nombre, 'utf8');
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(metodo, 8); local.writeUInt16LE(0, 10); local.writeUInt16LE(0, 12);
+    local.writeUInt32LE(crc, 14); local.writeUInt32LE(cuerpo.length, 18); local.writeUInt32LE(datos.length, 22);
+    local.writeUInt16LE(nombre.length, 26); local.writeUInt16LE(0, 28);
+    locales.push(Buffer.concat([local, nombre, cuerpo]));
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(0, 8); central.writeUInt16LE(metodo, 10); central.writeUInt16LE(0, 12);
+    central.writeUInt16LE(0, 14); central.writeUInt32LE(crc, 16); central.writeUInt32LE(cuerpo.length, 20);
+    central.writeUInt32LE(datos.length, 24); central.writeUInt16LE(nombre.length, 28);
+    central.writeUInt32LE(offset, 42);
+    centrales.push(Buffer.concat([central, nombre]));
+    offset += locales[locales.length - 1].length;
+  }
+  const dirInicio = offset;
+  const dirTam = centrales.reduce((n, b) => n + b.length, 0);
+  const fin = Buffer.alloc(22);
+  fin.writeUInt32LE(0x06054b50, 0); fin.writeUInt16LE(centrales.length, 8); fin.writeUInt16LE(centrales.length, 10);
+  fin.writeUInt32LE(dirTam, 12); fin.writeUInt32LE(dirInicio, 16);
+  return Buffer.concat([...locales, ...centrales, fin]);
+}
+function xmlEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fechaExportar(iso) {
+  return String(iso || '').replace('T', ' ').slice(0, 19);
+}
+function construirXlsx(entradas) {
+  const filas = entradas.map(en => [fechaExportar(en.fecha), en.usuario || '', en.accion || '', en.detalle || '']);
+  const cabecera = ['Fecha y hora', 'Usuario', 'Acción', 'Qué cambió'];
+  function filaXml(celdas, esCabecera) {
+    return '<row>' + celdas.map(c => `<c t="inlineStr" ${esCabecera ? 's="1"' : ''}><is><t>${xmlEsc(c)}</t></is></c>`).join('') + '</row>';
+  }
+  const hoja = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>`
+    + filaXml(cabecera, true) + filas.map(f => filaXml(f, false)).join('') + `</sheetData></worksheet>`;
+  return zipCrear([
+    { nombre: '[Content_Types].xml', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>` },
+    { nombre: '_rels/.rels', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>` },
+    { nombre: 'xl/workbook.xml', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Historial" sheetId="1" r:id="rId1"/></sheets></workbook>` },
+    { nombre: 'xl/_rels/workbook.xml.rels', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+    { nombre: 'xl/worksheets/sheet1.xml', contenido: hoja },
+    { nombre: 'xl/styles.xml', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` },
+  ]);
+}
+function construirDocx(entradas) {
+  const filas = entradas.map(en =>
+    `<tr><td><p><r><t>${xmlEsc(fechaExportar(en.fecha))}</t></r></p></td><td><p><r><t>${xmlEsc(en.usuario || '')}</t></r></p></td><td><p><r><t>${xmlEsc(en.accion || '')}</t></r></p></td><td><p><r><t>${xmlEsc(en.detalle || '')}</t></r></p></td></tr>`).join('');
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>`
+    + `<w:p><w:r><w:t>Historial y auditoría · Hiromi Global</w:t></w:r></w:p>`
+    + `<w:p><w:r><w:t>${xmlEsc(entradas.length)} entradas · Exportado el ${xmlEsc(fechaExportar(new Date().toISOString()))}</w:t></w:r></w:p>`
+    + `<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr>`
+    + `<tr><td><p><r><t>Fecha y hora</t></r></p></td><td><p><r><t>Usuario</t></r></p></td><td><p><r><t>Acción</t></r></p></td><td><p><r><t>Qué cambió</t></r></p></td></tr>`
+    + filas + `</w:tbl></w:body></w:document>`;
+  return zipCrear([
+    { nombre: '[Content_Types].xml', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>` },
+    { nombre: '_rels/.rels', contenido: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>` },
+    { nombre: 'word/document.xml', contenido: doc },
+  ]);
+}
+function construirPdf(entradas) {
+  // PDF mínimo: una fuente Helvetica, texto por líneas, salto de página.
+  const lineas = [`Historial y auditoria · Hiromi Global`, `${entradas.length} entradas · Exportado el ${fechaExportar(new Date().toISOString())}`, ''];
+  for (const en of entradas) {
+    lineas.push(`${fechaExportar(en.fecha)} · ${en.usuario || ''} · ${en.accion || ''}`);
+    const detalle = String(en.detalle || '');
+    for (let i = 0; i < detalle.length; i += 95) lineas.push('  ' + detalle.slice(i, i + 95));
+    lineas.push('');
+  }
+  const porPagina = 45;
+  const paginas = [];
+  for (let i = 0; i < lineas.length; i += porPagina) paginas.push(lineas.slice(i, i + porPagina));
+  if (!paginas.length) paginas.push(['Sin entradas en el historial.']);
+  const objetos = [];
+  let idxPagina = 3;
+  const hijos = [];
+  const contenidos = [];
+  for (const p of paginas) {
+    hijos.push(`${idxPagina} 0 R`);
+    const texto = p.map((l, i) => `BT /F1 10 Tf 40 ${770 - i * 16} Td (${l.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)').replace(/[^\x20-\x7E]/g, '?')}) Tj ET`).join('\n');
+    contenidos.push({ pagina: idxPagina, contenido: idxPagina + 1, texto });
+    idxPagina += 2;
+  }
+  const totalObj = 2 + paginas.length * 2;
+  objetos[1] = `<< /Type /Catalog /Pages 2 0 R >>`;
+  objetos[2] = `<< /Type /Pages /Kids [${hijos.join(' ')}] /Count ${paginas.length} >>`;
+  for (const c of contenidos) {
+    objetos[c.pagina] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${totalObj + 1} 0 R >> >> /Contents ${c.contenido} 0 R >>`;
+    objetos[c.contenido] = `<< /Length ${Buffer.byteLength(c.texto, 'utf8')} >>\nstream\n${c.texto}\nendstream`;
+  }
+  objetos[totalObj + 1] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>`;
+  const partes = ['%PDF-1.4'];
+  const offsets = [0];
+  for (let i = 1; i <= totalObj + 1; i++) {
+    offsets[i] = Buffer.byteLength(partes.join('\n') + '\n', 'utf8');
+    partes.push(`${i} 0 obj\n${objetos[i]}\nendobj`);
+  }
+  const xrefPos = Buffer.byteLength(partes.join('\n') + '\n', 'utf8');
+  let xref = `xref\n0 ${totalObj + 2}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= totalObj + 1; i++) xref += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+  xref += `trailer\n<< /Size ${totalObj + 2} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+  return Buffer.from(partes.join('\n') + '\n' + xref, 'utf8');
+}
+
 /* ------------------------------ handler --------------------------------- */
 module.exports = async function handler(req, res) {
   try {
@@ -475,7 +651,15 @@ module.exports = async function handler(req, res) {
         return json(res, 200, { ok: true, configurado: false, faltan, hayCuentas: false, mensaje: `Falta configurar en Vercel: ${faltan.join(' y ')}.` });
       }
       const datosEstado = await cargarUsuarios();
-      return json(res, 200, { ok: true, configurado: true, faltan: [], hayCuentas: datosEstado.usuarios.length > 0 });
+      const regEstado = await leerRegistro().catch(() => ({ entradas: [] }));
+      const totalReg = regEstado.entradas.length;
+      return json(res, 200, {
+        ok: true, configurado: true, faltan: [], hayCuentas: datosEstado.usuarios.length > 0,
+        registroTotal: totalReg, registroLimite: LIMITE_REGISTRO, registroAviso: avisoLimite(totalReg),
+        registroMensaje: avisoLimite(totalReg)
+          ? `El historial tiene ${totalReg} de ${LIMITE_REGISTRO} entradas. Descárgalo en Excel, Word o PDF y después bórralo desde dentro del panel para liberar espacio.`
+          : '',
+      });
     }
 
     /* Sin la configuración, ninguna otra acción puede funcionar: se dice
@@ -537,6 +721,10 @@ module.exports = async function handler(req, res) {
         return json(res, 200, { ok: true, requiere2fa: true, preToken: pre, correo: CORREO_2FA });
       }
       await tocarUltimoAcceso(datos, u);
+      // Entrada registrada en la auditoría en el momento: quién entró,
+      // cuándo y cómo (contraseña). Sin esto, el historial solo sabría
+      // qué se editó, no quién entró al panel.
+      await registrar(datos, { usuario: u.usuario, accion: 'entrada', detalle: `Entrada al panel con contraseña (IP ${ip}).` });
       return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
     }
 
@@ -549,6 +737,7 @@ module.exports = async function handler(req, res) {
       const u = resolverUsuario(datos, pre.u);
       if (!u || u.activo === false) return json(res, 401, { ok: false, error: 'Usuario no activo.' });
       await tocarUltimoAcceso(datos, u);
+      await registrar(datos, { usuario: u.usuario, accion: 'entrada', detalle: `Entrada al panel con contraseña + código de doble seguridad (IP ${ip}).` });
       return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
     }
 
@@ -634,6 +823,7 @@ module.exports = async function handler(req, res) {
       const datosFirmados = Buffer.concat([authData, crypto.createHash('sha256').update(deB64url(asercion.response.clientDataJSON)).digest()]);
       if (!verificarFirmaWebAuthn(cred.jwk, cred.alg, datosFirmados, firma)) return json(res, 401, { ok: false, error: 'La firma biométrica no es válida.' });
       await tocarUltimoAcceso(datos, u);
+      await registrar(datos, { usuario: u.usuario, accion: 'entrada', detalle: `Entrada al panel con huella/rostro de este dispositivo (IP ${ip}).` });
       return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
     }
 
@@ -710,9 +900,60 @@ module.exports = async function handler(req, res) {
     }
 
     if (accion === 'registro') {
-      const f = await ghLeer('data/registro-cambios.json');
-      const reg = f ? JSON.parse(f.contenido) : { version: 1, entradas: [] };
-      return json(res, 200, { ok: true, entradas: (reg.entradas || []).slice().reverse() });
+      const reg = await leerRegistro();
+      const total = reg.entradas.length;
+      return json(res, 200, {
+        ok: true, entradas: reg.entradas.slice().reverse(),
+        total, limite: LIMITE_REGISTRO, aviso: avisoLimite(total),
+        mensajeAviso: avisoLimite(total)
+          ? `El historial tiene ${total} de ${LIMITE_REGISTRO} entradas. Descárgalo en Excel, Word o PDF y después bórralo desde dentro del panel para liberar espacio. Si llega al límite sin borrarlo, el servidor guarda antes una copia de respaldo de las entradas más antiguas y solo después las quita.`
+          : '',
+      });
+    }
+
+    /* Descargar el historial en Excel (.xlsx), Word (.docx) o PDF.
+     * Cualquier usuario que haya entrado puede descargarlo; la descarga
+     * queda registrada y guarda un comprobante (fecha, formato y número
+     * de entradas) en data/usuarios.json: ese comprobante es lo que
+     * permite borrar el historial después. Sin descarga previa, el
+     * borrado se rechaza. */
+    if (accion === 'exportarRegistro') {
+      const formato = String(body.formato || '').toLowerCase();
+      if (!['xlsx', 'docx', 'pdf'].includes(formato)) return json(res, 400, { ok: false, error: 'Formato no válido. Elige Excel, Word o PDF.' });
+      const reg = await leerRegistro();
+      const entradas = reg.entradas.slice();
+      const fecha = new Date().toISOString().slice(0, 10);
+      let archivo; let nombre; let mime;
+      if (formato === 'xlsx') { archivo = construirXlsx(entradas); nombre = `hiromi-historial-${fecha}.xlsx`; mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; }
+      else if (formato === 'docx') { archivo = construirDocx(entradas); nombre = `hiromi-historial-${fecha}.docx`; mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'; }
+      else { archivo = construirPdf(entradas); nombre = `hiromi-historial-${fecha}.pdf`; mime = 'application/pdf'; }
+      const hash = crypto.createHash('sha256').update(archivo).digest('hex').slice(0, 16);
+      datos.ajustes = datos.ajustes || {};
+      datos.ajustes.ultimaExportacionRegistro = { fecha: ahoraISO(), formato, entradas: entradas.length, hash, por: sesion.u };
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'exportar-historial', detalle: `Historial descargado en ${formato.toUpperCase()} (${entradas.length} entradas, archivo ${nombre}). A partir de aquí se puede borrar el historial desde dentro del panel.` });
+      return json(res, 200, { ok: true, nombre, mime, base64: archivo.toString('base64'), entradas: entradas.length, mensaje: `Historial descargado en ${formato.toUpperCase()} (${entradas.length} entradas). Ya puedes borrarlo desde dentro si quieres liberar espacio.` });
+    }
+
+    /* Borrar TODO el historial y la auditoría. Solo el maestro, y solo
+     * DESPUÉS de haberlo descargado: el servidor exige el comprobante
+     * de la última descarga (mismo número de entradas o más, de los
+     * últimos 7 días). El borrado mismo queda registrado como primera
+     * entrada del historial nuevo: quién lo borró, cuándo y cuántas
+     * entradas tenía la copia descargada. */
+    if (accion === 'borrarRegistro') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede borrar el historial.' });
+      if (body.confirmar !== true && body.confirmar !== 'si') return json(res, 400, { ok: false, error: 'Para borrar el historial tienes que confirmar que ya lo descargaste.' });
+      const comp = datos.ajustes && datos.ajustes.ultimaExportacionRegistro;
+      const regActual = await leerRegistro();
+      const totalActual = regActual.entradas.length;
+      if (!comp) return json(res, 400, { ok: false, error: 'Primero descarga el historial en Excel, Word o PDF. Sin esa descarga, el historial no se puede borrar.' });
+      const edadMs = Date.now() - Date.parse(comp.fecha || 0);
+      if (!comp.fecha || isNaN(edadMs) || edadMs > 7 * 24 * 60 * 60 * 1000) return json(res, 400, { ok: false, error: 'La última descarga tiene más de 7 días. Descarga el historial otra vez en Excel, Word o PDF y después bórralo.' });
+      if ((comp.entradas || 0) < totalActual) return json(res, 400, { ok: false, error: `Desde la última descarga entraron ${totalActual - (comp.entradas || 0)} entradas nuevas. Descarga el historial otra vez en Excel, Word o PDF y después bórralo.` });
+      await guardarRegistro({ version: 1, entradas: [] });
+      await registrar(datos, { usuario: sesion.u, accion: 'borrar-historial', detalle: `Historial borrado por el maestro después de descargarlo en ${String(comp.formato || '').toUpperCase()} el ${fechaExportar(comp.fecha)} (${comp.entradas} entradas guardadas en la descarga). El historial empieza de nuevo desde aquí.` });
+      return json(res, 200, { ok: true, mensaje: `Historial borrado (${totalActual} entradas). La copia descargada en ${String(comp.formato || '').toUpperCase()} es la que guarda todo lo anterior.` });
     }
 
     /* ---------- gestión de usuarios: SOLO maestro, sin límite ---------- */
@@ -771,6 +1012,31 @@ module.exports = async function handler(req, res) {
       await guardarUsuarios(datos);
       await registrar(datos, { usuario: sesion.u, accion: 'cambiar-contrasena', detalle: esPropia ? 'Contraseña propia cambiada desde el panel (sin pedir la actual: solo nueva y repetir).' : `Contraseña de ${objetivo.usuario} cambiada por el maestro desde dentro del panel.` });
       return json(res, 200, { ok: true, mensaje: esPropia ? 'Contraseña cambiada. La próxima vez entra con la nueva.' : `Contraseña de ${objetivo.usuario} cambiada. Esa persona entra con la nueva.` });
+    }
+
+    /* Cambiar MI ID (el ID con el que se entra). Cada uno cambia el
+     * suyo; el maestro, además, puede cambiar el de cualquier cuenta.
+     * No pide la contraseña actual ni la nueva: solo el ID nuevo. El
+     * cambio queda en la auditoría (ID anterior -> ID nuevo) y la
+     * sesión se renueva con el ID nuevo, así que no hay que volver a
+     * entrar. Las entradas antiguas del historial conservan el ID
+     * anterior: es el registro de lo que pasó, no se reescribe. */
+    if (accion === 'cambiarMiId') {
+      const objetivoId = String(body.usuario || sesion.u);
+      const esPropio = objetivoId.toLowerCase() === String(sesion.u).toLowerCase();
+      if (!esPropio && !esMaestro) return json(res, 403, { ok: false, error: 'Solo puedes cambiar tu propio ID. El de otra cuenta lo cambia el maestro desde dentro del panel.' });
+      const nuevoId = String(body.nuevoId || '').trim();
+      if (!/^[a-z0-9._-]{3,32}$/i.test(nuevoId)) return json(res, 400, { ok: false, error: 'El ID nuevo debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.' });
+      if (buscarUsuario(datos, nuevoId)) return json(res, 409, { ok: false, error: 'Ese ID ya existe. Elige otro ID.' });
+      const objetivo = buscarUsuario(datos, objetivoId);
+      if (!objetivo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      const anterior = objetivo.usuario;
+      objetivo.usuario = nuevoId;
+      datos.usuarios.forEach(u => { if (String(u.creadoPor || '') === anterior) u.creadoPor = nuevoId; });
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: nuevoId, accion: 'cambiar-id', detalle: esPropio ? `ID propio cambiado: ${anterior} -> ${nuevoId}.` : `ID cambiado por el maestro: ${anterior} -> ${nuevoId}.` });
+      const tokenNuevo = esPropio ? tokenSesion(nuevoId, sesion.rol) : null;
+      return json(res, 200, { ok: true, token: tokenNuevo, usuario: nuevoId, mensaje: esPropio ? `Tu ID ahora es ${nuevoId}. A partir de ahora entras con ese ID.` : `El ID de ${anterior} ahora es ${nuevoId}. Esa persona entra con el ID nuevo.` });
     }
 
     if (accion === 'biometria') {

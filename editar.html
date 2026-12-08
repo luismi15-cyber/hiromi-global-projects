@@ -279,13 +279,38 @@
     <div id="tab-historial" class="oculto">
       <div class="tarjeta">
         <h2>Historial de cambios</h2>
-        <p class="nota">Cada guardado, subida y gestión de usuarios queda aquí: quién, cuándo y qué cambió.</p>
+        <p class="nota">Cada entrada al panel, cada guardado, cada subida y cada gestión de usuarios queda aquí: quién, cuándo y qué cambió. El historial guarda hasta 200 entradas.</p>
+        <div id="aviso-historial" class="error oculto" role="alert"></div>
+        <p id="conteo-historial" class="nota"></p>
+        <div class="fila-botones">
+          <button class="btn secundario" id="btn-export-xlsx" type="button">Descargar en Excel</button>
+          <button class="btn secundario" id="btn-export-docx" type="button">Descargar en Word</button>
+          <button class="btn secundario" id="btn-export-pdf" type="button">Descargar en PDF</button>
+        </div>
+        <p class="nota">La descarga guarda todo el historial en tu dispositivo. Solo después de descargarlo se puede borrar el historial desde aquí, para liberar espacio: el botón de borrar solo se activa cuando la descarga está hecha.</p>
+        <div id="export-ok" class="ok oculto" role="status"></div>
+        <div id="borrar-error" class="error oculto" role="alert"></div>
+        <div id="borrar-ok" class="ok oculto" role="status"></div>
+        <div class="fila-botones">
+          <button class="btn secundario" id="btn-borrar-historial" type="button" disabled>Borrar todo el historial</button>
+        </div>
         <div id="lista-historial"><p>Cargando historial…</p></div>
       </div>
     </div>
 
     <!-- Seguridad -->
     <div id="tab-seguridad" class="oculto">
+      <div class="tarjeta">
+        <h2>Cambiar mi ID</h2>
+        <p class="nota">Tu ID es con lo que entras al panel. Escríbelo nuevo una sola vez. <strong>No hace falta la contraseña actual.</strong> El cambio queda en el historial y sigues dentro sin volver a entrar.</p>
+        <div id="id-error" class="error oculto" role="alert"></div>
+        <div id="id-ok" class="ok oculto" role="status"></div>
+        <form id="form-cambiar-id" autocomplete="off">
+          <label for="id-nuevo">ID nuevo <span class="nota">— letras, números, punto o guion, 3–32 caracteres</span></label>
+          <input id="id-nuevo" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="Por ejemplo: luis">
+          <div class="fila-botones"><button class="btn" type="submit">Cambiar mi ID</button></div>
+        </form>
+      </div>
       <div class="tarjeta">
         <h2>Cambiar mi contraseña</h2>
         <p class="nota">Solo la contraseña nueva, dos veces. <strong>No hace falta escribir la contraseña actual.</strong></p>
