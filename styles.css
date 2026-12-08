@@ -2325,7 +2325,7 @@ html.reduce-motion .gallery-grid .shot img { animation: none !important; transit
 
 /* --- R4.1 Contacto: solo icono + dato, sin etiquetas --- */
 .contact-row { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .7rem; align-items: center; }
-.contact-chip { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--mist); flex: none; }
+.contact-chip { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--mist); flex: none; } .contact-chip.chip-tt { background: #000; }
 .contact-chip .icon { width: 1.4rem; height: 1.4rem; margin: 0; }
 .contact-line { display: flex; align-items: center; min-width: 0; }
 .contact-line a { white-space: nowrap; overflow-wrap: normal; word-break: normal; font-size: clamp(.78rem, 3.6vw, 1rem); font-weight: 650; }
