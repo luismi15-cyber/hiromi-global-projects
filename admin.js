@@ -32,6 +32,12 @@
   var bloqueado = false;
   var temporizadorBloqueo = null;
   var ultimoRenovar = 0;
+  /* ¿Ya existe al menos una cuenta? null = aún sin comprobar (la
+   * llamada a `estado` no ha vuelto). Mientras sea null o false, la
+   * pantalla de iniciar sesión NO debe salir ni dar errores de
+   * "usuario no encontrado" ni "sesión caducada": la primera pantalla
+   * es "Crea tu cuenta". Solo cuando es true queda solo el login. */
+  var sinCuentas = null;
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -49,12 +55,21 @@
   function borrarToken() { borrarLocal(SESION_KEY); }
   function guardarId(u) { if (u) escribirLocal(ID_KEY, u); }
 
-  async function llamar(accion, extra) {
+  async function llamar(accion, extra, opts) {
     var cuerpo = Object.assign({ accion: accion, token: token() }, extra || {});
     var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
     var j = await r.json().catch(function () { return { ok: false, error: 'Respuesta no válida del servidor.' }; });
     if (!r.ok && !j.error) j.error = 'Error ' + r.status;
-    if (r.status === 401) { borrarToken(); mostrarLogin('Tu sesión caducó. Vuelve a entrar.'); }
+    /* Un 401 nunca debe enseñar el login cuando aún no hay cuentas:
+     * si no existe ninguna cuenta no hay sesión que haya caducado ni
+     * usuario que encontrar; toca la pantalla de crear la primera. Las
+     * llamadas de arranque (estado, sesion) son silenciosas y deciden
+     * ellas mismas qué pantalla toca, sin este atajo. */
+    if (r.status === 401 && !(opts && opts.silencioso)) {
+      borrarToken();
+      if (sinCuentas === false) { mostrarCrearPrimera(); }
+      else { mostrarLogin('Tu sesión caducó. Vuelve a entrar.'); }
+    }
     return j;
   }
 
@@ -178,6 +193,8 @@
   });
   $('form-login').addEventListener('submit', async function (e) {
     e.preventDefault();
+    /* Sin cuentas no se puede entrar: toca crear la primera. */
+    if (sinCuentas === false) { mostrarCrearPrimera(); return; }
     var usuario = $('login-usuario').value.trim();
     var contrasena = $('login-contrasena').value;
     var err = $('login-error'); err.classList.add('oculto');
@@ -263,6 +280,8 @@
     }
   }
   $('btn-passkey').addEventListener('click', async function () {
+    /* Sin cuentas no hay huella/rostro que usar: toca crear la primera. */
+    if (sinCuentas === false) { mostrarCrearPrimera(); return; }
     var usuario = $('login-usuario').value.trim();
     var err = $('login-error'); err.classList.add('oculto');
     var j = await entrarConPasskey(usuario, err);
@@ -789,30 +808,51 @@
   });
 
   // Al cargar: primero se pregunta al servidor qué pantalla toca.
+  // La pantalla de "Crea tu cuenta" ya está visible por defecto en el
+  // HTML, así que nadie ve el login ni puede tocarlo antes de que
+  // vuelva la respuesta del servidor.
   // - Si falta configuración en Vercel (secreto o token de GitHub), el
   //   login muestra qué falta, con sus nombres.
-  // - Si todavía no hay ninguna cuenta: pantalla "Crea tu cuenta".
+  // - Si todavía no hay ninguna cuenta: pantalla "Crea tu cuenta"
+  //   (ya visible) y se borra cualquier token viejo guardado, para
+  //   que no aparezca "Tu sesión caducó" cuando no hay sesión alguna.
   // - Si ya hay cuentas y hay sesión guardada (no caduca): entra directo.
   // - Si ya hay cuentas y no hay sesión: solo el portal de entrada.
+  // - Si la comprobación falla (sin red): se queda la pantalla de
+  //   crear, con un aviso; al crearla, el servidor dice si ya existe.
   (async function init() {
-    var st = await llamar('estado', { token: '' }).catch(function () { return null; });
+    var st = await llamar('estado', { token: '' }, { silencioso: true }).catch(function () { return null; });
     if (st && st.ok && st.configurado === false) {
+      sinCuentas = null;
       mostrarLogin();
       var ce = $('config-error');
       ce.textContent = 'El panel aún no está activado: falta configurar en Vercel ' + (st.faltan || []).join(' y ') + '. Sin eso no se puede crear la cuenta ni entrar.';
       ce.classList.remove('oculto');
       return;
     }
-    if (st && st.ok && st.hayCuentas === false) { mostrarCrearPrimera(); return; }
-    if (token()) {
-      var j = await llamar('sesion', {});
-      if (j.ok) {
-        sesion = { usuario: j.usuario, rol: j.rol };
-        ultimoRenovar = Date.now();
-        mostrarPanel();
-      }
-    } else {
-      mostrarLogin();
+    if (st && st.ok && st.hayCuentas === false) {
+      sinCuentas = false;
+      borrarToken();
+      mostrarCrearPrimera();
+      return;
     }
+    if (st && st.ok && st.hayCuentas === true) {
+      sinCuentas = true;
+      if (token()) {
+        var j = await llamar('sesion', {}, { silencioso: true });
+        if (j.ok) {
+          sesion = { usuario: j.usuario, rol: j.rol };
+          ultimoRenovar = Date.now();
+          mostrarPanel();
+          return;
+        }
+      }
+      mostrarLogin();
+      return;
+    }
+    var pe = $('primera-error');
+    pe.textContent = 'No se pudo comprobar con el servidor si ya hay una cuenta. Puedes crearla aquí; si ya existiera una, el servidor te lo dirá y solo tendrás que recargar la página.';
+    pe.classList.remove('oculto');
+    mostrarCrearPrimera();
   })();
 })();
