@@ -8,15 +8,18 @@
   var KEY = "hiromi-lang";
   var root = document.documentElement;
 
+  /* RONDA 3: solo manda lo guardado en localStorage. Si no hay nada,
+     el idioma del documento (espanol por defecto). Sin puerta "booted"
+     ni idioma del navegador: antes, una vez marcado booted, readLang
+     ignoraba lo guardado. */
   function readLang() {
-    var lang = root.lang === "en" ? "en" : "es";
     try {
       var saved = localStorage.getItem(KEY);
-      if (!root.dataset.booted && (saved === "es" || saved === "en")) lang = saved;
+      if (saved === "es" || saved === "en") return saved;
     } catch (error) {
       /* almacenamiento no disponible: se queda el idioma del documento */
     }
-    return lang;
+    return root.lang === "en" ? "en" : "es";
   }
 
   function applyLang(lang) {
@@ -79,7 +82,12 @@
 
   document.querySelectorAll(".lang-toggle").forEach(function (sw) {
     sw.addEventListener("click", function () {
-      applyLang(root.lang === "en" ? "es" : "en");
+      var next = root.lang === "en" ? "es" : "en";
+      if (window.hiromiApplyLang) { applyLang(next); return; }
+      /* i18n.js no ha cargado: guardar la eleccion y recargar; el script
+         del <head> aplica el idioma guardado antes de pintar. */
+      try { localStorage.setItem(KEY, next); } catch (error) {}
+      location.reload();
     });
   });
 
