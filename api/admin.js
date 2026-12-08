@@ -1,0 +1,816 @@
+/* Hiromi Global — Panel de edición privado (/editar)
+ * UNA sola función Vercel (Node, sin dependencias externas, solo fetch
+ * nativo y crypto de Node). NO contiene ninguna contraseña en claro.
+ *
+ * Acciones (POST JSON { accion, ... }):
+ *   estado, crearPrimeraCuenta,
+ *   login, login2fa, webauthnReto, webauthnRegistrar, webauthnLogin,
+ *   sesion, renovarSesion,
+ *   contenido, guardar, media, usuarios, crearUsuario, revocarUsuario,
+ *   reactivarUsuario, cambiarContrasena, biometria, registro, ajustes2fa
+ * GET ?accion=ping -> { ok:true } (salud, sin auth).
+ *
+ * PRIMERA CUENTA (flujo final de Luis, sin contraseña inventada):
+ *   No hay ninguna contraseña maestra en variables ni en el código. Luis
+ *   abre /editar y crea ÉL MISMO su cuenta de maestro (ID + contraseña +
+ *   repetir) en la propia página: la acción pública `crearPrimeraCuenta`
+ *   solo funciona mientras NO exista ninguna cuenta en data/usuarios.json.
+ *   En cuanto existe la primera, esa pantalla desaparece y /editar solo
+ *   muestra el portal de entrada (ID + huella/rostro o contraseña). Desde
+ *   dentro, SOLO el maestro crea más usuarios (crearUsuario); nadie puede
+ *   registrarse solo desde fuera, aunque tenga el enlace.
+ *   `estado` (pública, sin auth) dice si ya hay cuentas y si la
+ *   configuración del servidor está completa, para que la página sepa qué
+ *   pantalla mostrar.
+ *
+ * Variables de entorno (Vercel > Settings > Environment Variables):
+ *   GITHUB_TOKEN            token GitHub con permiso Contents:write en el repo.
+ *                           SIN ÉL EL PANEL NO PUEDE GUARDAR NADA: ni cuentas,
+ *                           ni contenido, ni fotos, ni historial, porque todo
+ *                           se guarda escribiendo en el repo por la API de GitHub.
+ *   GITHUB_REPO             por defecto luismi15-cyber/hiromi-global-projects
+ *   GITHUB_BRANCH           por defecto main
+ *   HIROMI_ADMIN_SECRETO    secreto HMAC (min. 32 caracteres) para firmar las
+ *                           sesiones. SIN ÉL NADIE PUEDE ENTRAR: sin secreto no
+ *                           se puede firmar ni comprobar ningún token. Es un
+ *                           secreto aleatorio del servidor, NO es una
+ *                           contraseña de Luis y Luis no tiene que saberlo.
+ *   HIROMI_PROVEEDOR_CORREO (opcional) proveedor configurado para enviar el
+ *                           código 2FA; sin él la doble seguridad NO se puede
+ *                           activar (el servidor lo rechaza) y el código no se envía.
+ *   YA NO HACEN FALTA HIROMI_ADMIN_USUARIO ni HIROMI_ADMIN_HASH: la primera
+ *   cuenta se crea en /editar (ver arriba). Si esas variables existen de
+ *   antes, se ignoran.
+ *
+ * Seguridad:
+ * - Contraseñas: scrypt con sal (formato scrypt$salHex$hashHex), comparación
+ *   en tiempo constante. Nunca se devuelven hashes al cliente.
+ * - Sesión: token firmado HMAC-SHA256, SIN caducidad, guardado en
+ *   localStorage del dispositivo (NO se cierra al cerrar la pestaña ni el
+ *   navegador). El cliente renueva el token al usar el panel y, en vez de
+ *   cerrar la sesión, BLOQUEA la pantalla tras 15 min sin usarla: para
+ *   seguir editando basta la huella/rostro del dispositivo (WebAuthn,
+ *   userVerification "required", que en Android/iOS usa el desbloqueo del
+ *   sistema: huella, rostro, PIN, patrón o contraseña del dispositivo).
+ *   La contraseña del panel es solo el RESPALDO: se pone una sola vez al
+ *   crear la cuenta, el servidor solo guarda su hash scrypt, y el panel
+ *   NUNCA la guarda en el dispositivo (ni en localStorage ni en ningún
+ *   archivo). Luis la guarda en el gestor de contraseñas del sistema de
+ *   su teléfono. Lo que el dispositivo sí guarda, en su propio sistema
+ *   (gestor de llaves / passkey), es la llave de acceso WebAuthn; si esa
+ *   llave falla, se entra con la contraseña guardada en el sistema.
+ * - Bloqueo: 5 intentos fallidos por usuario/IP -> bloqueo 15 min (en memoria;
+ *   en Vercel cada instancia tiene su propio contador: es una capa best-effort,
+ *   la contraseña scrypt + el secreto HMAC son la protección principal).
+ * - Roles: maestro (Luis) y editores, SIN LÍMITE de editores. Solo el maestro
+ *   gestiona usuarios, cambia la doble seguridad y revoca. Un editor no puede
+ *   gestionar usuarios, ni cambiar la contraseña maestra, ni borrar la web.
+ * - 2FA por correo: código de 6 dígitos derivado por HMAC del secreto + la
+ *   ventana de 10 min (tipo TOTP, sin almacenar el código en ningún sitio).
+ *   El envío por correo es un gancho: sin proveedor configurado no se activa.
+ * - WebAuthn / passkey (huella o rostro): registro y login con la biometría
+ *   DEL DISPOSITIVO (platform authenticator). El servidor guarda SOLO el
+ *   credentialId y la clave pública, NUNCA huellas ni rostros (eso nunca sale
+ *   del dispositivo). El maestro activa la biometría por usuario.
+ * - Medios: solo jpg/png/webp y mp4/webm; imágenes <= 5 MB, vídeo <= 20 MB.
+ *   Al sustituir una imagen se escribe EL MISMO archivo/ruta y se eliminan
+ *   sus variantes webp/avif, así el marco, la posición, el tamaño y el recorte
+ *   de la web pública no cambian (el <picture> cae al jpg nuevo).
+ * - contactoFijo (teléfonos, correo, dirección) NO es editable: guardar lo
+ *   rechaza si cambia.
+ */
+'use strict';
+
+const crypto = require('crypto');
+
+/* ------------------------------ constantes ------------------------------ */
+const REPO = process.env.GITHUB_REPO || 'luismi15-cyber/hiromi-global-projects';
+const BRANCH = process.env.GITHUB_BRANCH || 'main';
+const SECRETO = process.env.HIROMI_ADMIN_SECRETO || '';
+const CORREO_2FA = 'hiromiglobal.sl@gmail.com';
+const MAX_INTENTOS = 5;
+const BLOQUEO_MS = 15 * 60 * 1000;
+/* La sesión NO caduca: el token no lleva fecha de caducidad y los datos y
+ * las credenciales solo se cambian desde dentro del panel, si Luis quiere.
+ * (Antes: 30 días. Flujo final de Luis: "las credenciales y los datos NO
+ * caducan".) Un token deja de valer solo si el usuario es revocado. */
+const CODIGO_2FA_MS = 10 * 60 * 1000;
+const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;   // 5 MB por imagen
+const MAX_VIDEO_BYTES = 20 * 1024 * 1024;   // 20 MB por vídeo
+const TIPOS_IMAGEN = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+const TIPOS_VIDEO = { '.mp4': 'video/mp4', '.webm': 'video/webm' };
+// Rutas de medios permitidas: solo las familias declaradas en contenido.json.
+// El cliente envía la familia; el servidor solo acepta estas rutas exactas.
+const MEDIOS_PERMITIDOS = new Set([
+  'assets/hero.jpg',
+  'assets/equipo-trabajando-900.jpg', 'assets/equipo-trabajando-1600.jpg',
+  'assets/obra-marbella-900.jpg', 'assets/obra-marbella-1600.jpg',
+  'assets/obra-vivienda-900.jpg', 'assets/obra-vivienda-1600.jpg',
+  'assets/obra-1-900.jpg', 'assets/obra-1-1600.jpg',
+  'assets/obra-2-900.jpg', 'assets/obra-2-1600.jpg',
+  'assets/obra-3-900.jpg', 'assets/obra-3-1600.jpg',
+  'assets/obra-4-900.jpg', 'assets/obra-4-1600.jpg',
+  'assets/obra-5-900.jpg', 'assets/obra-5-1600.jpg',
+  'assets/obra-6-900.jpg', 'assets/obra-6-1600.jpg',
+  'assets/obra-hiromi.mp4', 'assets/obra-hiromi-poster.jpg',
+]);
+const VARIANTES_ELIMINABLES = new Set([
+  'assets/hero.webp', 'assets/hero.avif',
+  'assets/equipo-trabajando-900.webp', 'assets/equipo-trabajando-1600.webp',
+  'assets/equipo-trabajando-900.avif', 'assets/equipo-trabajando-1600.avif',
+  'assets/obra-marbella-900.webp', 'assets/obra-marbella-1600.webp',
+  'assets/obra-vivienda-900.webp', 'assets/obra-vivienda-1600.webp',
+  'assets/obra-1-900.webp', 'assets/obra-1-1600.webp',
+  'assets/obra-2-900.webp', 'assets/obra-2-1600.webp',
+  'assets/obra-3-900.webp', 'assets/obra-3-1600.webp',
+  'assets/obra-4-900.webp', 'assets/obra-4-1600.webp',
+  'assets/obra-5-900.webp', 'assets/obra-5-1600.webp',
+  'assets/obra-6-900.webp', 'assets/obra-6-1600.webp',
+]);
+
+/* Intentos fallidos (en memoria, por usuario+IP). Best-effort en serverless. */
+const intentos = new Map(); // clave -> { n, hasta }
+
+/* ------------------------------ utilidades ------------------------------ */
+function b64url(buf) {
+  return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+function deB64url(s) {
+  s = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (s.length % 4) s += '=';
+  return Buffer.from(s, 'base64');
+}
+function ahoraISO() { return new Date().toISOString(); }
+function json(res, code, obj) {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(obj));
+}
+async function leerBody(req) {
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  const texto = Buffer.concat(chunks).toString('utf8');
+  if (!texto) return {};
+  try { return JSON.parse(texto); } catch (e) { return { __bodyInvalido: true }; }
+}
+function ipDe(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket?.remoteAddress || 'desconocida';
+}
+function claveBloqueo(usuario, ip) { return `${String(usuario || '').toLowerCase()}@${ip}`; }
+function estaBloqueado(usuario, ip) {
+  const r = intentos.get(claveBloqueo(usuario, ip));
+  return r && r.hasta && Date.now() < r.hasta;
+}
+function registrarFallo(usuario, ip) {
+  const k = claveBloqueo(usuario, ip);
+  const r = intentos.get(k) || { n: 0, hasta: 0 };
+  r.n += 1;
+  if (r.n >= MAX_INTENTOS) { r.hasta = Date.now() + BLOQUEO_MS; r.n = 0; }
+  intentos.set(k, r);
+  return r.hasta && Date.now() < r.hasta;
+}
+function limpiarIntentos(usuario, ip) { intentos.delete(claveBloqueo(usuario, ip)); }
+
+/* ------------------------------ contraseñas ----------------------------- */
+function hashContrasena(contrasena) {
+  const sal = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(contrasena, sal, 64, { N: 16384, r: 8, p: 1 });
+  return `scrypt$${sal.toString('hex')}$${hash.toString('hex')}`;
+}
+function verificarContrasena(contrasena, guardado) {
+  try {
+    if (!guardado || typeof guardado !== 'string') return false;
+    const partes = guardado.split('$');
+    if (partes.length !== 3 || partes[0] !== 'scrypt') return false;
+    const sal = Buffer.from(partes[1], 'hex');
+    const esperado = Buffer.from(partes[2], 'hex');
+    const real = crypto.scryptSync(contrasena, sal, 64, { N: 16384, r: 8, p: 1 });
+    return real.length === esperado.length && crypto.timingSafeEqual(real, esperado);
+  } catch (e) { return false; }
+}
+function contrasenaValida(p) {
+  return typeof p === 'string' && p.length >= 8 && p.length <= 128;
+}
+
+/* ------------------------------ tokens HMAC ----------------------------- */
+/* Variables que faltan para que el panel funcione (sin inventar valores):
+ * si falta alguna, el servidor devuelve 503 nombrándola, en vez de un
+ * error genérico. HIROMI_ADMIN_SECRETO firma las sesiones; GITHUB_TOKEN
+ * guarda cuentas, contenido, fotos e historial escribiendo en el repo. */
+function configFaltante() {
+  const faltan = [];
+  if (!SECRETO || SECRETO.length < 32) faltan.push('HIROMI_ADMIN_SECRETO');
+  if (!process.env.GITHUB_TOKEN) faltan.push('GITHUB_TOKEN');
+  return faltan;
+}
+function firmarToken(payload) {
+  if (!SECRETO || SECRETO.length < 32) throw new Error('HIROMI_ADMIN_SECRETO no configurado (mín. 32 caracteres)');
+  const cuerpo = b64url(Buffer.from(JSON.stringify(payload), 'utf8'));
+  const firma = b64url(crypto.createHmac('sha256', SECRETO).update(cuerpo).digest());
+  return `${cuerpo}.${firma}`;
+}
+function verificarToken(token, propositoEsperado) {
+  try {
+    if (!token || typeof token !== 'string') return null;
+    const [cuerpo, firma] = token.split('.');
+    if (!cuerpo || !firma) return null;
+    const esperada = b64url(crypto.createHmac('sha256', SECRETO).update(cuerpo).digest());
+    const a = Buffer.from(firma); const b = Buffer.from(esperada);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const p = JSON.parse(deB64url(cuerpo).toString('utf8'));
+    if (propositoEsperado && p.proposito !== propositoEsperado) return null;
+    if (p.exp && Date.now() > p.exp) return null; // sin exp = no caduca
+    return p;
+  } catch (e) { return null; }
+}
+function tokenSesion(usuario, rol) {
+  // Sin fecha de caducidad: la sesión y las credenciales NO caducan.
+  return firmarToken({ proposito: 'sesion', u: usuario, rol, iat: Date.now() });
+}
+
+/* ------------------------------ GitHub API ------------------------------ */
+function ghHeaders() {
+  return {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${process.env.GITHUB_TOKEN || ''}`,
+    'User-Agent': 'hiromi-panel-edicion',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+async function ghLeer(path) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}?ref=${BRANCH}`, { headers: ghHeaders() });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`GitHub leer ${path}: ${r.status}`);
+  const j = await r.json();
+  return { sha: j.sha, contenido: Buffer.from(j.content || '', 'base64').toString('utf8'), esBinario: false };
+}
+async function ghEscribir(path, contenido, mensaje, esBase64) {
+  const actual = await ghLeer(path).catch(() => null);
+  const body = {
+    message: mensaje,
+    content: esBase64 ? contenido : Buffer.from(contenido, 'utf8').toString('base64'),
+    branch: BRANCH,
+  };
+  if (actual && actual.sha) body.sha = actual.sha;
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}`, {
+    method: 'PUT', headers: { ...ghHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`GitHub escribir ${path}: ${r.status} ${await r.text().then(t => t.slice(0, 200))}`);
+  return true;
+}
+async function ghBorrar(path, mensaje) {
+  const actual = await ghLeer(path).catch(() => null);
+  if (!actual || !actual.sha) return false; // no existe: nada que borrar
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${encodeURIComponent(path).replace(/%2F/g, '/')}`, {
+    method: 'DELETE', headers: { ...ghHeaders(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: mensaje, sha: actual.sha, branch: BRANCH }),
+  });
+  return r.ok;
+}
+
+/* ------------------------------ usuarios -------------------------------- */
+/* data/usuarios.json en el repo:
+ * { version:1, ajustes:{ dobleSeguridadActiva:false, correo2fa, proveedorCorreoConfigurado:false },
+ *   usuarios:[ { usuario, rol:"maestro"|"editor", activo:true, hashScrypt,
+ *                biometriaActiva:false, passkeys:[{ id, alg, jwk, contador, dispositivo, creado }],
+ *                creado, creadoPor, ultimoAcceso } ] }
+ * Sin límite de editores: el array crece sin tope en el código.
+ * La primera cuenta (maestro) se crea en /editar con crearPrimeraCuenta;
+ * no hay maestro de entorno ni contraseña maestra en variables.
+ */
+async function cargarUsuarios() {
+  let datos = { version: 1, ajustes: { dobleSeguridadActiva: false, correo2fa: CORREO_2FA, proveedorCorreoConfigurado: false }, usuarios: [] };
+  try {
+    const f = await ghLeer('data/usuarios.json');
+    if (f && f.contenido) datos = { ...datos, ...JSON.parse(f.contenido) };
+  } catch (e) { /* archivo aún no existe: se usa el bootstrap de entorno */ }
+  if (!Array.isArray(datos.usuarios)) datos.usuarios = [];
+  if (!datos.ajustes) datos.ajustes = { dobleSeguridadActiva: false, correo2fa: CORREO_2FA, proveedorCorreoConfigurado: false };
+  return datos;
+}
+async function guardarUsuarios(datos) {
+  await ghEscribir('data/usuarios.json', JSON.stringify(datos, null, 2) + '\n', 'Panel: actualizar usuarios');
+}
+function buscarUsuario(datos, usuario) {
+  const u = String(usuario || '').toLowerCase();
+  return datos.usuarios.find(x => String(x.usuario || '').toLowerCase() === u) || null;
+}
+function usuarioPublico(u) {
+  if (!u) return null;
+  return {
+    usuario: u.usuario, rol: u.rol, activo: u.activo !== false,
+    biometriaActiva: !!u.biometriaActiva,
+    passkeys: (u.passkeys || []).map(p => ({ id: p.id, dispositivo: p.dispositivo || '', creado: p.creado || '' })),
+    creado: u.creado || '', creadoPor: u.creadoPor || '', ultimoAcceso: u.ultimoAcceso || '',
+  };
+}
+/* Resuelve un usuario: SOLO el archivo data/usuarios.json. No hay maestro
+ * de entorno: la primera cuenta la crea Luis en /editar (crearPrimeraCuenta)
+ * y queda guardada en el archivo. */
+function resolverUsuario(datos, usuario) {
+  return buscarUsuario(datos, usuario);
+}
+
+/* ------------------------------ registro -------------------------------- */
+async function registrar(datosUsuarios, entrada) {
+  let reg = { version: 1, entradas: [] };
+  try {
+    const f = await ghLeer('data/registro-cambios.json');
+    if (f && f.contenido) reg = JSON.parse(f.contenido);
+  } catch (e) { /* empieza vacío */ }
+  if (!Array.isArray(reg.entradas)) reg.entradas = [];
+  reg.entradas.push({ fecha: ahoraISO(), ...entrada });
+  reg.entradas = reg.entradas.slice(-200); // se guardan las últimas 200
+  await ghEscribir('data/registro-cambios.json', JSON.stringify(reg, null, 2) + '\n', `Panel: registro (${entrada.accion})`);
+  return reg;
+}
+
+/* ------------------------- saneado de contenido ------------------------- */
+function esTextoPlano(v) { return typeof v === 'string' && !/<script|javascript:|on\w+\s*=|<iframe|<object|<embed/i.test(v); }
+function sanearCampoTexto(v) {
+  if (typeof v !== 'string') return v;
+  return v.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]*>/g, '').trim();
+}
+function validarContenido(nuevo, actual) {
+  if (!nuevo || typeof nuevo !== 'object' || Array.isArray(nuevo)) return 'El contenido no es un objeto válido.';
+  // contactoFijo: prohibido cambiarlo desde el panel (solo lectura).
+  const fijoActual = JSON.stringify(actual?.contactoFijo || null);
+  const fijoNuevo = JSON.stringify(nuevo.contactoFijo || null);
+  if (actual && fijoActual !== 'null' && fijoNuevo !== fijoActual) {
+    return 'Los datos de contacto (teléfonos, correo y dirección) no se pueden cambiar desde el panel.';
+  }
+  if (!Array.isArray(nuevo.servicios) || nuevo.servicios.length !== 7) return 'Tienen que ser exactamente 7 servicios.';
+  // Recorrido: todo texto editable debe ser plano (sin HTML peligroso).
+  const pila = [nuevo];
+  while (pila.length) {
+    const x = pila.pop();
+    if (typeof x === 'string') { if (!esTextoPlano(x)) return 'Hay texto con HTML o código no permitido.'; }
+    else if (Array.isArray(x)) pila.push(...x);
+    else if (x && typeof x === 'object') pila.push(...Object.values(x));
+  }
+  return null;
+}
+function resumenCambios(nuevo, actual) {
+  if (!actual) return 'Primera publicación del contenido.';
+  const partes = [];
+  const secciones = ['portada', 'quienesSomos', 'servicios', 'proyectos', 'valor', 'comoTrabajamos', 'reserva', 'contacto', 'medios', 'menu', 'serviciosEtiquetas', 'maquinaria', 'preguntas', 'confianza', 'actividad', 'formacion', 'resenas', 'calculadora', 'zona', 'masTextos'];
+  for (const s of secciones) {
+    if (JSON.stringify(nuevo[s]) !== JSON.stringify(actual[s])) partes.push(s);
+  }
+  return partes.length ? `Secciones cambiadas: ${partes.join(', ')}` : 'Guardado sin cambios de texto.';
+}
+
+/* --------------------------- 2FA por correo ----------------------------- */
+/* Código de 6 dígitos tipo TOTP: HMAC(secreto, correo + ventana de 10 min).
+ * No se almacena el código en ningún sitio; el servidor lo recalcula para
+ * verificar (ventana actual y anterior). El ENVÍO por correo es aparte:
+ * sin proveedor configurado, el código no se puede entregar y la doble
+ * seguridad no se puede activar (ver ajustes2fa). */
+function codigo2FA(ventana) {
+  const h = crypto.createHmac('sha256', SECRETO || 'sin-secreto').update(`${CORREO_2FA}|${ventana}`).digest();
+  const n = h.readUInt32BE(0) % 1000000;
+  return String(n).padStart(6, '0');
+}
+function verificarCodigo2FA(codigo) {
+  const ventana = Math.floor(Date.now() / CODIGO_2FA_MS);
+  const c = String(codigo || '').trim();
+  if (!/^\d{6}$/.test(c)) return false;
+  return c === codigo2FA(ventana) || c === codigo2FA(ventana - 1);
+}
+function proveedorCorreoConfigurado() {
+  return !!(process.env.HIROMI_PROVEEDOR_CORREO || process.env.RESEND_API_KEY || process.env.SENDGRID_API_KEY);
+}
+/* Gancho de envío: hoy NO hay proveedor conectado, así que devuelve false.
+ * Cuando Luis active un proveedor, aquí se conecta su API con la clave de
+ * entorno y se envía el código a hiromiglobal.sl@gmail.com. El código en sí
+ * nunca se escribe en logs ni se devuelve al cliente. */
+async function enviarCodigoPorCorreo(codigo) {
+  void codigo;
+  if (!proveedorCorreoConfigurado()) return { enviado: false, motivo: 'Sin proveedor de correo configurado. Activa un proveedor (variable HIROMI_PROVEEDOR_CORREO / RESEND_API_KEY) antes de activar la doble seguridad.' };
+  // TODO (al activar el proveedor): enviar con su API el código a CORREO_2FA.
+  return { enviado: false, motivo: 'Proveedor declarado pero envío aún no conectado en esta versión.' };
+}
+
+/* --------------------------- WebAuthn (passkey) ------------------------- */
+/* Desafíos sin estado: el desafío va firmado con HMAC (usuario + reto + exp),
+ * así no hace falta guardarlo en memoria entre instancias de Vercel. */
+function crearDesafioFirmado(usuario, proposito) {
+  const reto = b64url(crypto.randomBytes(32));
+  const token = firmarToken({ proposito, u: usuario, reto, iat: Date.now(), exp: Date.now() + 5 * 60 * 1000 });
+  return { reto, desafioFirmado: token };
+}
+function verificarDesafioFirmado(token, proposito) {
+  return verificarToken(token, proposito); // devuelve { u, reto, exp } o null
+}
+function rpIdDe(req) {
+  const host = (req.headers.host || '').split(':')[0];
+  return host || 'localhost';
+}
+function origenEsperado(req) {
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  const host = req.headers.host || 'localhost';
+  return `${proto}://${host}`;
+}
+/* Decodificador CBOR mínimo (suficiente para attestationObject / authData). */
+function cborDecodificar(buf, pos = { i: 0 }) {
+  const b = buf[pos.i++];
+  const tipo = b >> 5; const info = b & 31;
+  let n;
+  if (info < 24) n = info;
+  else if (info === 24) n = buf[pos.i++];
+  else if (info === 25) { n = buf.readUInt16BE(pos.i); pos.i += 2; }
+  else if (info === 26) { n = buf.readUInt32BE(pos.i); pos.i += 4; }
+  else if (info === 27) { n = Number(buf.readBigUInt64BE(pos.i)); pos.i += 8; }
+  else throw new Error('CBOR no soportado');
+  if (tipo === 0) return n;
+  if (tipo === 1) return -1 - n;
+  if (tipo === 2) { const v = buf.subarray(pos.i, pos.i + n); pos.i += n; return Buffer.from(v); }
+  if (tipo === 3) { const v = buf.subarray(pos.i, pos.i + n).toString('utf8'); pos.i += n; return v; }
+  if (tipo === 4) { const a = []; for (let k = 0; k < n; k++) a.push(cborDecodificar(buf, pos)); return a; }
+  if (tipo === 5) { const o = {}; for (let k = 0; k < n; k++) { const kk = cborDecodificar(buf, pos); o[kk] = cborDecodificar(buf, pos); } return o; }
+  if (tipo === 7) return null;
+  throw new Error('CBOR: tipo no soportado');
+}
+function coseAPublicKeyJwk(cose) {
+  // COSE_Key: 1=kty, 3=alg, -1=crv, -2=x, -3=y (EC2) / -1=n, -2=e (RSA)
+  const alg = cose[3];
+  if (cose[1] === 2 && alg === -7) {
+    return { kty: 'EC', crv: 'P-256', x: b64url(cose[-2]), y: b64url(cose[-3]) };
+  }
+  if (cose[1] === 3 && alg === -257) {
+    return { kty: 'RSA', n: b64url(cose[-1]), e: b64url(cose[-2]) };
+  }
+  throw new Error(`Algoritmo WebAuthn no soportado (alg=${alg})`);
+}
+function verificarFirmaWebAuthn(jwk, alg, datos, firma) {
+  const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  if (alg === -7) return crypto.verify('sha256', datos, key, firma); // ES256
+  if (alg === -257) return crypto.verify('sha256', datos, key, firma, { padding: crypto.constants.RSA_PKCS1_PADDING });
+  return false;
+}
+
+/* ------------------------------ handler --------------------------------- */
+module.exports = async function handler(req, res) {
+  try {
+    if (req.method === 'GET') {
+      const url = new URL(req.url || '/', 'http://localhost');
+      if (url.searchParams.get('accion') === 'ping') return json(res, 200, { ok: true, accion: 'ping' });
+      return json(res, 405, { ok: false, error: 'Usa POST con { accion }.' });
+    }
+    if (req.method !== 'POST') return json(res, 405, { ok: false, error: 'Método no permitido.' });
+    const body = await leerBody(req);
+    if (body.__bodyInvalido) return json(res, 400, { ok: false, error: 'JSON no válido.' });
+    const accion = body.accion;
+    const ip = ipDe(req);
+
+    /* ---------- estado público: ¿hay cuentas? ¿falta configuración? ----------
+     * Sin auth: la página /editar lo llama al cargar para saber qué pantalla
+     * mostrar (crear la primera cuenta, o solo el portal de entrada). Si
+     * falta HIROMI_ADMIN_SECRETO o GITHUB_TOKEN, lo dice con sus nombres:
+     * sin ellos el panel no puede funcionar y no se inventa ningún valor. */
+    if (accion === 'estado') {
+      const faltan = configFaltante();
+      if (faltan.length) {
+        return json(res, 200, { ok: true, configurado: false, faltan, hayCuentas: false, mensaje: `Falta configurar en Vercel: ${faltan.join(' y ')}.` });
+      }
+      const datosEstado = await cargarUsuarios();
+      return json(res, 200, { ok: true, configurado: true, faltan: [], hayCuentas: datosEstado.usuarios.length > 0 });
+    }
+
+    /* Sin la configuración, ninguna otra acción puede funcionar: se dice
+     * claro qué variable falta y por qué, en vez de un error genérico. */
+    {
+      const faltan = configFaltante();
+      if (faltan.length) {
+        return json(res, 503, { ok: false, error: `El panel aún no está activado: falta configurar en Vercel ${faltan.join(' y ')}.${faltan.includes('HIROMI_ADMIN_SECRETO') ? ' HIROMI_ADMIN_SECRETO es el secreto con el que se firman las sesiones.' : ''}${faltan.includes('GITHUB_TOKEN') ? ' GITHUB_TOKEN es el token con el que el panel guarda cuentas, contenido, fotos e historial en el repo.' : ''}` });
+      }
+    }
+
+    /* ---------- crear la PRIMERA cuenta (maestro), solo si no hay ninguna ----------
+     * La crea Luis mismo en /editar: ID + contraseña + repetir contraseña.
+     * Solo funciona mientras data/usuarios.json no tenga ningún usuario; en
+     * cuanto existe la primera, devuelve 409 y /editar ya solo muestra el
+     * portal de entrada. Nadie puede registrarse solo desde fuera. */
+    if (accion === 'crearPrimeraCuenta') {
+      const usuario = String(body.usuario || '').trim();
+      const contrasena = String(body.contrasena || '');
+      const repetir = String(body.repetirContrasena || '');
+      if (!usuario || !contrasena) return json(res, 400, { ok: false, error: 'Faltan el ID y la contraseña.' });
+      if (estaBloqueado(usuario, ip)) return json(res, 429, { ok: false, error: 'Demasiados intentos. Espera 15 minutos.' });
+      if (!/^[a-z0-9._-]{3,32}$/i.test(usuario)) return json(res, 400, { ok: false, error: 'El ID debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.' });
+      if (!contrasenaValida(contrasena)) { registrarFallo(usuario, ip); return json(res, 400, { ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' }); }
+      if (contrasena !== repetir) { registrarFallo(usuario, ip); return json(res, 400, { ok: false, error: 'Las contraseñas no coinciden.' }); }
+      const datosPrimera = await cargarUsuarios();
+      if (datosPrimera.usuarios.length > 0) return json(res, 409, { ok: false, error: 'Ya existe una cuenta. Desde aquí ya solo se puede entrar con el ID; las cuentas nuevas las crea el maestro desde dentro del panel.' });
+      datosPrimera.usuarios.push({
+        usuario, rol: 'maestro', activo: true, hashScrypt: hashContrasena(contrasena),
+        biometriaActiva: false, passkeys: [], creado: ahoraISO(), creadoPor: usuario, ultimoAcceso: ahoraISO(),
+      });
+      await guardarUsuarios(datosPrimera);
+      await registrar(datosPrimera, { usuario, accion: 'crear-primera-cuenta', detalle: `Primera cuenta (maestro) creada desde /editar por ${usuario}. A partir de aquí, solo el maestro crea cuentas desde dentro del panel.` });
+      limpiarIntentos(usuario, ip);
+      return json(res, 200, { ok: true, token: tokenSesion(usuario, 'maestro'), usuario, rol: 'maestro', mensaje: `Cuenta ${usuario} creada y guardada. Ya puedes entrar al panel.` });
+    }
+
+    /* ---------- login con contraseña ---------- */
+    if (accion === 'login') {
+      const usuario = String(body.usuario || '').trim();
+      const contrasena = String(body.contrasena || '');
+      if (!usuario || !contrasena) return json(res, 400, { ok: false, error: 'Faltan el ID y la contraseña.' });
+      if (estaBloqueado(usuario, ip)) return json(res, 429, { ok: false, error: 'Demasiados intentos. Espera 15 minutos.' });
+      const datos = await cargarUsuarios();
+      const u = resolverUsuario(datos, usuario);
+      if (!u || u.activo === false || !verificarContrasena(contrasena, u.hashScrypt)) {
+        const bloqueado = registrarFallo(usuario, ip);
+        return json(res, 401, { ok: false, error: bloqueado ? 'Demasiados intentos. Espera 15 minutos.' : 'ID o contraseña incorrectos.' });
+      }
+      limpiarIntentos(usuario, ip);
+      // Doble seguridad: si está activa, la contraseña solo da un pre-token.
+      if (datos.ajustes?.dobleSeguridadActiva) {
+        const pre = firmarToken({ proposito: 'pre2fa', u: u.usuario, rol: u.rol, iat: Date.now(), exp: Date.now() + CODIGO_2FA_MS });
+        const envio = await enviarCodigoPorCorreo(codigo2FA(Math.floor(Date.now() / CODIGO_2FA_MS)));
+        if (!envio.enviado) return json(res, 503, { ok: false, error: `La doble seguridad está activa pero el correo no se pudo enviar: ${envio.motivo}` });
+        return json(res, 200, { ok: true, requiere2fa: true, preToken: pre, correo: CORREO_2FA });
+      }
+      await tocarUltimoAcceso(datos, u);
+      return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
+    }
+
+    /* ---------- segundo paso 2FA ---------- */
+    if (accion === 'login2fa') {
+      const pre = verificarToken(body.preToken, 'pre2fa');
+      if (!pre) return json(res, 401, { ok: false, error: 'El paso anterior caducó. Vuelve a entrar con tu contraseña.' });
+      if (!verificarCodigo2FA(body.codigo)) return json(res, 401, { ok: false, error: 'Código incorrecto o caducado (vale 10 minutos).' });
+      const datos = await cargarUsuarios();
+      const u = resolverUsuario(datos, pre.u);
+      if (!u || u.activo === false) return json(res, 401, { ok: false, error: 'Usuario no activo.' });
+      await tocarUltimoAcceso(datos, u);
+      return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
+    }
+
+    /* ---------- WebAuthn: reto para registrar o entrar ----------
+     * Entrada principal: SOLO el ID + la llave del dispositivo (huella o
+     * rostro). No pide contraseña: el reto se pide con el ID y el
+     * dispositivo responde con su passkey; el desbloqueo (huella, rostro,
+     * PIN, patrón o contraseña del dispositivo) lo hace el sistema. */
+    if (accion === 'webauthnReto') {
+      const proposito = body.proposito === 'registro' ? 'webauthn-registro' : 'webauthn-login';
+      const usuario = String(body.usuario || '').trim();
+      if (!usuario) return json(res, 400, { ok: false, error: 'Falta el ID de usuario.' });
+      const datos = await cargarUsuarios();
+      const u = resolverUsuario(datos, usuario);
+      if (!u || u.activo === false) return json(res, 404, { ok: false, error: 'Usuario no encontrado o no activo.' });
+      if (!u.biometriaActiva) return json(res, 403, { ok: false, error: 'La biometría no está activada para este usuario. El maestro debe activarla en el panel; mientras tanto, entra con contraseña.' });
+      const { reto, desafioFirmado } = crearDesafioFirmado(u.usuario, proposito);
+      const resp = { ok: true, reto, desafioFirmado, rpId: rpIdDe(req), usuario: u.usuario };
+      if (proposito === 'webauthn-login') {
+        resp.permitidas = (u.passkeys || []).map(p => ({ id: p.id, tipo: 'public-key' }));
+        if (!resp.permitidas.length) return json(res, 400, { ok: false, error: 'No hay ninguna huella/rostro registrado en este usuario. Regístralo primero desde dentro del panel.' });
+      }
+      return json(res, 200, resp);
+    }
+
+    /* ---------- WebAuthn: registrar huella/rostro en este dispositivo ---------- */
+    if (accion === 'webauthnRegistrar') {
+      const sesion = verificarToken(body.token, 'sesion');
+      if (!sesion) return json(res, 401, { ok: false, error: 'Sesión caducada. Vuelve a entrar.' });
+      const desafio = verificarDesafioFirmado(body.desafioFirmado, 'webauthn-registro');
+      if (!desafio || desafio.u.toLowerCase() !== String(sesion.u).toLowerCase()) return json(res, 400, { ok: false, error: 'Desafío no válido o caducado. Repite el registro.' });
+      const datos = await cargarUsuarios();
+      const u = buscarUsuario(datos, sesion.u);
+      if (!u) return json(res, 400, { ok: false, error: 'Usuario no encontrado. La cuenta tiene que existir en data/usuarios.json.' });
+      if (!u.biometriaActiva) return json(res, 403, { ok: false, error: 'La biometría no está activada para este usuario.' });
+      let atest;
+      try { atest = JSON.parse(Buffer.from(String(body.attestation || ''), 'base64').toString('utf8')); } catch (e) { return json(res, 400, { ok: false, error: 'Respuesta del dispositivo no válida.' }); }
+      // Verificación básica: clientData (reto + origen) y attestationObject.
+      const clientData = JSON.parse(deB64url(atest.response.clientDataJSON).toString('utf8'));
+      if (clientData.type !== 'webauthn.create' || b64url(deB64url(clientData.challenge)) !== desafio.reto || clientData.origin !== origenEsperado(req)) {
+        return json(res, 400, { ok: false, error: 'La respuesta del dispositivo no coincide con este sitio o este intento.' });
+      }
+      const attObj = cborDecodificar(deB64url(atest.response.attestationObject));
+      const authData = Buffer.from(attObj.authData);
+      const rpHash = authData.subarray(0, 32);
+      if (!rpHash.equals(crypto.createHash('sha256').update(rpIdDe(req)).digest())) return json(res, 400, { ok: false, error: 'El identificador del sitio no coincide.' });
+      const credIdLen = authData.readUInt16BE(53);
+      const credId = b64url(authData.subarray(55, 55 + credIdLen));
+      const cose = cborDecodificar(authData.subarray(55 + credIdLen));
+      let jwk; let alg = cose[3];
+      try { jwk = coseAPublicKeyJwk(cose); } catch (e) { return json(res, 400, { ok: false, error: e.message }); }
+      u.passkeys = u.passkeys || [];
+      if (!u.passkeys.some(p => p.id === credId)) {
+        u.passkeys.push({ id: credId, alg, jwk, contador: 0, dispositivo: String(body.dispositivo || 'Este dispositivo'), creado: ahoraISO() });
+      }
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'biometria-registrada', detalle: `Huella/rostro registrado en este dispositivo (${String(body.dispositivo || 'sin nombre')}). Solo guarda el identificador y la clave pública, nunca la huella ni el rostro.` });
+      return json(res, 200, { ok: true, mensaje: 'Huella/rostro registrado en este dispositivo. Ya puedes entrar con biometría.' });
+    }
+
+    /* ---------- WebAuthn: entrar con huella/rostro ---------- */
+    if (accion === 'webauthnLogin') {
+      let asercion;
+      try { asercion = JSON.parse(Buffer.from(String(body.assertion || ''), 'base64').toString('utf8')); } catch (e) { return json(res, 400, { ok: false, error: 'Respuesta del dispositivo no válida.' }); }
+      const desafio = verificarDesafioFirmado(body.desafioFirmado, 'webauthn-login');
+      if (!desafio) return json(res, 400, { ok: false, error: 'Desafío caducado. Repite el intento.' });
+      const datos = await cargarUsuarios();
+      const u = resolverUsuario(datos, desafio.u);
+      if (!u || u.activo === false || !u.biometriaActiva) return json(res, 403, { ok: false, error: 'La biometría no está activada para este usuario.' });
+      const cred = (u.passkeys || []).find(p => p.id === asercion.id);
+      if (!cred) return json(res, 401, { ok: false, error: 'Este dispositivo no está registrado para este usuario.' });
+      const clientData = JSON.parse(deB64url(asercion.response.clientDataJSON).toString('utf8'));
+      if (clientData.type !== 'webauthn.get' || b64url(deB64url(clientData.challenge)) !== desafio.reto || clientData.origin !== origenEsperado(req)) {
+        return json(res, 400, { ok: false, error: 'La respuesta del dispositivo no coincide con este sitio o este intento.' });
+      }
+      const authData = deB64url(asercion.response.authenticatorData);
+      const rpHash = authData.subarray(0, 32);
+      if (!rpHash.equals(crypto.createHash('sha256').update(rpIdDe(req)).digest())) return json(res, 400, { ok: false, error: 'El identificador del sitio no coincide.' });
+      const firma = deB64url(asercion.response.signature);
+      const datosFirmados = Buffer.concat([authData, crypto.createHash('sha256').update(deB64url(asercion.response.clientDataJSON)).digest()]);
+      if (!verificarFirmaWebAuthn(cred.jwk, cred.alg, datosFirmados, firma)) return json(res, 401, { ok: false, error: 'La firma biométrica no es válida.' });
+      await tocarUltimoAcceso(datos, u);
+      return json(res, 200, { ok: true, token: tokenSesion(u.usuario, u.rol), usuario: u.usuario, rol: u.rol });
+    }
+
+    /* ---------- Sesión: comprobar y renovar (sin volver a pedir datos) ---------- */
+    if (accion === 'sesion' || accion === 'renovarSesion') {
+      const s = verificarToken(body.token, 'sesion');
+      if (!s) return json(res, 401, { ok: false, error: 'Sesión caducada o no válida. Vuelve a entrar.' });
+      const datosS = await cargarUsuarios();
+      const uS = resolverUsuario(datosS, s.u);
+      if (!uS || uS.activo === false) return json(res, 401, { ok: false, error: 'Usuario no activo.' });
+      if (accion === 'sesion') {
+        return json(res, 200, { ok: true, usuario: uS.usuario, rol: uS.rol, expira: null, caduca: false });
+      }
+      // renovarSesion: devuelve un token nuevo, también sin caducidad.
+      return json(res, 200, { ok: true, token: tokenSesion(uS.usuario, uS.rol), usuario: uS.usuario, rol: uS.rol });
+    }
+
+    /* ---------- resto de acciones: requieren sesión ---------- */
+    const sesion = verificarToken(body.token, 'sesion');
+    if (!sesion) return json(res, 401, { ok: false, error: 'Sesión caducada o no válida. Vuelve a entrar.' });
+    const esMaestro = sesion.rol === 'maestro';
+    const datos = await cargarUsuarios();
+    const yo = resolverUsuario(datos, sesion.u);
+    if (!yo || yo.activo === false) return json(res, 401, { ok: false, error: 'Usuario no activo.' });
+
+    if (accion === 'contenido') {
+      const f = await ghLeer('contenido.json');
+      if (!f) return json(res, 404, { ok: false, error: 'contenido.json aún no existe en el repo.' });
+      return json(res, 200, { ok: true, contenido: JSON.parse(f.contenido), usuario: sesion.u, rol: sesion.rol });
+    }
+
+    if (accion === 'guardar') {
+      const actual = await ghLeer('contenido.json');
+      const actualObj = actual ? JSON.parse(actual.contenido) : null;
+      const error = validarContenido(body.contenido, actualObj);
+      if (error) return json(res, 400, { ok: false, error });
+      const nuevo = { ...body.contenido, actualizado: ahoraISO(), actualizadoPor: sesion.u };
+      await ghEscribir('contenido.json', JSON.stringify(nuevo, null, 2) + '\n', `Panel: ${sesion.u} actualiza el contenido`);
+      await registrar(datos, { usuario: sesion.u, accion: 'guardar-contenido', detalle: body.resumen || resumenCambios(nuevo, actualObj) });
+      return json(res, 200, { ok: true, mensaje: 'Contenido publicado. Vercel redesplegará la web solo en unos instantes.', contenido: nuevo });
+    }
+
+    if (accion === 'media') {
+      const ruta = String(body.ruta || '');
+      const nombreArchivo = String(body.nombre || '');
+      const ext = '.' + (nombreArchivo.split('.').pop() || '').toLowerCase();
+      const esImagen = !!TIPOS_IMAGEN[ext];
+      const esVideo = !!TIPOS_VIDEO[ext];
+      if (!esImagen && !esVideo) return json(res, 400, { ok: false, error: 'Solo se permiten imágenes jpg/png/webp y vídeos mp4/webm.' });
+      if (!MEDIOS_PERMITIDOS.has(ruta)) return json(res, 400, { ok: false, error: 'Esa ruta de imagen no está en la lista de medios de la web. Solo se sustituye el archivo en su misma ruta, nunca se crea una nueva.' });
+      if (!ruta.endsWith('/' + nombreArchivo) && ruta !== `assets/${nombreArchivo}`) {
+        // La ruta debe coincidir con el nombre: se sustituye el mismo archivo.
+        if (!MEDIOS_PERMITIDOS.has(`assets/${nombreArchivo}`)) return json(res, 400, { ok: false, error: 'El nombre del archivo no coincide con su ruta en la web.' });
+      }
+      const binario = Buffer.from(String(body.base64 || ''), 'base64');
+      if (!binario.length) return json(res, 400, { ok: false, error: 'Archivo vacío.' });
+      const limite = esImagen ? MAX_IMAGEN_BYTES : MAX_VIDEO_BYTES;
+      if (binario.length > limite) return json(res, 413, { ok: false, error: esImagen ? 'La imagen pesa más de 5 MB. Comprímela y vuelve a subirla.' : 'El vídeo pesa más de 20 MB.' });
+      const rutaFinal = MEDIOS_PERMITIDOS.has(ruta) ? ruta : `assets/${nombreArchivo}`;
+      // 1) Escribir el mismo archivo en cada tamaño jpg de su familia (900 y
+      // 1600) para que el srcset no mezcle la foto nueva con la antigua.
+      const familia = (body.familiaJpg || [rutaFinal]).filter(r => MEDIOS_PERMITIDOS.has(r));
+      for (const r of familia) await ghEscribir(r, binario.toString('base64'), `Panel: ${sesion.u} sustituye ${r}`, true);
+      // 2) Eliminar las variantes webp/avif de esa familia: el <picture> cae
+      // al jpg nuevo. Si no se borraran, el navegador seguiría viendo la
+      // foto ANTIGUA en webp. El marco y el recorte no cambian: es el mismo
+      // <img> con el mismo CSS, solo cambia el archivo.
+      let eliminadas = 0;
+      for (const v of (body.variantesAEliminar || [])) {
+        if (VARIANTES_ELIMINABLES.has(v) && (await ghBorrar(v, `Panel: ${sesion.u} retira variante ${v} al sustituir la foto`))) eliminadas++;
+      }
+      await registrar(datos, { usuario: sesion.u, accion: 'subir-media', detalle: `Sustituida ${rutaFinal} (${(binario.length / 1024).toFixed(0)} KB, misma ruta y mismo marco; variantes webp/avif retiradas: ${eliminadas}).` });
+      return json(res, 200, { ok: true, mensaje: `Imagen/vídeo publicado en ${rutaFinal}. La posición, el tamaño, el recorte y el marco no han cambiado.`, ruta: rutaFinal, variantesRetiradas: eliminadas });
+    }
+
+    if (accion === 'registro') {
+      const f = await ghLeer('data/registro-cambios.json');
+      const reg = f ? JSON.parse(f.contenido) : { version: 1, entradas: [] };
+      return json(res, 200, { ok: true, entradas: (reg.entradas || []).slice().reverse() });
+    }
+
+    /* ---------- gestión de usuarios: SOLO maestro, sin límite ---------- */
+    if (accion === 'usuarios') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede ver y gestionar usuarios.' });
+      return json(res, 200, { ok: true, usuarios: datos.usuarios.map(usuarioPublico), ajustes: datos.ajustes });
+    }
+
+    if (accion === 'crearUsuario') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede crear usuarios.' });
+      const nuevoId = String(body.usuario || '').trim();
+      const contrasena = String(body.contrasena || '');
+      const repetir = String(body.repetirContrasena || '');
+      if (!/^[a-z0-9._-]{3,32}$/i.test(nuevoId)) return json(res, 400, { ok: false, error: 'El ID debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.' });
+      if (!contrasenaValida(contrasena)) return json(res, 400, { ok: false, error: 'La contraseña debe tener al menos 8 caracteres.' });
+      if (contrasena !== repetir) return json(res, 400, { ok: false, error: 'Las contraseñas no coinciden.' });
+      if (buscarUsuario(datos, nuevoId)) return json(res, 409, { ok: false, error: 'Ese ID ya existe. Elige otro ID.' });
+      const rol = body.rol === 'maestro' ? 'maestro' : 'editor';
+      if (rol === 'maestro' && datos.usuarios.some(u => u.rol === 'maestro')) {
+        return json(res, 400, { ok: false, error: 'Ya hay un maestro. Solo puede haber un maestro; los demás son editores.' });
+      }
+      datos.usuarios.push({
+        usuario: nuevoId, rol, activo: true, hashScrypt: hashContrasena(contrasena),
+        biometriaActiva: false, passkeys: [], creado: ahoraISO(), creadoPor: sesion.u, ultimoAcceso: '',
+      });
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'crear-usuario', detalle: `Creado el usuario ${nuevoId} con rol ${rol}. Puede editar contenido y medios.` });
+      return json(res, 200, { ok: true, mensaje: `Usuario ${nuevoId} creado. Entra con ese ID y su contraseña.` });
+    }
+
+    if (accion === 'revocarUsuario' || accion === 'reactivarUsuario') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede revocar o reactivar usuarios.' });
+      const objetivo = buscarUsuario(datos, body.usuario);
+      if (!objetivo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      if (String(objetivo.usuario).toLowerCase() === String(sesion.u).toLowerCase()) return json(res, 400, { ok: false, error: 'No puedes revocarte a ti mismo.' });
+      objetivo.activo = accion === 'reactivarUsuario';
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: accion === 'revocarUsuario' ? 'revocar-usuario' : 'reactivar-usuario', detalle: `${objetivo.usuario} -> activo=${objetivo.activo}. Efecto inmediato.` });
+      return json(res, 200, { ok: true, mensaje: objetivo.activo ? `${objetivo.usuario} reactivado.` : `${objetivo.usuario} revocado. Ya no puede entrar.` });
+    }
+
+    /* Cambiar contraseña SIN pedir la actual: solo la nueva y repetirla.
+     * Cada uno cambia la suya; el maestro, además, puede cambiar la de
+     * cualquier cuenta desde dentro del panel (pestaña Usuarios). */
+    if (accion === 'cambiarContrasena') {
+      const objetivoId = String(body.usuario || sesion.u);
+      const esPropia = objetivoId.toLowerCase() === String(sesion.u).toLowerCase();
+      if (!esPropia && !esMaestro) return json(res, 403, { ok: false, error: 'Solo puedes cambiar tu propia contraseña. La de otra cuenta la cambia el maestro desde dentro del panel.' });
+      const nueva = String(body.nueva || '');
+      const repetir = String(body.repetirNueva || '');
+      if (!contrasenaValida(nueva)) return json(res, 400, { ok: false, error: 'La contraseña nueva debe tener al menos 8 caracteres.' });
+      if (nueva !== repetir) return json(res, 400, { ok: false, error: 'Las contraseñas nuevas no coinciden.' });
+      const objetivo = buscarUsuario(datos, objetivoId);
+      if (!objetivo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      objetivo.hashScrypt = hashContrasena(nueva);
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'cambiar-contrasena', detalle: esPropia ? 'Contraseña propia cambiada desde el panel (sin pedir la actual: solo nueva y repetir).' : `Contraseña de ${objetivo.usuario} cambiada por el maestro desde dentro del panel.` });
+      return json(res, 200, { ok: true, mensaje: esPropia ? 'Contraseña cambiada. La próxima vez entra con la nueva.' : `Contraseña de ${objetivo.usuario} cambiada. Esa persona entra con la nueva.` });
+    }
+
+    if (accion === 'biometria') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede activar o quitar la biometría.' });
+      const objetivo = buscarUsuario(datos, body.usuario);
+      if (!objetivo) return json(res, 404, { ok: false, error: 'Usuario no encontrado.' });
+      objetivo.biometriaActiva = !!body.activa;
+      if (!objetivo.biometriaActiva) objetivo.passkeys = []; // quitar biometría borra sus passkeys
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'biometria', detalle: `${objetivo.usuario}: biometriaActiva=${objetivo.biometriaActiva}${objetivo.biometriaActiva ? '' : ' (passkeys borradas)'}.` });
+      return json(res, 200, { ok: true, mensaje: objetivo.biometriaActiva ? `Biometría activada para ${objetivo.usuario}. Ahora debe registrar su huella/rostro en su dispositivo.` : `Biometría quitada a ${objetivo.usuario}.` });
+    }
+
+    if (accion === 'ajustes2fa') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede cambiar la doble seguridad.' });
+      const activo = !!body.activo;
+      if (activo && !proveedorCorreoConfigurado()) {
+        return json(res, 400, { ok: false, error: 'No se puede activar la doble seguridad: no hay proveedor de correo configurado (variable HIROMI_PROVEEDOR_CORREO / RESEND_API_KEY en Vercel). Sin envío de correo, nadie recibiría el código y nadie podría entrar.' });
+      }
+      datos.ajustes.dobleSeguridadActiva = activo;
+      datos.ajustes.proveedorCorreoConfigurado = proveedorCorreoConfigurado();
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'ajustes-2fa', detalle: `Doble seguridad por correo: ${activo ? 'ACTIVADA' : 'desactivada'}.` });
+      return json(res, 200, { ok: true, mensaje: activo ? 'Doble seguridad activada.' : 'Doble seguridad desactivada.' });
+    }
+
+    return json(res, 400, { ok: false, error: `Acción desconocida: ${accion}` });
+  } catch (e) {
+    console.error(e);
+    return json(res, 500, { ok: false, error: 'Error del servidor. Inténtalo de nuevo.' });
+  }
+};
+
+async function tocarUltimoAcceso(datos, u) {
+  try {
+    const enArchivo = buscarUsuario(datos, u.usuario);
+    if (enArchivo) { enArchivo.ultimoAcceso = ahoraISO(); await guardarUsuarios(datos); }
+  } catch (e) { /* no bloquea el login */ }
+}
+
+/* Exportado para las pruebas locales (scripts/probar-local.js). */
+module.exports.hashContrasena = hashContrasena;
+module.exports.verificarContrasena = verificarContrasena;
+module.exports.firmarToken = firmarToken;
+module.exports.verificarToken = verificarToken;
+module.exports.codigo2FA = codigo2FA;
+module.exports.verificarCodigo2FA = verificarCodigo2FA;
+module.exports.validarContenido = validarContenido;
+module.exports.MEDIOS_PERMITIDOS = MEDIOS_PERMITIDOS;

@@ -1,0 +1,105 @@
+/* Hiromi Global — Panel de edición privado. Móvil primero, limpio, sin
+ * rastreadores ni recursos externos.
+ * Colores PROPIOS del panel, distintos a la web pública (azul marino +
+ * verde): violeta oscuro + ámbar. Así se reconoce al instante que esto es
+ * el panel privado, no la web pública. */
+:root {
+  --verde: #4b236e; --verde-claro: #efe6f7; --tinta: #241a2e; --gris: #5f5a66;
+  --borde: #ddd6e4; --fondo: #f5f2f8; --tarjeta: #ffffff; --rojo: #a02c2c;
+  --rojo-fondo: #fbeeee; --ambar: #8a6100; --ambar-fondo: #fff6df; --radio: 12px;
+  --violeta-oscuro: #3d1e5e; --ambar-vivo: #f2b705;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--tinta); font-size: 16px; line-height: 1.5; }
+h1 { font-size: 1.35rem; margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+p { margin: .4rem 0; }
+a { color: var(--verde); }
+button { font: inherit; cursor: pointer; }
+input, textarea, select { font: inherit; width: 100%; padding: .65rem .7rem; border: 1px solid var(--borde); border-radius: 8px; background: #fff; color: var(--tinta); }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--verde); outline-offset: 1px; border-color: var(--verde); }
+textarea { min-height: 5.5rem; resize: vertical; }
+label { display: block; font-weight: 600; margin: .8rem 0 .25rem; }
+label .nota { font-weight: 400; color: var(--gris); font-size: .85rem; }
+small, .nota { color: var(--gris); font-size: .87rem; }
+
+.cabecera { background: var(--verde); color: #fff; padding: .9rem 1rem; position: sticky; top: 0; z-index: 10; }
+.cabecera .dentro { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.cabecera .quien { margin-left: auto; font-size: .9rem; opacity: .95; display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.contenedor { max-width: 980px; margin: 0 auto; padding: 1rem 1rem 4rem; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1rem; margin: 0 0 1rem; }
+.tarjeta.verde { background: var(--verde-claro); border-color: #c4d6c9; }
+.tarjeta.ambar { background: var(--ambar-fondo); border-color: #e8d9a8; }
+.tarjeta.roja { background: var(--rojo-fondo); border-color: #eec9c9; }
+
+.btn { display: inline-block; border: 0; border-radius: 9px; padding: .65rem 1.1rem; background: var(--verde); color: #fff; font-weight: 600; text-decoration: none; }
+.btn:hover { filter: brightness(1.08); }
+.btn.secundario { background: #fff; color: var(--verde); border: 1px solid var(--verde); }
+.btn.peligro { background: var(--rojo); }
+.btn.pequeno { padding: .4rem .7rem; font-size: .9rem; }
+.btn[disabled] { opacity: .55; cursor: not-allowed; }
+.fila-botones { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: 1rem; }
+.fila-botones.abajo { position: sticky; bottom: 0; background: var(--fondo); padding: .7rem 0; border-top: 1px solid var(--borde); }
+
+.pestanas { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.pestanas button { border: 1px solid var(--borde); background: #fff; border-radius: 999px; padding: .5rem .9rem; font-weight: 600; color: var(--tinta); }
+.pestanas button.activa { background: var(--verde); color: #fff; border-color: var(--verde); }
+
+.campo-clave { display: flex; gap: .4rem; align-items: stretch; }
+.campo-clave input { flex: 1; }
+.ojo { flex: 0 0 auto; width: 3rem; border: 1px solid var(--borde); background: #fff; border-radius: 8px; font-size: 1.15rem; line-height: 1; }
+.ojo[aria-pressed="true"] { background: var(--verde-claro); border-color: var(--verde); }
+
+.dos-columnas { display: grid; gap: 0 1rem; }
+@media (min-width: 700px) { .dos-columnas { grid-template-columns: 1fr 1fr; } }
+.campo-es, .campo-en { border: 1px dashed var(--borde); border-radius: 8px; padding: .6rem; margin-bottom: .6rem; }
+.campo-es > span, .campo-en > span { font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--verde); }
+
+details { border: 1px solid var(--borde); border-radius: 8px; padding: .6rem .8rem; margin-top: .8rem; background: #fff; }
+details summary { font-weight: 700; cursor: pointer; color: var(--verde); }
+#pantalla-bloqueo { text-align: center; }
+#pantalla-bloqueo .fila-botones { justify-content: center; }
+#pantalla-bloqueo form { text-align: left; }
+details.servicio summary { font-weight: 700; cursor: pointer; font-size: 1.05rem; }
+
+.medio { border: 1px solid var(--borde); border-radius: var(--radio); padding: .8rem; margin-bottom: 1rem; background: #fff; }
+.marco { background: #222; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; margin: .5rem 0; }
+.marco img, .marco video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aviso { background: var(--ambar-fondo); border: 1px solid #e8d9a8; color: #5c4300; border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+.error { background: var(--rojo-fondo); border: 1px solid #eec9c9; color: var(--rojo); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+.ok { background: var(--verde-claro); border: 1px solid #c4d6c9; color: var(--verde); border-radius: 8px; padding: .6rem .8rem; margin: .5rem 0; }
+.oculto { display: none !important; }
+.tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.tabla th, .tabla td { text-align: left; padding: .45rem .4rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.tabla th { color: var(--gris); font-size: .82rem; text-transform: uppercase; letter-spacing: .03em; }
+.etiqueta { display: inline-block; font-size: .78rem; font-weight: 700; padding: .15rem .5rem; border-radius: 999px; background: var(--verde-claro); color: var(--verde); }
+.etiqueta.roja { background: var(--rojo-fondo); color: var(--rojo); }
+.etiqueta.ambar { background: var(--ambar-fondo); color: var(--ambar); }
+.pie { text-align: center; color: var(--gris); font-size: .85rem; padding: 1rem; }
+.centrado { max-width: 460px; margin: 2rem auto; }
+.logo { font-weight: 800; letter-spacing: .05em; }
+
+/* Tarjeta de presentación del panel: logo, título, descripción y sello de
+ * acceso privado. Colores propios (violeta + ámbar), distintos a la web. */
+.cabecera { background: var(--violeta-oscuro); }
+.marca-panel { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.logo-panel { height: 2.4rem; width: auto; background: #fff; border-radius: 8px; padding: .15rem .3rem; }
+.insignia-privado { display: inline-block; font-size: .75rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--ambar-vivo); color: var(--violeta-oscuro); border-radius: 999px; padding: .25rem .6rem; }
+.tarjeta-presentacion { background: var(--violeta-oscuro); color: #fff; border-radius: var(--radio); padding: 1.2rem 1rem; margin: 0 0 1rem; text-align: center; }
+.tarjeta-presentacion h1 { font-size: 1.3rem; margin: .6rem 0 .3rem; }
+.tarjeta-presentacion p { margin: .3rem 0; color: #efe6f7; }
+.tarjeta-presentacion .nota { color: #cfc2de; }
+.logo-presentacion { width: 7.5rem; height: auto; background: #fff; border-radius: 12px; padding: .4rem; }
+
+/* ¿Cómo funciona este panel? Tarjeta de explicación (como en WordPress
+ * /wp-admin, Shopify admin o Webflow Editor): pasos numerados, texto a la
+ * izquierda aunque la pantalla esté centrada. */
+.como-funciona { text-align: left; }
+.como-funciona ol { margin: .5rem 0 .5rem 1.25rem; padding: 0; }
+.como-funciona li { margin: .5rem 0; }
+.como-funciona li::marker { font-weight: 800; color: var(--verde); }
+/* Check verde grande al crear la cuenta: que se vea que sí funcionó. */
+#primera-ok { font-size: 1.05rem; border-width: 2px; }
+#primera-ok strong:first-child { font-size: 1.3rem; }

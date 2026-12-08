@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Página privada: que Google no la indexe ni la siga. No hay ningún enlace
+     a esta página desde la web pública ni en el mapa del sitio. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<!-- Tarjeta de presentación propia del panel: al compartir o abrir este
+     enlace se ve al instante que es el PANEL PRIVADO, no la web pública.
+     Título, descripción y colores (violeta + ámbar) distintos a la web
+     pública (azul marino + verde). La imagen es og-panel.jpg, propia.
+     PRIVADO, SOLO PARA LUIS: no hay ningún enlace a esta página desde la
+     web pública, ni en el menú, ni en el mapa del sitio, ni en Google
+     (noindex, nofollow y Disallow: /editar en robots.txt). Solo entra
+     quien tenga el enlace, y el enlace no se comparte. -->
+<title>Panel de edición · Hiromi Global</title>
+<meta name="description" content="Acceso privado para editar la web de Hiromi Global">
+<meta name="theme-color" content="#3d1e5e">
+<link rel="icon" href="/assets/emblem-oficial.png" type="image/png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hiromi-global.vercel.app/editar">
+<meta property="og:site_name" content="Hiromi Global">
+<meta property="og:title" content="Panel de edición · Hiromi Global">
+<meta property="og:description" content="Acceso privado para editar la web de Hiromi Global">
+<meta property="og:image" content="https://hiromi-global.vercel.app/og-panel.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Panel de edición · Hiromi Global — Acceso privado">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Panel de edición · Hiromi Global">
+<meta name="twitter:description" content="Acceso privado para editar la web de Hiromi Global">
+<meta name="twitter:image" content="https://hiromi-global.vercel.app/og-panel.jpg">
+<link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+<header class="cabecera">
+  <div class="dentro">
+    <div class="marca-panel"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="logo">Panel de edición · Hiromi Global</span><span class="insignia-privado">Acceso privado</span></div>
+    <div class="quien oculto" id="quien">
+      <span id="quien-texto"></span>
+      <button class="btn secundario pequeno" id="btn-bloquear" type="button" style="background:#fff">Bloquear</button>
+    </div>
+  </div>
+</header>
+
+<main class="contenedor">
+
+  <!-- ============ LOGIN: solo ID + llave del dispositivo ============ -->
+  <section id="pantalla-login" class="tarjeta centrado">
+    <!-- Tarjeta de presentación del panel: lo define y lo diferencia de la
+         web pública al instante, también dentro de la página. -->
+    <div class="tarjeta-presentacion">
+      <img class="logo-presentacion" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L.">
+      <span class="insignia-privado">Acceso privado</span>
+      <h1>Panel de edición · Hiromi Global</h1>
+      <p>Acceso privado para editar la web de Hiromi Global</p>
+      <p class="nota">Solo para Luis y las personas que él decida. Esto <strong>no es la web pública</strong>: aquí se cambian los textos, las fotos y los vídeos de Hiromi Global.</p>
+    </div>
+    <h1>Iniciar sesión</h1>
+    <p class="nota"><strong>Entrar al panel de edición.</strong> Solo para Luis. Esta página no aparece en la web pública, ni en el menú, ni en Google. <strong>La sesión no se cierra sola y no caduca</strong>: si dejas de tocarlo 15 minutos, se bloquea y basta tu huella o rostro para seguir.</p>
+    <div id="config-error" class="error oculto" role="alert"></div>
+    <div id="login-error" class="error oculto" role="alert"></div>
+    <label for="login-usuario">ID de usuario</label>
+    <input id="login-usuario" name="usuario" autocomplete="username" placeholder="Tu ID, por ejemplo luis" required>
+    <div class="fila-botones">
+      <button class="btn" id="btn-passkey" type="button">Entrar con huella o rostro</button>
+    </div>
+    <p class="nota">Así se entra normalmente: <strong>solo el ID y la llave de acceso de este dispositivo</strong> (huella, rostro, PIN, patrón o contraseña del sistema). La llave queda guardada en el sistema de tu teléfono, no en esta web. Si la huella/rostro falla, entra con la contraseña como respaldo — guárdala en el gestor de contraseñas de tu teléfono, que es tu respaldo:</p>
+    <details>
+      <summary>¿No funciona la huella/rostro? Entra con contraseña (respaldo)</summary>
+      <form id="form-login" autocomplete="off">
+        <label for="login-contrasena">Contraseña <span class="nota">— se pone una sola vez al crear la cuenta; el panel nunca la guarda en el dispositivo</span></label>
+        <div class="campo-clave">
+          <input id="login-contrasena" name="contrasena" type="password" autocomplete="current-password" required>
+          <button type="button" class="ojo" data-ojo="login-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+        </div>
+        <div class="fila-botones">
+          <button class="btn secundario" type="submit">Entrar con contraseña</button>
+        </div>
+      </form>
+    </details>
+    <div id="caja-2fa" class="oculto">
+      <hr>
+      <h2>Doble seguridad</h2>
+      <p class="nota">Te hemos enviado un código de 6 dígitos a <strong>hiromiglobal.sl@gmail.com</strong>. Vale 10 minutos.</p>
+      <label for="codigo-2fa">Código de 6 dígitos</label>
+      <input id="codigo-2fa" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      <div class="fila-botones"><button class="btn" id="btn-2fa" type="button">Comprobar código y entrar</button></div>
+    </div>
+    <hr>
+    <p class="nota"><strong>Solo para Luis. Este enlace es privado: no lo compartas.</strong> Las cuentas nuevas solo se crean desde dentro del panel, por el maestro. Si te llega este enlace y no eres Luis, no crees ninguna cuenta: aquí solo se entra con un ID ya creado. Sin enlace en el menú · Sin indexar en Google · Solo quien tenga el enlace.</p>
+    <div class="tarjeta verde como-funciona">
+      <h2>¿Cómo funciona este panel?</h2>
+      <p class="nota">Igual que los paneles de las plataformas grandes: en WordPress se entra por <strong>/wp-admin</strong>, en Shopify por el <strong>admin de la tienda</strong> y en Webflow por el <strong>Editor</strong>. En todas es siempre igual:</p>
+      <ol>
+        <li><strong>Primera vez: se crea la cuenta.</strong> Solo una vez, solo tú (Luis, el maestro): tu ID y tu contraseña. Cuando la cuenta existe, esa pantalla desaparece.</li>
+        <li><strong>Después: solo se inicia sesión.</strong> Tu ID + tu huella o rostro. La contraseña es solo el respaldo, guardada en tu teléfono.</li>
+        <li><strong>Más personas: solo desde dentro.</strong> Si quieres que alguien más edite, tú le creas su cuenta desde dentro del panel. Nadie puede crearse una cuenta solo con el enlace.</li>
+      </ol>
+      <p class="nota">Esto no es la web pública: aquí se cambia la web. Por eso la dirección es privada, no está en el menú ni en Google, y el enlace no se comparte.</p>
+    </div>
+  </section>
+
+  <!-- ============ CREAR LA PRIMERA CUENTA (solo si no hay ninguna) ============
+       La crea Luis mismo aquí: ID + contraseña + repetir contraseña. En
+       cuanto existe una cuenta, esta pantalla desaparece para siempre y
+       /editar solo muestra el portal de entrada. Nadie puede registrarse
+       solo desde fuera, aunque tenga el enlace. -->
+  <section id="pantalla-crear-primera" class="tarjeta centrado oculto">
+    <div class="tarjeta-presentacion">
+      <img class="logo-presentacion" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L.">
+      <span class="insignia-privado">Acceso privado</span>
+      <h1>Panel de edición · Hiromi Global</h1>
+      <p>Acceso privado para editar la web de Hiromi Global</p>
+      <p class="nota">Solo para Luis. Esto <strong>no es la web pública</strong> y este enlace no se comparte.</p>
+    </div>
+    <h1>Crea tu cuenta</h1>
+    <p class="nota">Eres el maestro del panel. Elige tu <strong>ID</strong> y tu <strong>contraseña</strong> (dos veces, para no equivocarte). El ojo 👁 muestra u oculta cada contraseña mientras escribes. Esta pantalla solo sale una vez: cuando ya exista una cuenta, aquí solo quedará entrar con el ID.</p>
+    <p class="nota">Tu cuenta y tus datos <strong>no caducan</strong>: solo se cambian desde dentro del panel, si tú quieres. Guarda la contraseña en el gestor de contraseñas de tu teléfono: es tu respaldo si falla la huella o el rostro.</p>
+    <div class="tarjeta verde como-funciona">
+      <h2>¿Cómo funciona este panel?</h2>
+      <p class="nota">Igual que los paneles de las plataformas grandes: en WordPress se entra por <strong>/wp-admin</strong>, en Shopify por el <strong>admin de la tienda</strong> y en Webflow por el <strong>Editor</strong>. En todas es siempre igual:</p>
+      <ol>
+        <li><strong>1. Ahora: creas tu cuenta.</strong> Solo una vez, solo tú: tu ID y tu contraseña. Al crearla sale un check verde: la cuenta se creó y se guardó todo.</li>
+        <li><strong>2. Después: solo inicias sesión.</strong> Tu ID + tu huella o rostro. La contraseña es solo el respaldo, guardada en tu teléfono.</li>
+        <li><strong>3. Más personas: solo desde dentro.</strong> Si quieres que alguien más edite, tú le creas su cuenta desde dentro del panel. Nadie puede crearse una cuenta solo con el enlace.</li>
+      </ol>
+    </div>
+    <div id="primera-error" class="error oculto" role="alert"></div>
+    <div id="primera-ok" class="ok oculto" role="status"></div>
+    <form id="form-primera" autocomplete="off">
+      <label for="primera-id">ID con el que entrarás <span class="nota">— lo eliges tú; letras, números, punto o guion, 3–32 caracteres</span></label>
+      <input id="primera-id" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="Por ejemplo: luis">
+      <label for="primera-pass">Contraseña <span class="nota">— mínimo 8 caracteres</span></label>
+      <div class="campo-clave">
+        <input id="primera-pass" type="password" autocomplete="new-password" required minlength="8">
+        <button type="button" class="ojo" data-ojo="primera-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+      </div>
+      <label for="primera-pass2">Repetir contraseña</label>
+      <div class="campo-clave">
+        <input id="primera-pass2" type="password" autocomplete="new-password" required minlength="8">
+        <button type="button" class="ojo" data-ojo="primera-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida">👁</button>
+      </div>
+      <div class="fila-botones"><button class="btn" type="submit">Crear mi cuenta</button></div>
+    </form>
+    <div id="caja-primera-entrar" class="oculto">
+      <div class="fila-botones"><button class="btn" id="btn-primera-entrar" type="button">Entrar al panel</button></div>
+    </div>
+  </section>
+
+  <!-- ============ BLOQUEO: la sesión sigue viva, solo pide biometría ============ -->
+  <section id="pantalla-bloqueo" class="tarjeta centrado oculto">
+    <h1>Panel bloqueado</h1>
+    <p class="nota">Tu sesión <strong>sigue abierta</strong> y tus cambios sin guardar siguen ahí. Solo hay que comprobar que eres tú, con la llave de este dispositivo.</p>
+    <p>Usuario: <strong id="bloqueo-usuario"></strong></p>
+    <div id="bloqueo-error" class="error oculto" role="alert"></div>
+    <div class="fila-botones">
+      <button class="btn" id="btn-desbloquear-bio" type="button">Desbloquear con huella o rostro</button>
+    </div>
+    <p class="nota">El teléfono te pedirá tu huella, tu rostro, tu PIN, tu patrón o tu contraseña del sistema, lo que tú tengas puesto. Nada de eso sale del teléfono.</p>
+    <button class="btn secundario" id="btn-bloqueo-pass" type="button">¿Falla la huella/rostro? Usar la contraseña</button>
+    <div id="bloqueo-pass" class="oculto">
+      <form id="form-bloqueo" autocomplete="off">
+        <label for="bloqueo-contrasena">Contraseña (respaldo, la que guardaste al crear la cuenta)</label>
+        <div class="campo-clave">
+          <input id="bloqueo-contrasena" type="password" autocomplete="current-password" required>
+          <button type="button" class="ojo" data-ojo="bloqueo-contrasena" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+        </div>
+        <div class="fila-botones"><button class="btn secundario" type="submit">Desbloquear con contraseña</button></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ PANEL ============ -->
+  <section id="pantalla-panel" class="oculto">
+    <nav class="pestanas" aria-label="Secciones del panel">
+      <button type="button" data-pestana="contenido" class="activa">Contenido</button>
+      <button type="button" data-pestana="medios">Fotos y vídeos</button>
+      <button type="button" data-pestana="usuarios" id="pestana-usuarios">Usuarios</button>
+      <button type="button" data-pestana="historial">Historial</button>
+      <button type="button" data-pestana="seguridad">Seguridad</button>
+    </nav>
+    <div id="mensaje" role="status"></div>
+
+    <!-- Contenido -->
+    <div id="tab-contenido">
+      <div class="tarjeta verde">
+        <h2>Cómo se edita</h2>
+        <p>Escribe como en Word: cada campo tiene su versión en español y en inglés. Las listas («qué incluye», «pasos») se escriben <strong>una línea por punto</strong>. <strong>Guardar publica</strong>: al guardar, la web se actualiza sola en unos instantes (Vercel redespliega). Antes de guardar puedes usar <strong>Vista previa</strong> para ver cómo queda.</p>
+        <p class="nota">Los teléfonos (653 393 449 y 675 340 009), el correo (hiromiglobal.sl@gmail.com) y la dirección (Calle Juan de Coca 98, Marbella) <strong>no se pueden cambiar desde aquí</strong>: se muestran solo para leer. Si hay que cambiarlos, díselo a Muse.</p>
+      </div>
+      <div id="editor-contenido"><p>Cargando contenido…</p></div>
+      <div class="fila-botones abajo">
+        <button class="btn" id="btn-guardar" type="button">Guardar y publicar</button>
+        <button class="btn secundario" id="btn-vista-previa" type="button">Vista previa</button>
+        <button class="btn secundario" id="btn-descargar" type="button">Descargar cambios (contenido.json)</button>
+        <a class="btn secundario" href="/" target="_blank" rel="noopener">Ver web pública</a>
+      </div>
+      <div id="vista-previa" class="tarjeta oculto">
+        <h2>Vista previa (con tus cambios, sin publicar)</h2>
+        <p class="nota">Esto es solo una vista previa en este panel. Para ver la web real después de publicar, usa «Ver web pública».</p>
+        <div id="vista-previa-cuerpo"></div>
+      </div>
+    </div>
+
+    <!-- Medios -->
+    <div id="tab-medios" class="oculto">
+      <div class="tarjeta verde">
+        <h2>Fotos y vídeos: sin tocar el diseño</h2>
+        <p>Al sustituir una foto <strong>solo cambia el archivo</strong>: se guarda en la misma ruta y con el mismo nombre, así que su posición, tamaño, recorte y marco en la web pública quedan <strong>exactamente igual</strong>. Las variantes antiguas en webp/avif de esa foto se retiran para que el navegador no siga mostrando la foto vieja.</p>
+        <p class="nota">Límites: imágenes hasta <strong>5 MB</strong> (jpg, png o webp) y vídeos hasta <strong>20 MB</strong> (mp4 o webm). Si la foto no tiene la proporción del marco, el panel <strong>avisa y no la deforma</strong>: tendrás que recortarla antes o confirmar que se recortará al encajar.</p>
+      </div>
+      <div id="lista-medios"><p>Cargando medios…</p></div>
+    </div>
+
+    <!-- Usuarios (maestro) -->
+    <div id="tab-usuarios" class="oculto">
+      <div class="tarjeta verde">
+        <h2>Usuarios: sin límite</h2>
+        <p>El maestro (Luis) crea aquí a cada editor, <strong>eligiendo el ID con el que entra</strong> (por ejemplo <em>maria</em>). Cada persona creada puede editar contenido y medios. <strong>Nadie más</strong> puede gestionar usuarios, cambiar la contraseña maestra ni borrar la web.</p>
+      </div>
+      <div class="tarjeta">
+        <h2>Crear cuenta</h2>
+        <p class="nota">La cuenta se crea solo con su contraseña (dos veces, para no equivocarse). El ojo 👁 muestra u oculta cada contraseña mientras se escribe.</p>
+        <div id="crear-error" class="error oculto" role="alert"></div>
+        <div id="crear-ok" class="ok oculto" role="status"></div>
+        <form id="form-crear" autocomplete="off">
+          <label for="crear-id">ID con el que entrará <span class="nota">— lo elige el maestro; letras, números, punto o guion, 3–32 caracteres</span></label>
+          <input id="crear-id" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="Por ejemplo: maria">
+          <label for="crear-pass">Contraseña <span class="nota">— mínimo 8 caracteres</span></label>
+          <div class="campo-clave">
+            <input id="crear-pass" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="crear-pass" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña">👁</button>
+          </div>
+          <label for="crear-pass2">Repetir contraseña</label>
+          <div class="campo-clave">
+            <input id="crear-pass2" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="crear-pass2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña repetida">👁</button>
+          </div>
+          <div class="fila-botones"><button class="btn" type="submit">Crear cuenta de editor</button></div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <h2>Cambiar la contraseña de una cuenta</h2>
+        <p class="nota">Solo el maestro. Escribe el ID de la cuenta y su contraseña nueva dos veces. <strong>No hace falta la contraseña actual.</strong></p>
+        <div id="cpu-error" class="error oculto" role="alert"></div>
+        <div id="cpu-ok" class="ok oculto" role="status"></div>
+        <form id="form-cambiar-pass-usuario" autocomplete="off">
+          <label for="cpu-id">ID de la cuenta</label>
+          <input id="cpu-id" required minlength="3" maxlength="32" placeholder="Por ejemplo: maria">
+          <label for="cpu-nueva">Contraseña nueva <span class="nota">— mínimo 8 caracteres</span></label>
+          <div class="campo-clave">
+            <input id="cpu-nueva" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="cpu-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva">👁</button>
+          </div>
+          <label for="cpu-nueva2">Repetir contraseña nueva</label>
+          <div class="campo-clave">
+            <input id="cpu-nueva2" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="cpu-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida">👁</button>
+          </div>
+          <div class="fila-botones"><button class="btn" type="submit">Cambiar contraseña</button></div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <h2>Cuentas existentes</h2>
+        <div id="lista-usuarios"><p>Cargando usuarios…</p></div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div id="tab-historial" class="oculto">
+      <div class="tarjeta">
+        <h2>Historial de cambios</h2>
+        <p class="nota">Cada guardado, subida y gestión de usuarios queda aquí: quién, cuándo y qué cambió.</p>
+        <div id="lista-historial"><p>Cargando historial…</p></div>
+      </div>
+    </div>
+
+    <!-- Seguridad -->
+    <div id="tab-seguridad" class="oculto">
+      <div class="tarjeta">
+        <h2>Cambiar mi contraseña</h2>
+        <p class="nota">Solo la contraseña nueva, dos veces. <strong>No hace falta escribir la contraseña actual.</strong></p>
+        <div id="pass-error" class="error oculto" role="alert"></div>
+        <div id="pass-ok" class="ok oculto" role="status"></div>
+        <form id="form-pass" autocomplete="off">
+          <label for="pass-nueva">Contraseña nueva <span class="nota">— mínimo 8 caracteres</span></label>
+          <div class="campo-clave">
+            <input id="pass-nueva" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="pass-nueva" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva">👁</button>
+          </div>
+          <label for="pass-nueva2">Repetir contraseña nueva</label>
+          <div class="campo-clave">
+            <input id="pass-nueva2" type="password" autocomplete="new-password" required minlength="8">
+            <button type="button" class="ojo" data-ojo="pass-nueva2" aria-pressed="false" aria-label="Mostrar u ocultar la contraseña nueva repetida">👁</button>
+          </div>
+          <div class="fila-botones"><button class="btn" type="submit">Cambiar mi contraseña</button></div>
+        </form>
+      </div>
+      <div class="tarjeta">
+        <h2>Huella o rostro en este dispositivo</h2>
+        <p class="nota">La biometría es <strong>del dispositivo</strong>: la huella o el rostro se comprueba en tu teléfono y nunca sale de él. Sin registrarla, la contraseña sigue siendo la llave. Para registrarla, el maestro tiene que haberla activado para tu cuenta (pestaña Usuarios).</p>
+        <div id="bio-error" class="error oculto" role="alert"></div>
+        <div id="bio-ok" class="ok oculto" role="status"></div>
+        <div class="fila-botones">
+          <button class="btn secundario" id="btn-registrar-bio" type="button">Registrar mi huella / rostro en este dispositivo</button>
+        </div>
+      </div>
+      <div class="tarjeta" id="caja-2fa-ajustes">
+        <h2>Doble seguridad por correo (opcional)</h2>
+        <p class="nota">Si se activa, después de la contraseña llega un código de 6 dígitos a <strong>hiromiglobal.sl@gmail.com</strong> que vale 10 minutos. Hoy está <strong>desactivada por defecto</strong> porque el envío de correo aún no está conectado: el servidor no deja activarla hasta que Luis active un proveedor de correo. Solo el maestro puede cambiar esto.</p>
+        <p id="estado-2fa" class="nota">Estado: desactivada.</p>
+        <div class="fila-botones">
+          <button class="btn secundario" id="btn-2fa-on" type="button">Activar doble seguridad</button>
+          <button class="btn secundario" id="btn-2fa-off" type="button">Desactivar doble seguridad</button>
+        </div>
+      </div>
+      <div class="tarjeta">
+        <h2>Sesión en este dispositivo</h2>
+        <p class="nota">La sesión no caduca y no se cierra sola. Lo normal es pulsar <strong>Bloquear</strong> arriba: la pantalla se bloquea y se desbloquea con tu huella o rostro, sin meter datos. Cerrar la sesión solo hace falta si otra persona va a usar este dispositivo.</p>
+        <div class="fila-botones">
+          <button class="btn secundario" id="btn-cerrar-sesion" type="button">Cerrar la sesión en este dispositivo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <p class="pie">Panel privado de HIROMI GLOBAL PROJECTS S.L. · Sin rastreadores · Los datos de contacto no se editan desde aquí.</p>
+</main>
+<script src="/admin.js"></script>
+</body>
+</html>

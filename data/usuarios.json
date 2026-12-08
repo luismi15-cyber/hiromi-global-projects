@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "ajustes": {
+    "dobleSeguridadActiva": false,
+    "correo2fa": "hiromiglobal.sl@gmail.com",
+    "proveedorCorreoConfigurado": false
+  },
+  "usuarios": []
+}

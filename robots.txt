@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
+Disallow: /editar
+Disallow: /editar.html
+Disallow: /api/admin.js
 
 Sitemap: https://hiromi-global.vercel.app/sitemap.xml

@@ -1,0 +1,2024 @@
+{
+  "version": 1,
+  "nota": "Contenido editable de Hiromi Global. Cada texto lleva su clave i18n (t1-t409) para que contenido.js lo aplique sobre la web. contactoFijo NO es editable desde el panel: el servidor rechaza cualquier cambio ahí.",
+  "actualizado": "",
+  "actualizadoPor": "",
+  "portada": {
+    "titulo": {
+      "es": "Soluciones integrales para un futuro más sostenible",
+      "en": "BUILDING SPACES FOR A BETTER TOMORROW",
+      "clave": "t18"
+    },
+    "eslogan": {
+      "es": "CONSTRUCCIÓN | REFORMAS | PINTURA, LIMPIEZA | SUMINISTRO DE PERSONAL, MONTAJE DE MUEBLES | GESTIÓN INTEGRAL",
+      "en": "CONSTRUCTION | RENOVATION | PAINTING, CLEANING SERVICES | STAFF SUPPLY, FURNITURE ASSEMBLY | INTEGRAL MANAGEMENT",
+      "clave": "t19"
+    },
+    "cta": {
+      "es": "Contáctenos",
+      "en": "Contact us",
+      "clave": "t20"
+    },
+    "lema": {
+      "es": "Personas | Innovación | Sostenibilidad",
+      "en": "More than services, lasting solutions",
+      "clave": "hero-motto"
+    },
+    "valores": {
+      "es": "<figure><img src=\"assets/triptico/val-hoja.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Calidad</figcaption></figure><figure><img src=\"assets/triptico/val-escudo.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Confianza</figcaption></figure><figure><img src=\"assets/triptico/val-personas.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Profesionalidad</figcaption></figure><figure><img src=\"assets/triptico/val-engranaje.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Soluciones reales</figcaption></figure>",
+      "en": "<figure><img src=\"assets/triptico/val-hoja.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>People</figcaption><small>Our greatest value</small></figure><figure><img src=\"assets/triptico/val-barras.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Innovation</figcaption><small>in every project</small></figure><figure><img src=\"assets/triptico/val-engranaje.png\" alt=\"\" width=\"34\" height=\"34\"><figcaption>Sustainability</figcaption><small>for a brighter future</small></figure>",
+      "clave": "hero-values"
+    },
+    "llamar": {
+      "es": "Llamar al 675 340 009",
+      "en": "Call 675 340 009",
+      "clave": "t21"
+    },
+    "bajar": {
+      "es": "Bajar",
+      "en": "Scroll",
+      "clave": "t22"
+    }
+  },
+  "quienesSomos": {
+    "seccion": {
+      "es": "Quiénes somos",
+      "en": "Who we are",
+      "clave": "t23"
+    },
+    "titulo": {
+      "es": "Un equipo para todo el proyecto",
+      "en": "One team for the whole project",
+      "clave": "t24"
+    },
+    "texto": {
+      "es": "HIROMI GLOBAL PROJECTS S.L. es una empresa especializada en la ejecución y gestión integral de proyectos de construcción, reformas y servicios auxiliares, ofreciendo soluciones completas para particulares, empresas y el sector turístico. Contamos con un equipo multidisciplinar y con amplia experiencia, comprometido con la calidad, la eficiencia y la satisfacción de nuestros clientes.",
+      "en": "HIROMI GLOBAL PROJECTS S.L. is a company specializing in the execution and overall management of construction, renovation and auxiliary services, offering complete solutions for individuals, companies and the tourism sector. We have a multidisciplinary team with wide experience, committed to quality, efficiency and our clients’ satisfaction.",
+      "clave": "t25"
+    },
+    "cita": {
+      "es": "“Un solo socio, todas las soluciones.”",
+      "en": "“One partner, all solutions.”",
+      "clave": "t34"
+    },
+    "resumen": {
+      "es": "Construcción, reformas, pintura, limpieza, suministro de personal y montaje de muebles.",
+      "en": "Construction, renovation, painting, cleaning, staff supply and furniture assembly.",
+      "clave": "t35"
+    },
+    "puntos": [
+      {
+        "titulo": {
+          "es": "Experiencia",
+          "en": "Experience",
+          "clave": "t26"
+        },
+        "texto": {
+          "es": "Profesionales cualificados",
+          "en": "Qualified professionals",
+          "clave": "t27"
+        }
+      },
+      {
+        "titulo": {
+          "es": "Calidad",
+          "en": "Quality",
+          "clave": "t28"
+        },
+        "texto": {
+          "es": "En cada proyecto",
+          "en": "In every project",
+          "clave": "t29"
+        }
+      },
+      {
+        "titulo": {
+          "es": "Compromiso",
+          "en": "Commitment",
+          "clave": "t30"
+        },
+        "texto": {
+          "es": "Con nuestros clientes",
+          "en": "To our clients",
+          "clave": "t31"
+        }
+      }
+    ],
+    "deUnVistazoTitulo": {
+      "es": "De un vistazo",
+      "en": "At a glance",
+      "clave": "t32"
+    },
+    "deUnVistazoTexto": {
+      "es": "Todo, con un solo interlocutor",
+      "en": "Everything, with one point of contact",
+      "clave": "t33"
+    },
+    "lineas": {
+      "es": "Líneas de trabajo",
+      "en": "Lines of work",
+      "clave": "t36"
+    },
+    "idiomas": {
+      "es": "Idiomas: español e inglés",
+      "en": "Languages: Spanish and English",
+      "clave": "t37"
+    },
+    "interlocutor": {
+      "es": "Solo interlocutor: Vanessa Carmona, Directora General",
+      "en": "One point of contact: Vanessa Carmona, General Manager",
+      "clave": "t38"
+    },
+    "zona": {
+      "es": "Zona de trabajo. Presupuesto directo por WhatsApp al 653 393 449.",
+      "en": "Working area. Direct quote on WhatsApp at 653 393 449.",
+      "clave": "t39"
+    }
+  },
+  "servicios": [
+    {
+      "id": "construccion",
+      "titulo": {
+        "es": "Construcción",
+        "en": "Construction",
+        "clave": "t43"
+      },
+      "descripcion": {
+        "es": "Obra nueva residencial, industrial y terciaria. Proyectos llave en mano.",
+        "en": "Residential, commercial, industrial and tertiary buildings. Turnkey projects.",
+        "clave": "t44"
+      },
+      "subtitulo": {
+        "es": "Qué incluye: obra nueva llave en mano, con un solo equipo y un solo interlocutor.",
+        "en": "What it includes: turnkey new builds, with one team and one point of contact.",
+        "clave": "t45"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Replanteo y preparación del terreno",
+          "Estructura: cimentación, pilares y forjados",
+          "Cerramientos, cubierta e instalaciones de la obra nueva"
+        ],
+        "en": [
+          "Setting out and preparing the ground",
+          "Structure: foundations, columns and slabs",
+          "Envelope, roof and the services of the new building"
+        ],
+        "clave": "t46"
+      },
+      "incluye": {
+        "es": [
+          "Replanteo y preparación del terreno",
+          "Estructura: cimentación, pilares y forjados",
+          "Cerramientos, cubierta e instalaciones de la obra nueva",
+          "Acabados para dejar el edificio listo para su uso"
+        ],
+        "en": [
+          "Setting out and preparing the ground",
+          "Structure: foundations, columns and slabs",
+          "Envelope, roof and the services of the new building",
+          "Finishes so the building is ready to use"
+        ],
+        "clave": "t49"
+      },
+      "espacios": {
+        "es": "Viviendas, villas, naves, locales y edificios terciarios.",
+        "en": "Homes, villas, warehouses, premises and tertiary buildings.",
+        "clave": "t51"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t52"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t53"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t54"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t55"
+      }
+    },
+    {
+      "id": "reformas",
+      "titulo": {
+        "es": "Reformas integrales",
+        "en": "Renovation",
+        "clave": "t56"
+      },
+      "descripcion": {
+        "es": "Reformas de viviendas, locales comerciales y espacios empresariales.",
+        "en": "Comprehensive renovations of homes, commercial premises and business spaces.",
+        "clave": "t57"
+      },
+      "subtitulo": {
+        "es": "Qué incluye: demolición, albañilería, instalaciones, cocina, baños y pintura.",
+        "en": "What it includes: demolition, masonry, services, kitchen, bathrooms and paint.",
+        "clave": "t58"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Demolición de lo que se retira y nueva distribución",
+          "Albañilería, suelos y techos",
+          "Renovación de fontanería y electricidad de la reforma"
+        ],
+        "en": [
+          "Taking out what goes and the new layout",
+          "Masonry, floors and ceilings",
+          "Renewing the plumbing and electrics of the renovation"
+        ],
+        "clave": "t59"
+      },
+      "incluye": {
+        "es": [
+          "Demolición de lo que se retira y nueva distribución",
+          "Albañilería, suelos y techos",
+          "Renovación de fontanería y electricidad de la reforma",
+          "Cocina, baños, carpintería y pintura"
+        ],
+        "en": [
+          "Taking out what goes and the new layout",
+          "Masonry, floors and ceilings",
+          "Renewing the plumbing and electrics of the renovation",
+          "Kitchen, bathrooms, joinery and paint"
+        ],
+        "clave": "t62"
+      },
+      "espacios": {
+        "es": "Viviendas, villas, apartamentos, locales y oficinas.",
+        "en": "Homes, villas, apartments, premises and offices.",
+        "clave": "t64"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t65"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t66"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t67"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t68"
+      }
+    },
+    {
+      "id": "pintura",
+      "titulo": {
+        "es": "Pintura",
+        "en": "Painting",
+        "clave": "t69"
+      },
+      "descripcion": {
+        "es": "Pintura interior y exterior. Acabados profesionales y alta durabilidad.",
+        "en": "Interior and exterior painting. Professional finishes and high-durability materials.",
+        "clave": "t70"
+      },
+      "subtitulo": {
+        "es": "Cómo trabajamos: protección, preparación y pintura de paredes y techos.",
+        "en": "How we work: protection, preparation and painting of walls and ceilings.",
+        "clave": "t71"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Protección de suelos y mobiliario",
+          "Lijado, masillado e imprimación",
+          "Pintura de paredes y techos"
+        ],
+        "en": [
+          "Protecting floors and furniture",
+          "Sanding, filling and priming",
+          "Painting walls and ceilings"
+        ],
+        "clave": "t72"
+      },
+      "incluye": {
+        "es": [
+          "Protección de suelos y mobiliario",
+          "Lijado, masillado e imprimación",
+          "Pintura de paredes y techos",
+          "Pintura de fachadas"
+        ],
+        "en": [
+          "Protecting floors and furniture",
+          "Sanding, filling and priming",
+          "Painting walls and ceilings",
+          "Painting façades"
+        ],
+        "clave": "t75"
+      },
+      "espacios": {
+        "es": "Viviendas, comunidades, locales y oficinas.",
+        "en": "Homes, apartment buildings, premises and offices.",
+        "clave": "t77"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t78"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t79"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t80"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t81"
+      }
+    },
+    {
+      "id": "personal",
+      "titulo": {
+        "es": "Suministro de personal",
+        "en": "Staff supply",
+        "clave": "t82"
+      },
+      "descripcion": {
+        "es": "Personal cualificado para construcción, reformas, mantenimiento y limpieza. Equipos flexibles y adaptados a cada proyecto.",
+        "en": "Qualified personnel for construction, renovation, maintenance and cleaning. Flexible teams adapted to each project.",
+        "clave": "t83"
+      },
+      "subtitulo": {
+        "es": "Qué incluye: oficiales, peones y equipos de mantenimiento y limpieza.",
+        "en": "What it includes: trades, labourers and maintenance and cleaning teams.",
+        "clave": "t84"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Oficiales y peones para obra y reforma",
+          "Equipos de mantenimiento",
+          "Equipos de limpieza"
+        ],
+        "en": [
+          "Trades and labourers for building and renovation",
+          "Maintenance teams",
+          "Cleaning teams"
+        ],
+        "clave": "t85"
+      },
+      "incluye": {
+        "es": [
+          "Oficiales y peones para obra y reforma",
+          "Equipos de mantenimiento",
+          "Equipos de limpieza",
+          "El tamaño del equipo se ajusta al trabajo"
+        ],
+        "en": [
+          "Trades and labourers for building and renovation",
+          "Maintenance teams",
+          "Cleaning teams",
+          "The size of the team follows the job"
+        ],
+        "clave": "t88"
+      },
+      "espacios": {
+        "es": "Obra, vivienda, local y comunidad.",
+        "en": "Building sites, homes, premises and residential buildings.",
+        "clave": "t90"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t91"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t92"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t93"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t94"
+      }
+    },
+    {
+      "id": "limpieza-turistica",
+      "titulo": {
+        "es": "Limpieza turística",
+        "en": "Holiday rental cleaning",
+        "clave": "t95"
+      },
+      "descripcion": {
+        "es": "Limpieza y preparación de apartamentos turísticos, villas y alojamientos vacacionales. Calidad, rapidez y confianza.",
+        "en": "Cleaning of tourist apartments, villas and holiday accommodations. Quality, speed and reliability.",
+        "clave": "t96"
+      },
+      "subtitulo": {
+        "es": "Cómo trabajamos: limpieza y preparación entre estancias, con cambio de ropa de cama y toallas.",
+        "en": "How we work: cleaning and preparation between stays, with a change of bed linen and towels.",
+        "clave": "t97"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Cambio de ropa de cama y toallas",
+          "Cocina y baños",
+          "Suelos y polvo"
+        ],
+        "en": [
+          "Change of bed linen and towels",
+          "Kitchen and bathrooms",
+          "Floors and dust"
+        ],
+        "clave": "t98"
+      },
+      "incluye": {
+        "es": [
+          "Cambio de ropa de cama y toallas",
+          "Cocina y baños",
+          "Suelos y polvo",
+          "Preparación del alojamiento entre estancias"
+        ],
+        "en": [
+          "Change of bed linen and towels",
+          "Kitchen and bathrooms",
+          "Floors and dust",
+          "Preparing the let between stays"
+        ],
+        "clave": "t101"
+      },
+      "espacios": {
+        "es": "Apartamentos turísticos, villas y alojamientos vacacionales.",
+        "en": "Tourist apartments, villas and holiday homes.",
+        "clave": "t103"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t104"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t105"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t106"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t107"
+      }
+    },
+    {
+      "id": "fin-obra",
+      "titulo": {
+        "es": "Limpieza de fin de obra",
+        "en": "Post-construction cleaning",
+        "clave": "t108"
+      },
+      "descripcion": {
+        "es": "Limpieza profunda tras reformas y construcción. Entrega de espacios listos para su uso.",
+        "en": "Deep cleaning after renovation and construction. Spaces handed over ready to use.",
+        "clave": "t109"
+      },
+      "subtitulo": {
+        "es": "Qué incluye: retirada de polvo y restos, cristales, carpintería, cocina y baños.",
+        "en": "What it includes: removal of dust and debris, glass, joinery, kitchen and bathrooms.",
+        "clave": "t110"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Retirada de polvo de obra y restos",
+          "Cristales y carpinterías",
+          "Cocina y baños después de la obra"
+        ],
+        "en": [
+          "Clearing building dust and leftover material",
+          "Glass and joinery",
+          "Kitchen and bathrooms after the work"
+        ],
+        "clave": "t111"
+      },
+      "incluye": {
+        "es": [
+          "Retirada de polvo de obra y restos",
+          "Cristales y carpinterías",
+          "Cocina y baños después de la obra",
+          "El espacio queda listo para entrar"
+        ],
+        "en": [
+          "Clearing building dust and leftover material",
+          "Glass and joinery",
+          "Kitchen and bathrooms after the work",
+          "The space is ready to move into"
+        ],
+        "clave": "t114"
+      },
+      "espacios": {
+        "es": "Viviendas y locales recién reformados o construidos.",
+        "en": "Homes and premises just renovated or built.",
+        "clave": "t116"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t117"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t118"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t119"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t120"
+      }
+    },
+    {
+      "id": "montaje",
+      "titulo": {
+        "es": "Montaje de muebles",
+        "en": "Furniture assembly",
+        "clave": "t121"
+      },
+      "descripcion": {
+        "es": "Montaje e instalación de mobiliario residencial, comercial, de oficinas y cocinas. Soluciones rápidas y profesionales.",
+        "en": "Assembly and installation of residential, commercial, office and kitchen furniture. Fast, safe and professional solutions.",
+        "clave": "t122"
+      },
+      "subtitulo": {
+        "es": "Cómo trabajamos: montaje e instalación de mobiliario de vivienda, cocina y oficina.",
+        "en": "How we work: assembly and installation of furniture for homes, kitchens and offices.",
+        "clave": "t123"
+      },
+      "incluyeResumen": {
+        "es": [
+          "Mobiliario de vivienda",
+          "Cocinas",
+          "Oficinas"
+        ],
+        "en": [
+          "Home furniture",
+          "Kitchens",
+          "Offices"
+        ],
+        "clave": "t124"
+      },
+      "incluye": {
+        "es": [
+          "Mobiliario de vivienda",
+          "Cocinas",
+          "Oficinas",
+          "Locales comerciales, con nivelado y fijación"
+        ],
+        "en": [
+          "Home furniture",
+          "Kitchens",
+          "Offices",
+          "Shop furniture, levelled and fixed"
+        ],
+        "clave": "t127"
+      },
+      "espacios": {
+        "es": "Viviendas, oficinas y locales.",
+        "en": "Homes, offices and premises.",
+        "clave": "t129"
+      },
+      "pasosTitulo": {
+        "es": "Cómo sigue el trabajo",
+        "en": "How the job proceeds",
+        "clave": "t130"
+      },
+      "pasos": {
+        "es": [
+          "Nos escribe por WhatsApp o llama",
+          "Visita y presupuesto sin compromiso",
+          "Ejecución con un solo equipo",
+          "Entrega"
+        ],
+        "en": [
+          "You write on WhatsApp or you call",
+          "A visit and a quote with no obligation",
+          "The work is done by one team",
+          "Handover"
+        ],
+        "clave": "t131"
+      },
+      "resultadoTitulo": {
+        "es": "Qué queda hecho",
+        "en": "What you receive",
+        "clave": "t132"
+      },
+      "resultado": {
+        "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+        "en": "The agreed work, carried out by one team, and the space ready to use.",
+        "clave": "t133"
+      }
+    }
+  ],
+  "proyectos": {
+    "seccion": {
+      "es": "Equipo",
+      "en": "Team",
+      "clave": "t166"
+    },
+    "titulo": {
+      "es": "El trabajo, en imagen",
+      "en": "The work, in pictures",
+      "clave": "t167"
+    },
+    "intro": {
+      "es": "Limpieza de ventanales, obra en Marbella, un edificio residencial al atardecer y un clip de los trabajos.",
+      "en": "Glazing cleaned, a job in Marbella, a residential building at sunset, and a clip of the work.",
+      "clave": "t168"
+    },
+    "filtros": {
+      "todos": {
+        "es": "Todos",
+        "en": "All",
+        "clave": "t169"
+      },
+      "limpieza": {
+        "es": "Limpieza",
+        "en": "Cleaning",
+        "clave": "t170"
+      },
+      "obra": {
+        "es": "Obra",
+        "en": "Building",
+        "clave": "t171"
+      },
+      "clip": {
+        "es": "Clip",
+        "en": "Clip",
+        "clave": "t172"
+      },
+      "viviendas": {
+        "es": "Viviendas",
+        "en": "Residential",
+        "clave": "t173"
+      },
+      "locales": {
+        "es": "Locales comerciales",
+        "en": "Commercial premises",
+        "clave": "t174"
+      },
+      "alojamientos": {
+        "es": "Alojamientos turísticos",
+        "en": "Tourist accommodations",
+        "clave": "t175"
+      },
+      "industriales": {
+        "es": "Espacios industriales",
+        "en": "Industrial spaces",
+        "clave": "t176"
+      }
+    },
+    "items": [
+      {
+        "id": "proyecto-1",
+        "titulo": {
+          "es": "Limpieza de ventanales en una vivienda nueva",
+          "en": "Cleaning glazing in a new home",
+          "clave": "t177"
+        },
+        "src": "assets/obra-marbella-900.jpg",
+        "ratioEsperado": "4:3"
+      },
+      {
+        "id": "proyecto-2",
+        "titulo": {
+          "es": "Clip de la obra: escombros, cocina, Marbella y viviendas",
+          "en": "Job clip: rubble, kitchen, Marbella and homes",
+          "clave": "t178"
+        },
+        "src": "assets/obra-vivienda-900.jpg",
+        "ratioEsperado": "4:3"
+      },
+      {
+        "id": "proyecto-3",
+        "titulo": {
+          "es": "Manipulador telescópico en una obra de Marbella",
+          "en": "Telescopic handler on a job in Marbella",
+          "clave": "t179"
+        },
+        "src": "assets/obra-1-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-4",
+        "titulo": {
+          "es": "Edificio residencial con grúas al atardecer",
+          "en": "Residential building with cranes at sunset",
+          "clave": "t180"
+        },
+        "src": "assets/obra-2-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-5",
+        "titulo": {
+          "es": "Fachada con andamio",
+          "en": "Façade with scaffolding",
+          "clave": "t181"
+        },
+        "src": "assets/obra-3-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-6",
+        "titulo": {
+          "es": "Estructura con andamiaje",
+          "en": "Structure with scaffolding",
+          "clave": "t182"
+        },
+        "src": "assets/obra-4-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-7",
+        "titulo": {
+          "es": "Armado de pilares",
+          "en": "Column reinforcement",
+          "clave": "t183"
+        },
+        "src": "assets/obra-5-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-8",
+        "titulo": {
+          "es": "Edificio en fase de cerramiento",
+          "en": "Building at enclosure stage",
+          "clave": "t184"
+        },
+        "src": "assets/obra-6-900.jpg",
+        "ratioEsperado": "9:11"
+      },
+      {
+        "id": "proyecto-9",
+        "titulo": {
+          "es": "Armado de cimentación",
+          "en": "Foundation reinforcement",
+          "clave": "t185"
+        },
+        "src": "assets/equipo-trabajando-900.jpg",
+        "ratioEsperado": "4:3"
+      },
+      {
+        "id": "proyecto-10",
+        "titulo": {
+          "es": "Edificio en construcción con encofrado y andamiaje",
+          "en": "Building under construction with formwork and scaffolding",
+          "clave": "t186"
+        },
+        "src": "assets/obra-hiromi-poster.jpg",
+        "ratioEsperado": "9:11"
+      }
+    ]
+  },
+  "valor": {
+    "seccion": {
+      "es": "Valor añadido",
+      "en": "Added value",
+      "clave": "t187"
+    },
+    "titulo": {
+      "es": "Cuatro compromisos",
+      "en": "Four commitments",
+      "clave": "t188"
+    },
+    "items": [
+      {
+        "titulo": {
+          "es": "Soluciones integrales",
+          "en": "Integral solutions",
+          "clave": "t189"
+        },
+        "texto": {
+          "es": "Construcción, reformas y servicios auxiliares con un solo interlocutor.",
+          "en": "Construction, renovation and auxiliary services with a single point of contact.",
+          "clave": "t190"
+        }
+      },
+      {
+        "titulo": {
+          "es": "Eficiencia y calidad",
+          "en": "Efficiency and quality",
+          "clave": "t191"
+        },
+        "texto": {
+          "es": "Equipo multidisciplinar, acabados profesionales y cuidado en cada trabajo.",
+          "en": "A multidisciplinary team, professional finishes and care in every job.",
+          "clave": "t192"
+        }
+      },
+      {
+        "titulo": {
+          "es": "Cumplimiento de plazos",
+          "en": "On-time delivery",
+          "clave": "t193"
+        },
+        "texto": {
+          "es": "Planificación y equipos adaptados al proyecto para entregar en el tiempo acordado.",
+          "en": "Planning and teams matched to the project, so the agreed schedule is met.",
+          "clave": "t194"
+        }
+      },
+      {
+        "titulo": {
+          "es": "Atención personalizada",
+          "en": "Personalized attention",
+          "clave": "t195"
+        },
+        "texto": {
+          "es": "Nos ajustamos a particulares, empresas y al sector turístico.",
+          "en": "We adapt to individuals, companies and the tourism sector.",
+          "clave": "t196"
+        }
+      }
+    ],
+    "cierre": {
+      "es": "Construyendo espacios, cuidando personas. Hacemos realidad proyectos que mejoran espacios, generan oportunidades y crean un futuro más sostenible.",
+      "en": "Building spaces, taking care of people. We turn ideas into real projects that improve spaces, generate opportunities and create a more sustainable future.",
+      "clave": "t197"
+    },
+    "lema": {
+      "es": "Un solo socio, todas las soluciones",
+      "en": "One partner, all solutions",
+      "clave": "t198"
+    },
+    "porQue": {
+      "es": "Por qué HIROMI",
+      "en": "Why HIROMI",
+      "clave": "t199"
+    },
+    "confianza": {
+      "es": "Confianza en cada proyecto",
+      "en": "Trust in every project",
+      "clave": "t200"
+    },
+    "confianzaTexto": {
+      "es": "Un solo equipo para construir, reformar y cuidar sus espacios en Marbella y la Costa del Sol.",
+      "en": "One team to build, renovate and look after your spaces in Marbella and the Costa del Sol.",
+      "clave": "t201"
+    }
+  },
+  "comoTrabajamos": {
+    "titulo": {
+      "es": "Cómo sigue el trabajo",
+      "en": "How the job proceeds",
+      "clave": "t52"
+    },
+    "pasos": {
+      "es": [
+        "Nos escribe por WhatsApp o llama",
+        "Visita y presupuesto sin compromiso",
+        "Ejecución con un solo equipo",
+        "Entrega"
+      ],
+      "en": [
+        "You write on WhatsApp or you call",
+        "A visit and a quote with no obligation",
+        "The work is done by one team",
+        "Handover"
+      ],
+      "clave": "t53"
+    },
+    "resultadoTitulo": {
+      "es": "Qué queda hecho",
+      "en": "What you receive",
+      "clave": "t54"
+    },
+    "resultado": {
+      "es": "El trabajo hablado, ejecutado por un solo equipo, y el espacio listo para su uso.",
+      "en": "The agreed work, carried out by one team, and the space ready to use.",
+      "clave": "t55"
+    },
+    "seccion": {
+      "es": "Cómo trabajamos",
+      "en": "How we work",
+      "clave": "t396"
+    },
+    "intro": {
+      "es": "En cuatro pasos, con un solo interlocutor.",
+      "en": "In four steps, with a single point of contact.",
+      "clave": "t397"
+    },
+    "pasosDetalle": [
+      {
+        "titulo": {
+          "es": "1. Escríbenos",
+          "en": "1. Write to us",
+          "clave": "t398"
+        },
+        "texto": {
+          "es": "Por WhatsApp o por teléfono.",
+          "en": "By WhatsApp or by phone.",
+          "clave": "t399"
+        }
+      },
+      {
+        "titulo": {
+          "es": "2. Visita y presupuesto",
+          "en": "2. Visit and quote",
+          "clave": "t400"
+        },
+        "texto": {
+          "es": "Visita y presupuesto sin compromiso.",
+          "en": "Visit and quote, with no obligation.",
+          "clave": "t401"
+        }
+      },
+      {
+        "titulo": {
+          "es": "3. Ejecución con un solo equipo",
+          "en": "3. Work by a single team",
+          "clave": "t402"
+        },
+        "texto": {
+          "es": "Un solo equipo y un solo interlocutor coordinan el trabajo.",
+          "en": "A single team and a single point of contact coordinate the work.",
+          "clave": "t403"
+        }
+      },
+      {
+        "titulo": {
+          "es": "4. Entrega",
+          "en": "4. Handover",
+          "clave": "t404"
+        },
+        "texto": {
+          "es": "El espacio listo para su uso.",
+          "en": "The space ready for use.",
+          "clave": "t405"
+        }
+      }
+    ],
+    "queTenerAManoTitulo": {
+      "es": "Qué tener a mano antes de la visita",
+      "en": "What to have ready before the visit",
+      "clave": "t408"
+    },
+    "queTenerAMano": {
+      "es": "Fotos del espacio, medidas aproximadas y qué líneas necesita.",
+      "en": "Photos of the space, approximate measurements and which services you need.",
+      "clave": "t409"
+    }
+  },
+  "reserva": {
+    "seccion": {
+      "es": "Reserva",
+      "en": "Book",
+      "clave": "t256"
+    },
+    "titulo": {
+      "es": "Reserva tu visita.",
+      "en": "Book your visit.",
+      "clave": "t257"
+    },
+    "texto": {
+      "es": "Un solo interlocutor. Marbella y Costa del Sol.",
+      "en": "One point of contact. Marbella and the Costa del Sol.",
+      "clave": "t258"
+    },
+    "cta": {
+      "es": "Reservar por WhatsApp",
+      "en": "Book on WhatsApp",
+      "clave": "t259"
+    }
+  },
+  "contacto": {
+    "seccion": {
+      "es": "Contacto",
+      "en": "Contact",
+      "clave": "t260"
+    },
+    "titulo": {
+      "es": "Hablemos del proyecto",
+      "en": "Tell us about the project",
+      "clave": "t261"
+    },
+    "intro": {
+      "es": "Cuéntenos qué necesita",
+      "en": "Tell us what you need",
+      "clave": "t270"
+    },
+    "texto": {
+      "es": "Le orientamos sin compromiso.",
+      "en": "We will advise you with no obligation.",
+      "clave": "t271"
+    },
+    "whatsappTexto": {
+      "es": "Por WhatsApp, cuéntenos qué necesita: el servicio, la zona y unas fotos del espacio.",
+      "en": "On WhatsApp, tell us what you need: the service, the area and a few photos of the space.",
+      "clave": "t272"
+    },
+    "directora": {
+      "es": "Directora General",
+      "en": "Managing Director",
+      "clave": "t262"
+    },
+    "etiquetas": {
+      "llamadas": {
+        "es": "Llamadas",
+        "en": "Calls",
+        "clave": "t263"
+      },
+      "correo": {
+        "es": "Correo",
+        "en": "Email",
+        "clave": "t264"
+      },
+      "direccion": {
+        "es": "Dirección",
+        "en": "Address",
+        "clave": "t265"
+      },
+      "marbella": {
+        "es": "Marbella, España",
+        "en": "Marbella, Spain",
+        "clave": "t266"
+      },
+      "comoLlegar": {
+        "es": "Cómo llegar",
+        "en": "Directions",
+        "clave": "t267"
+      },
+      "whatsapp": {
+        "es": "WhatsApp",
+        "en": "WhatsApp",
+        "clave": "t268"
+      },
+      "escribirCorreo": {
+        "es": "Escribir un correo",
+        "en": "Send an email",
+        "clave": "t269"
+      },
+      "llamar": {
+        "es": "Llamar",
+        "en": "Call",
+        "clave": "t273"
+      },
+      "correoBoton": {
+        "es": "Correo",
+        "en": "Email",
+        "clave": "t274"
+      }
+    },
+    "clip": {
+      "es": "Clip de la obra",
+      "en": "Job clip",
+      "clave": "t301"
+    },
+    "cerrar": {
+      "es": "Cerrar",
+      "en": "Close",
+      "clave": "t302"
+    }
+  },
+  "contactoFijo": {
+    "soloLectura": true,
+    "telefonos": [
+      "653 393 449",
+      "675 340 009"
+    ],
+    "telefonoLlamadas": "675 340 009",
+    "whatsapp": "653 393 449",
+    "correo": "hiromiglobal.sl@gmail.com",
+    "direccion": "Calle Juan de Coca 98, Marbella, España",
+    "empresa": "HIROMI GLOBAL PROJECTS S.L.",
+    "interlocutora": "Vanessa Carmona, Directora General"
+  },
+  "medios": [
+    {
+      "id": "hero",
+      "etiqueta": "Foto de portada",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/hero.jpg",
+      "familiaJpg": [
+        "assets/hero.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/hero.webp",
+        "assets/hero.avif"
+      ],
+      "ancho": 1024,
+      "alto": 1024,
+      "ratioEsperado": "1:1",
+      "textoClave": "t18",
+      "nota": "Se sustituye el archivo en la misma ruta: la posición, el tamaño, el recorte y el marco no cambian."
+    },
+    {
+      "id": "equipo",
+      "etiqueta": "Equipo trabajando (Quiénes somos / Proyectos)",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/equipo-trabajando-900.jpg",
+      "familiaJpg": [
+        "assets/equipo-trabajando-900.jpg",
+        "assets/equipo-trabajando-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/equipo-trabajando-900.webp",
+        "assets/equipo-trabajando-1600.webp",
+        "assets/equipo-trabajando-900.avif",
+        "assets/equipo-trabajando-1600.avif"
+      ],
+      "ancho": 1600,
+      "alto": 1200,
+      "ratioEsperado": "4:3",
+      "textoClave": "t177"
+    },
+    {
+      "id": "obra-marbella",
+      "etiqueta": "Obra en Marbella",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-marbella-900.jpg",
+      "familiaJpg": [
+        "assets/obra-marbella-900.jpg",
+        "assets/obra-marbella-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-marbella-900.webp",
+        "assets/obra-marbella-1600.webp"
+      ],
+      "ancho": 1600,
+      "alto": 1200,
+      "ratioEsperado": "4:3",
+      "textoClave": "t179"
+    },
+    {
+      "id": "obra-vivienda",
+      "etiqueta": "Edificio residencial al atardecer",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-vivienda-900.jpg",
+      "familiaJpg": [
+        "assets/obra-vivienda-900.jpg",
+        "assets/obra-vivienda-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-vivienda-900.webp",
+        "assets/obra-vivienda-1600.webp"
+      ],
+      "ancho": 1600,
+      "alto": 1200,
+      "ratioEsperado": "4:3",
+      "textoClave": "t180"
+    },
+    {
+      "id": "obra-1",
+      "etiqueta": "Proyecto 1 — Fachada con andamio",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-1-900.jpg",
+      "familiaJpg": [
+        "assets/obra-1-900.jpg",
+        "assets/obra-1-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-1-900.webp",
+        "assets/obra-1-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t181"
+    },
+    {
+      "id": "obra-2",
+      "etiqueta": "Proyecto 2 — Estructura con andamiaje",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-2-900.jpg",
+      "familiaJpg": [
+        "assets/obra-2-900.jpg",
+        "assets/obra-2-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-2-900.webp",
+        "assets/obra-2-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t182"
+    },
+    {
+      "id": "obra-3",
+      "etiqueta": "Proyecto 3 — Armado de pilares",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-3-900.jpg",
+      "familiaJpg": [
+        "assets/obra-3-900.jpg",
+        "assets/obra-3-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-3-900.webp",
+        "assets/obra-3-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t183"
+    },
+    {
+      "id": "obra-4",
+      "etiqueta": "Proyecto 4 — Edificio en cerramiento",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-4-900.jpg",
+      "familiaJpg": [
+        "assets/obra-4-900.jpg",
+        "assets/obra-4-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-4-900.webp",
+        "assets/obra-4-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t184"
+    },
+    {
+      "id": "obra-5",
+      "etiqueta": "Proyecto 5 — Armado de cimentación",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-5-900.jpg",
+      "familiaJpg": [
+        "assets/obra-5-900.jpg",
+        "assets/obra-5-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-5-900.webp",
+        "assets/obra-5-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t185"
+    },
+    {
+      "id": "obra-6",
+      "etiqueta": "Proyecto 6 — Edificio con encofrado",
+      "tipo": "imagen",
+      "rutaPrincipal": "assets/obra-6-900.jpg",
+      "familiaJpg": [
+        "assets/obra-6-900.jpg",
+        "assets/obra-6-1600.jpg"
+      ],
+      "variantesAEliminar": [
+        "assets/obra-6-900.webp",
+        "assets/obra-6-1600.webp"
+      ],
+      "ancho": 900,
+      "alto": 1100,
+      "ratioEsperado": "9:11",
+      "textoClave": "t186"
+    },
+    {
+      "id": "video-obra",
+      "etiqueta": "Vídeo de la obra (clip)",
+      "tipo": "video",
+      "rutaPrincipal": "assets/obra-hiromi.mp4",
+      "familiaJpg": [],
+      "variantesAEliminar": [],
+      "ancho": 1280,
+      "alto": 720,
+      "ratioEsperado": "16:9",
+      "textoClave": "t178",
+      "poster": "assets/obra-hiromi-poster.jpg",
+      "nota": "El vídeo se sustituye en la misma ruta; el reproductor, su tamaño y su marco no cambian."
+    }
+  ],
+  "menu": {
+    "navegacion": {
+      "quienesSomos": {
+        "es": "Quiénes somos",
+        "en": "Who we are",
+        "clave": "t5"
+      },
+      "servicios": {
+        "es": "Servicios",
+        "en": "Services",
+        "clave": "t6"
+      },
+      "preguntas": {
+        "es": "Preguntas",
+        "en": "Questions",
+        "clave": "t7"
+      },
+      "equipo": {
+        "es": "Equipo",
+        "en": "Team",
+        "clave": "t8"
+      },
+      "valor": {
+        "es": "Valor",
+        "en": "Value",
+        "clave": "t9"
+      },
+      "resenas": {
+        "es": "Reseñas",
+        "en": "Reviews",
+        "clave": "t10"
+      },
+      "contacto": {
+        "es": "Contacto",
+        "en": "Contact",
+        "clave": "t11"
+      }
+    },
+    "apariencia": {
+      "claro": {
+        "es": "Claro",
+        "en": "Light",
+        "clave": "t12"
+      },
+      "oscuro": {
+        "es": "Oscuro",
+        "en": "Dark",
+        "clave": "t13"
+      },
+      "sistema": {
+        "es": "Sistema",
+        "en": "System",
+        "clave": "t14"
+      }
+    },
+    "menuLateral": {
+      "inicio": {
+        "es": "Inicio",
+        "en": "Home",
+        "clave": "t285"
+      },
+      "quienesSomos": {
+        "es": "Quiénes somos",
+        "en": "Who we are",
+        "clave": "t286"
+      },
+      "servicios": {
+        "es": "Servicios",
+        "en": "Services",
+        "clave": "t287"
+      },
+      "preguntas": {
+        "es": "Preguntas",
+        "en": "Questions",
+        "clave": "t288"
+      },
+      "equipo": {
+        "es": "Equipo",
+        "en": "Team",
+        "clave": "t289"
+      },
+      "proyectos": {
+        "es": "Proyectos",
+        "en": "Projects",
+        "clave": "t290"
+      },
+      "valor": {
+        "es": "Valor",
+        "en": "Value",
+        "clave": "t291"
+      },
+      "curso": {
+        "es": "Curso PRL",
+        "en": "H&S course",
+        "clave": "t292"
+      },
+      "resenas": {
+        "es": "Reseñas",
+        "en": "Reviews",
+        "clave": "t293"
+      },
+      "contacto": {
+        "es": "Contacto",
+        "en": "Contact",
+        "clave": "t294"
+      },
+      "apariencia": {
+        "es": "Apariencia",
+        "en": "Appearance",
+        "clave": "t295"
+      },
+      "rendimiento": {
+        "es": "Rendimiento",
+        "en": "Performance",
+        "clave": "t299"
+      },
+      "reducirMovimiento": {
+        "es": "Reducir movimiento",
+        "en": "Reduce motion",
+        "clave": "t300"
+      }
+    },
+    "pie": {
+      "contacto": {
+        "es": "Contacto",
+        "en": "Contact",
+        "clave": "t275"
+      },
+      "llamadas": {
+        "es": "Llamadas",
+        "en": "Calls",
+        "clave": "t276"
+      },
+      "correo": {
+        "es": "Correo",
+        "en": "Email",
+        "clave": "t277"
+      },
+      "direccion": {
+        "es": "Dirección",
+        "en": "Address",
+        "clave": "t278"
+      },
+      "informacion": {
+        "es": "Información",
+        "en": "Information",
+        "clave": "t279"
+      },
+      "avisoLegal": {
+        "es": "Aviso legal",
+        "en": "Legal notice",
+        "clave": "t280"
+      },
+      "privacidad": {
+        "es": "Política de privacidad",
+        "en": "Privacy policy",
+        "clave": "t281"
+      },
+      "terminos": {
+        "es": "Términos y condiciones",
+        "en": "Terms of use",
+        "clave": "t282"
+      },
+      "cookies": {
+        "es": "Política de cookies",
+        "en": "Cookie policy",
+        "clave": "t283"
+      },
+      "derechos": {
+        "es": "Todos los derechos reservados",
+        "en": "All rights reserved",
+        "clave": "t284"
+      }
+    }
+  },
+  "serviciosEtiquetas": {
+    "seccion": {
+      "es": "Servicios",
+      "en": "Services",
+      "clave": "t40"
+    },
+    "titulo": {
+      "es": "Qué podemos hacer",
+      "en": "What we can do",
+      "clave": "t41"
+    },
+    "intro": {
+      "es": "Siete líneas de trabajo, coordinadas por un mismo interlocutor.",
+      "en": "Seven lines of work, coordinated by a single point of contact.",
+      "clave": "t42"
+    },
+    "verDetalle": {
+      "es": "Ver el detalle",
+      "en": "See the detail",
+      "clave": "t47"
+    },
+    "incluye": {
+      "es": "Incluye",
+      "en": "Includes",
+      "clave": "t48"
+    },
+    "espacios": {
+      "es": "Espacios",
+      "en": "Spaces",
+      "clave": "t50"
+    }
+  },
+  "maquinaria": {
+    "titulo": {
+      "es": "Obra",
+      "en": "Site",
+      "clave": "t134"
+    },
+    "subtitulo": {
+      "es": "Maquinaria de obra",
+      "en": "Site machinery",
+      "clave": "t135"
+    },
+    "items": [
+      {
+        "es": "Excavadora",
+        "en": "Excavator",
+        "clave": "t136"
+      },
+      {
+        "es": "Bulldozer",
+        "en": "Bulldozer",
+        "clave": "t137"
+      },
+      {
+        "es": "Retroexcavadora",
+        "en": "Backhoe loader",
+        "clave": "t138"
+      },
+      {
+        "es": "Grúa de demolición",
+        "en": "Demolition crane",
+        "clave": "t139"
+      },
+      {
+        "es": "Volquete",
+        "en": "Dump truck",
+        "clave": "t140"
+      },
+      {
+        "es": "Hormigonera",
+        "en": "Concrete mixer",
+        "clave": "t141"
+      }
+    ]
+  },
+  "preguntas": {
+    "seccion": {
+      "es": "Preguntas",
+      "en": "Questions",
+      "clave": "t148"
+    },
+    "titulo": {
+      "es": "Antes de escribirnos",
+      "en": "Before you write",
+      "clave": "t149"
+    },
+    "items": [
+      {
+        "pregunta": {
+          "es": "¿El presupuesto obliga a contratar?",
+          "en": "Does the quote oblige you to go ahead?",
+          "clave": "t150"
+        },
+        "respuesta": {
+          "es": "No. El presupuesto es para que usted decida con calma. Le orientamos sin compromiso por WhatsApp al 653 393 449, por teléfono al 675 340 009 o por correo a hiromiglobal.sl@gmail.com. El trabajo solo empieza cuando usted lo confirma, y un mismo interlocutor, Vanessa Carmona, sigue la consulta.",
+          "en": "No. The quote is so you can decide in your own time. We advise you with no obligation on WhatsApp at 653 393 449, by phone on 675 340 009 or by email at hiromiglobal.sl@gmail.com. The work starts only when you confirm it, and one point of contact, Vanessa Carmona, follows the enquiry.",
+          "clave": "t151"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Qué zona cubren?",
+          "en": "Which area do you cover?",
+          "clave": "t152"
+        },
+        "respuesta": {
+          "es": "Trabajamos en Marbella y en la Costa del Sol: viviendas, villas, apartamentos, locales y espacios empresariales. La oficina publicada está en Calle Juan de Coca 98, Marbella. Si su dirección está en esa zona, escríbanos y le decimos cómo seguir.",
+          "en": "We work in Marbella and on the Costa del Sol: homes, villas, apartments, premises and business spaces. The published office is at Calle Juan de Coca 98, Marbella. If your address is in that area, write to us and we will tell you how to proceed.",
+          "clave": "t153"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿En qué idiomas atienden?",
+          "en": "Which languages do you use?",
+          "clave": "t154"
+        },
+        "respuesta": {
+          "es": "Le atendemos en español y en inglés, en la web y en el contacto directo. Puede cambiar el idioma con el botón de bandera de la cabecera. El mismo equipo sigue su consulta en el idioma que usted elija, por WhatsApp, por teléfono o por correo.",
+          "en": "We answer in Spanish and in English, on the site and in direct contact. You can change the language with the flag button in the header. The same team follows your enquiry in the language you choose, by WhatsApp, phone or email.",
+          "clave": "t155"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Cómo les escribo por WhatsApp?",
+          "en": "How do I message you on WhatsApp?",
+          "clave": "t156"
+        },
+        "respuesta": {
+          "es": "Use el botón verde de esta página o escriba al 653 393 449. Se abre una conversación de WhatsApp con un texto de partida. Si prefiere llamar, el teléfono es el 675 340 009. También puede escribir a hiromiglobal.sl@gmail.com. El primer contacto es Vanessa Carmona.",
+          "en": "Use the green button on this page or message 653 393 449. A WhatsApp conversation opens with a starting line. If you prefer to call, the number is 675 340 009. You can also write to hiromiglobal.sl@gmail.com. The first contact is Vanessa Carmona.",
+          "clave": "t157"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Qué reformas hacen?",
+          "en": "What renovations do you do?",
+          "clave": "t158"
+        },
+        "respuesta": {
+          "es": "Hacemos reformas de viviendas, locales comerciales y espacios empresariales. El trabajo puede reunir albañilería, instalaciones, cocina, baños y pintura, según lo que usted necesite. Un mismo interlocutor coordina esas líneas y el presupuesto no obliga a contratar.",
+          "en": "We renovate homes, commercial premises and business spaces. The job can bring together masonry, services, kitchen, bathrooms and paint, according to what you need. One point of contact coordinates those lines, and the quote does not oblige you to go ahead.",
+          "clave": "t159"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Qué es la limpieza de fin de obra?",
+          "en": "What is post-construction cleaning?",
+          "clave": "t160"
+        },
+        "respuesta": {
+          "es": "Es la limpieza profunda después de una reforma o de una obra. Se retira el polvo de obra y los restos, y se limpian cristales, carpinterías, cocina y baños. El espacio se entrega listo para su uso, con el mismo equipo que hizo el trabajo.",
+          "en": "It is the deep clean after a renovation or a build. Building dust and leftover material are cleared, and glass, joinery, kitchen and bathrooms are cleaned. The space is handed over ready to use, by the same team that did the work.",
+          "clave": "t161"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Hay un solo interlocutor?",
+          "en": "Is there one point of contact?",
+          "clave": "t162"
+        },
+        "respuesta": {
+          "es": "Sí. Construcción, reformas, pintura, suministro de personal, limpieza turística, limpieza de fin de obra y montaje de muebles los coordina un mismo interlocutor. Usted no tiene que hablar con un responsable distinto para cada línea. El contacto de partida es Vanessa Carmona.",
+          "en": "Yes. Construction, renovation, painting, staff supply, holiday-rental cleaning, post-construction cleaning and furniture assembly are coordinated by one point of contact. You do not have to speak to a different person for each line. The first contact is Vanessa Carmona.",
+          "clave": "t163"
+        }
+      },
+      {
+        "pregunta": {
+          "es": "¿Dónde están?",
+          "en": "Where are you?",
+          "clave": "t164"
+        },
+        "respuesta": {
+          "es": "La oficina publicada está en Calle Juan de Coca 98, Marbella, España. La zona de trabajo es Marbella y la Costa del Sol. Para llegar, use el enlace «Cómo llegar» de la sección de contacto. También puede escribir por WhatsApp al 653 393 449 o llamar al 675 340 009.",
+          "en": "The published office is at Calle Juan de Coca 98, Marbella, Spain. The working area is Marbella and the Costa del Sol. For directions, use the link in the contact section. You can also message WhatsApp on 653 393 449 or call 675 340 009.",
+          "clave": "t165"
+        }
+      }
+    ]
+  },
+  "confianza": {
+    "compartir": {
+      "es": "Compartir",
+      "en": "Share",
+      "clave": "t202"
+    },
+    "enlaceCopiado": {
+      "es": "Enlace copiado",
+      "en": "Link copied",
+      "clave": "t203"
+    },
+    "serviciosIntegrales": {
+      "es": "Servicios integrales",
+      "en": "Integral services",
+      "clave": "t204"
+    },
+    "idiomas": {
+      "es": "Idiomas, ES y EN",
+      "en": "Languages, ES and EN",
+      "clave": "t205"
+    },
+    "zona": {
+      "es": "Zona de trabajo",
+      "en": "Where we work",
+      "clave": "t206"
+    },
+    "presupuesto": {
+      "es": "Presupuesto directo",
+      "en": "Direct quote",
+      "clave": "t207"
+    },
+    "webSegura": {
+      "es": "Web segura",
+      "en": "Secure browsing",
+      "clave": "t208"
+    },
+    "cifrada": {
+      "es": "Conexión cifrada (HTTPS) y navegación segura.",
+      "en": "Encrypted connection (HTTPS) and safe browsing.",
+      "clave": "t209"
+    },
+    "sinCookies": {
+      "es": "Navegación sin cookies de seguimiento.",
+      "en": "Browsing without tracking cookies.",
+      "clave": "t210"
+    },
+    "contactoDirecto": {
+      "es": "Contacto directo por WhatsApp, teléfono y correo.",
+      "en": "Direct contact by WhatsApp, phone and email.",
+      "clave": "t211"
+    },
+    "empresa": {
+      "es": "HIROMI GLOBAL PROJECTS S.L., en Marbella.",
+      "en": "HIROMI GLOBAL PROJECTS S.L., in Marbella.",
+      "clave": "t212"
+    }
+  },
+  "actividad": {
+    "titulo": {
+      "es": "Actividad",
+      "en": "Activity",
+      "clave": "t213"
+    },
+    "subtitulo": {
+      "es": "La web en movimiento",
+      "en": "The site in motion",
+      "clave": "t214"
+    },
+    "visitasHoy": {
+      "es": "Visitas de hoy",
+      "en": "Visits today",
+      "clave": "t215"
+    },
+    "visitasTotal": {
+      "es": "Visitas en total",
+      "en": "Visits in total",
+      "clave": "t216"
+    },
+    "llamadas": {
+      "es": "Llamadas",
+      "en": "Calls",
+      "clave": "t217"
+    },
+    "resenas": {
+      "es": "Reseñas",
+      "en": "Reviews",
+      "clave": "t218"
+    },
+    "media": {
+      "es": "Media",
+      "en": "Average",
+      "clave": "t219"
+    },
+    "idiomas": {
+      "es": "Idiomas",
+      "en": "Languages",
+      "clave": "t221"
+    },
+    "zona": {
+      "es": "Zona",
+      "en": "Area",
+      "clave": "t222"
+    }
+  },
+  "formacion": {
+    "seccion": {
+      "es": "Formación",
+      "en": "Training",
+      "clave": "t223"
+    },
+    "titulo": {
+      "es": "Curso recomendado: Prevención de Riesgos Laborales – Albañilería (20 h)",
+      "en": "Recommended course: Occupational risk prevention – Bricklaying (20 h)",
+      "clave": "t224"
+    },
+    "texto": {
+      "es": "En albañilería, la prevención evita golpes, cortes y caídas en el tajo. Este curso de 20 horas trata el equipo que recoge el material: casco, vallas y señalización de obra, y guantes de protección mecánica y térmica con marcado CE.",
+      "en": "On a bricklaying job, prevention avoids knocks, cuts and falls. This 20-hour course covers the equipment in the material: a hard hat, barriers and site signage, and mechanical and thermal protective gloves with the CE mark.",
+      "clave": "t225"
+    },
+    "cta": {
+      "es": "Infórmese por WhatsApp",
+      "en": "Ask on WhatsApp",
+      "clave": "t226"
+    }
+  },
+  "resenas": {
+    "seccion": {
+      "es": "Reseñas",
+      "en": "Reviews",
+      "clave": "t227"
+    },
+    "titulo": {
+      "es": "Calificaciones y opiniones",
+      "en": "Ratings and reviews",
+      "clave": "t228"
+    },
+    "primera": {
+      "es": "Sea el primero en dejar su reseña.",
+      "en": "Be the first to leave your review.",
+      "clave": "t229"
+    },
+    "verTodas": {
+      "es": "Ver todas las opiniones",
+      "en": "See all reviews",
+      "clave": "t230"
+    },
+    "estrellas": {
+      "es": "Pulse una estrella",
+      "en": "Choose a star",
+      "clave": "t231"
+    },
+    "nombre": {
+      "es": "Nombre",
+      "en": "Name",
+      "clave": "t232"
+    },
+    "servicio": {
+      "es": "Servicio, si quiere indicarlo",
+      "en": "Service, if you want to say",
+      "clave": "t233"
+    },
+    "comentario": {
+      "es": "Comentario",
+      "en": "Comment",
+      "clave": "t241"
+    },
+    "enviar": {
+      "es": "Enviar reseña",
+      "en": "Send review",
+      "clave": "t242"
+    }
+  },
+  "calculadora": {
+    "titulo": {
+      "es": "Tu proyecto",
+      "en": "Your project",
+      "clave": "t243"
+    },
+    "subtitulo": {
+      "es": "Calcula tu proyecto",
+      "en": "Plan your project",
+      "clave": "t244"
+    },
+    "texto": {
+      "es": "Mueve el deslizador y marca lo que necesitas. No es un precio: el presupuesto se hace con visita, sin compromiso.",
+      "en": "Move the slider and tick what you need. This is not a price: the quote is made after a visit, with no obligation.",
+      "clave": "t245"
+    },
+    "superficie": {
+      "es": "Superficie aproximada",
+      "en": "Approximate area",
+      "clave": "t246"
+    },
+    "pedirVisita": {
+      "es": "Pedir visita y presupuesto",
+      "en": "Ask for a visit and a quote",
+      "clave": "t254"
+    },
+    "tamanoPequeno": {
+      "es": "un espacio pequeño",
+      "en": "a small space",
+      "clave": "calc-size-small"
+    },
+    "tamanoMediano": {
+      "es": "un espacio mediano",
+      "en": "a medium-sized space",
+      "clave": "calc-size-medium"
+    },
+    "tamanoGrande": {
+      "es": "un espacio grande",
+      "en": "a large space",
+      "clave": "calc-size-large"
+    },
+    "sinLineas": {
+      "es": "sin líneas marcadas",
+      "en": "no lines selected",
+      "clave": "calc-none"
+    },
+    "primerPaso": {
+      "es": "Primer paso: visita y presupuesto sin compromiso.",
+      "en": "First step: a visit and a quote with no obligation.",
+      "clave": "calc-first"
+    }
+  },
+  "zona": {
+    "titulo": {
+      "es": "Zona de trabajo",
+      "en": "Working area",
+      "clave": "t255"
+    },
+    "marbella": {
+      "es": "Zona de trabajo: Marbella y la Costa del Sol. Oficina en Calle Juan de Coca 98, Marbella. Un solo interlocutor coordina el trabajo.",
+      "en": "Working area: Marbella and the Costa del Sol. Office at Calle Juan de Coca 98, Marbella. One point of contact coordinates the work.",
+      "clave": "zone-marbella"
+    },
+    "costa": {
+      "es": "Costa del Sol: de Marbella a Málaga, con un solo interlocutor para todo el proyecto.",
+      "en": "Costa del Sol: from Marbella to Málaga, with one point of contact for the whole project.",
+      "clave": "zone-costa"
+    },
+    "estepona": {
+      "es": "Estepona: reformas, pintura y limpieza con equipo propio en la zona.",
+      "en": "Estepona: renovations, painting and cleaning with our own team in the area.",
+      "clave": "zone-estepona"
+    },
+    "fuengirola": {
+      "es": "Fuengirola: limpieza turística y mantenimiento de alojamientos y locales.",
+      "en": "Fuengirola: holiday-rental cleaning and maintenance for homes and premises.",
+      "clave": "zone-fuengirola"
+    },
+    "mijas": {
+      "es": "Mijas: obra, reformas y montaje de muebles en viviendas y locales.",
+      "en": "Mijas: building, renovations and furniture assembly for homes and premises.",
+      "clave": "zone-mijas"
+    },
+    "benalmadena": {
+      "es": "Benalmádena: limpieza y preparación de apartamentos turísticos y villas.",
+      "en": "Benalmádena: cleaning and preparation of tourist apartments and villas.",
+      "clave": "zone-benalmadena"
+    }
+  },
+  "masTextos": {
+    "combinar": {
+      "es": "Cada servicio se puede combinar con los demás: una reforma puede incluir pintura y limpieza final, y una obra nueva, el montaje de los muebles. Lo coordinamos todo con un solo interlocutor, para que no tenga que hablar con varias empresas.",
+      "en": "Each service can be combined with the others: a refurbishment can include painting and a final clean, and a new build can include furniture assembly. We coordinate it all with a single point of contact, so you do not have to deal with several companies.",
+      "clave": "t410"
+    },
+    "cambios": {
+      "es": "Si algo cambia durante el trabajo, lo hablamos antes de seguir: el presupuesto no se mueve sin avisar y la entrega se revisa con usted en el propio espacio.",
+      "en": "If anything changes during the work, we talk it through before carrying on: the quote does not move without warning, and handover is checked with you in the space itself.",
+      "clave": "t411"
+    },
+    "fotosReales": {
+      "es": "Las fotos son de trabajos reales: viviendas, locales, alojamientos turísticos y espacios industriales, además de la limpieza y el clip de una obra en marcha.",
+      "en": "The photos show real jobs: homes, commercial premises, tourist accommodation and industrial spaces, plus cleaning work and a clip of a job in progress.",
+      "clave": "t412"
+    },
+    "formaTrabajar": {
+      "es": "Trabajamos sobre todo en Marbella y la Costa del Sol, con equipos propios y colaboradores de confianza, y con la misma forma de trabajar en cada proyecto: clara, ordenada y con un solo interlocutor.",
+      "en": "We work mainly in Marbella and on the Costa del Sol, with our own teams and trusted collaborators, and with the same way of working on every project: clear, orderly, and with a single point of contact.",
+      "clave": "t413"
+    }
+  }
+}

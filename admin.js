@@ -1,0 +1,813 @@
+/* Hiromi Global — cliente del panel privado (/editar).
+ * Sin rastreadores ni recursos externos.
+ * Sesión: NO se cierra sola y NO caduca. Token sin caducidad en
+ * localStorage del dispositivo (sobrevive a cerrar la pestaña y el
+ * navegador). Tras 15 min sin tocar nada, la pantalla se BLOQUEA
+ * (no se cierra la sesión): para seguir editando basta la huella o el
+ * rostro del dispositivo. La contraseña es solo el respaldo si la llave
+ * falla: se pone una sola vez al crear la cuenta y el panel NUNCA la
+ * guarda en el dispositivo; Luis la guarda en el gestor de contraseñas
+ * del sistema de su teléfono. La llave que el sistema sí guarda es la
+ * passkey (huella/rostro/PIN/patrón del dispositivo).
+ * Primera cuenta: Luis la crea ÉL MISMO en /editar (ID + contraseña +
+ * repetir). Mientras no haya ninguna cuenta, /editar muestra esa
+ * pantalla; en cuanto existe una, solo queda el portal de entrada y
+ * nadie puede registrarse solo desde fuera, aunque tenga el enlace.
+ */
+(function () {
+  'use strict';
+  var API = '/api/admin.js';
+  var SESION_KEY = 'hiromi-panel-token';
+  var ID_KEY = 'hiromi-panel-usuario';
+  var INACTIVIDAD_MS = 15 * 60 * 1000; // 15 min sin tocar nada -> bloqueo con biometría
+  var RENOVAR_MS = 30 * 60 * 1000;     // renovar el token cada 30 min de uso
+  var contenido = null;      // contenido.json cargado del servidor
+  var sesion = null;         // { usuario, rol }
+  var preToken2fa = null;
+  var bloqueado = false;
+  var temporizadorBloqueo = null;
+  var ultimoRenovar = 0;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function mensaje(html, clase) {
+    var m = $('mensaje'); if (!m) return;
+    m.innerHTML = html ? '<div class="' + (clase || 'ok') + '">' + html + '</div>' : '';
+  }
+  function leerLocal(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function escribirLocal(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function borrarLocal(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  function token() { return leerLocal(SESION_KEY); }
+  function guardarToken(t) { escribirLocal(SESION_KEY, t); }
+  function borrarToken() { borrarLocal(SESION_KEY); }
+  function guardarId(u) { if (u) escribirLocal(ID_KEY, u); }
+
+  async function llamar(accion, extra) {
+    var cuerpo = Object.assign({ accion: accion, token: token() }, extra || {});
+    var r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+    var j = await r.json().catch(function () { return { ok: false, error: 'Respuesta no válida del servidor.' }; });
+    if (!r.ok && !j.error) j.error = 'Error ' + r.status;
+    if (r.status === 401) { borrarToken(); mostrarLogin('Tu sesión caducó. Vuelve a entrar.'); }
+    return j;
+  }
+
+  /* ---------------- ojito: mostrar / ocultar contraseña ---------------- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-ojo]');
+    if (!b) return;
+    var input = $(b.getAttribute('data-ojo'));
+    if (!input) return;
+    var mostrar = input.type === 'password';
+    input.type = mostrar ? 'text' : 'password';
+    b.setAttribute('aria-pressed', mostrar ? 'true' : 'false');
+    b.textContent = mostrar ? '🙈' : '👁';
+    input.focus();
+  });
+
+  /* ------------------------------ login ------------------------------ */
+  function mostrarLogin(error) {
+    $('pantalla-login').classList.remove('oculto');
+    $('pantalla-crear-primera').classList.add('oculto');
+    $('pantalla-panel').classList.add('oculto');
+    $('pantalla-bloqueo').classList.add('oculto');
+    $('quien').classList.add('oculto');
+    var guardado = leerLocal(ID_KEY);
+    if (guardado && !$('login-usuario').value) $('login-usuario').value = guardado;
+    if (error) { var el = $('login-error'); el.textContent = error; el.classList.remove('oculto'); }
+  }
+  /* Primera cuenta: solo si todavía no hay ninguna. En cuanto existe una,
+   * esta pantalla desaparece y /editar solo muestra el portal de entrada. */
+  var tokenPrimera = null;
+  function mostrarCrearPrimera() {
+    $('pantalla-crear-primera').classList.remove('oculto');
+    $('pantalla-login').classList.add('oculto');
+    $('pantalla-panel').classList.add('oculto');
+    $('pantalla-bloqueo').classList.add('oculto');
+    $('quien').classList.add('oculto');
+  }
+  function mostrarPanel() {
+    $('pantalla-login').classList.add('oculto');
+    $('pantalla-crear-primera').classList.add('oculto');
+    $('pantalla-bloqueo').classList.add('oculto');
+    $('pantalla-panel').classList.remove('oculto');
+    $('quien').classList.remove('oculto');
+    $('quien-texto').textContent = sesion.usuario + ' · ' + (sesion.rol === 'maestro' ? 'maestro' : 'editor');
+    var esMaestro = sesion.rol === 'maestro';
+    $('pestana-usuarios').classList.toggle('oculto', !esMaestro);
+    $('caja-2fa-ajustes').classList.toggle('oculto', !esMaestro);
+    armarBloqueo();
+    cargarContenido();
+  }
+  /* ---------- Bloqueo con biometría (en vez de cerrar sesión) ----------
+   * Tras 15 min sin tocar el panel, la pantalla se bloquea pero la sesión
+   * SIGUE VIVA y los cambios sin guardar SIGUEN EN MEMORIA. Para seguir,
+   * basta la huella/rostro del dispositivo; si la llave falla, la
+   * contraseña guardada es el respaldo. */
+  function armarBloqueo() {
+    if (temporizadorBloqueo) clearTimeout(temporizadorBloqueo);
+    temporizadorBloqueo = setTimeout(bloquearPantalla, INACTIVIDAD_MS);
+  }
+  function actividad() {
+    if (bloqueado) return;
+    armarBloqueo();
+    var ahora = Date.now();
+    if (ahora - ultimoRenovar > RENOVAR_MS) {
+      ultimoRenovar = ahora;
+      llamar('renovarSesion', {}).then(function (j) { if (j.ok && j.token) guardarToken(j.token); }).catch(function () {});
+    }
+  }
+  ['click', 'keydown', 'input', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, actividad, { passive: true });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) actividad();
+  });
+  function bloquearPantalla() {
+    if (!sesion || bloqueado) return;
+    bloqueado = true;
+    $('bloqueo-usuario').textContent = sesion.usuario;
+    $('bloqueo-error').classList.add('oculto');
+    $('bloqueo-pass').classList.add('oculto');
+    $('pantalla-bloqueo').classList.remove('oculto');
+    $('pantalla-panel').classList.add('oculto');
+  }
+  async function desbloquearConPasskey() {
+    var err = $('bloqueo-error'); err.classList.add('oculto');
+    var j = await entrarConPasskey(sesion.usuario, err);
+    if (!j) return;
+    guardarToken(j.token); sesion = { usuario: j.usuario, rol: j.rol };
+    bloqueado = false;
+    $('pantalla-bloqueo').classList.add('oculto');
+    $('pantalla-panel').classList.remove('oculto');
+    armarBloqueo();
+  }
+  $('btn-desbloquear-bio').addEventListener('click', desbloquearConPasskey);
+  $('btn-bloquear').addEventListener('click', bloquearPantalla);
+  $('btn-bloqueo-pass').addEventListener('click', function () {
+    $('bloqueo-pass').classList.remove('oculto');
+    $('bloqueo-contrasena').focus();
+  });
+  $('form-bloqueo').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('bloqueo-error'); err.classList.add('oculto');
+    var j = await llamar('login', { usuario: sesion.usuario, contrasena: $('bloqueo-contrasena').value, token: '' });
+    if (!j.ok) { err.textContent = j.error || 'Contraseña incorrecta.'; err.classList.remove('oculto'); return; }
+    if (j.requiere2fa) { err.textContent = 'Tienes la doble seguridad activa: entra desde la pantalla de inicio con tu contraseña y el código.'; err.classList.remove('oculto'); return; }
+    guardarToken(j.token); sesion = { usuario: j.usuario, rol: j.rol };
+    bloqueado = false;
+    $('form-bloqueo').reset();
+    $('pantalla-bloqueo').classList.add('oculto');
+    $('pantalla-panel').classList.remove('oculto');
+    armarBloqueo();
+  });
+  /* Cerrar sesión en ESTE dispositivo: solo a propósito, desde Seguridad.
+   * No es lo normal: lo normal es bloquear con biometría y seguir. */
+  var btnCerrar = $('btn-cerrar-sesion');
+  if (btnCerrar) btnCerrar.addEventListener('click', function () {
+    if (!confirm('¿Cerrar la sesión en este dispositivo? Tendrás que volver a entrar con tu ID y tu huella/rostro o contraseña.')) return;
+    borrarToken(); sesion = null; bloqueado = false;
+    if (temporizadorBloqueo) clearTimeout(temporizadorBloqueo);
+    location.reload();
+  });
+  $('form-login').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var usuario = $('login-usuario').value.trim();
+    var contrasena = $('login-contrasena').value;
+    var err = $('login-error'); err.classList.add('oculto');
+    var j = await llamar('login', { usuario: usuario, contrasena: contrasena, token: '' });
+    if (!j.ok) { err.textContent = j.error || 'No se pudo entrar.'; err.classList.remove('oculto'); return; }
+    if (j.requiere2fa) {
+      preToken2fa = j.preToken;
+      $('caja-2fa').classList.remove('oculto');
+      $('codigo-2fa').focus();
+      return;
+    }
+    guardarToken(j.token); guardarId(j.usuario); sesion = { usuario: j.usuario, rol: j.rol };
+    mostrarPanel();
+  });
+  /* Crear la PRIMERA cuenta (maestro): Luis mismo, en /editar. ID +
+   * contraseña + repetir contraseña, con ojito en cada una. Al crearla
+   * sale el check verde de que se creó y se guardó todo, y el botón para
+   * entrar al panel. Esta pantalla solo existe mientras no haya cuentas. */
+  $('form-primera').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('primera-error'), ok = $('primera-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    $('caja-primera-entrar').classList.add('oculto');
+    var id = $('primera-id').value.trim();
+    var p1 = $('primera-pass').value, p2 = $('primera-pass2').value;
+    if (p1 !== p2) { err.textContent = 'Las contraseñas no coinciden. Escríbelas otra vez (puedes usar el ojo 👁 para verlas).'; err.classList.remove('oculto'); return; }
+    if (p1.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; err.classList.remove('oculto'); return; }
+    var j = await llamar('crearPrimeraCuenta', { usuario: id, contrasena: p1, repetirContrasena: p2, token: '' });
+    if (!j.ok) { err.textContent = j.error || 'No se pudo crear la cuenta.'; err.classList.remove('oculto'); return; }
+    tokenPrimera = j;
+    ok.innerHTML = '✓ <strong>Cuenta creada.</strong> Tu cuenta <strong>' + esc(j.usuario) + '</strong> se creó y se guardó todo correctamente. Ya eres el maestro del panel: tu cuenta y tus datos no caducan.';
+    ok.classList.remove('oculto');
+    $('caja-primera-entrar').classList.remove('oculto');
+    $('form-primera').reset();
+  });
+  $('btn-primera-entrar').addEventListener('click', function () {
+    if (!tokenPrimera) return;
+    guardarToken(tokenPrimera.token); guardarId(tokenPrimera.usuario);
+    sesion = { usuario: tokenPrimera.usuario, rol: tokenPrimera.rol };
+    tokenPrimera = null;
+    mostrarPanel();
+  });
+  $('btn-2fa').addEventListener('click', async function () {
+    var codigo = $('codigo-2fa').value.trim();
+    var j = await llamar('login2fa', { preToken: preToken2fa, codigo: codigo, token: '' });
+    if (!j.ok) { var err = $('login-error'); err.textContent = j.error; err.classList.remove('oculto'); return; }
+    guardarToken(j.token); guardarId(j.usuario); sesion = { usuario: j.usuario, rol: j.rol };
+    mostrarPanel();
+  });
+  /* Entrar con solo el ID + la llave del dispositivo (huella/rostro).
+   * No pide contraseña: el sistema del dispositivo comprueba la huella,
+   * el rostro, el PIN, el patrón o su contraseña. Devuelve la respuesta
+   * del servidor o null si falla (y escribe el error). */
+  async function entrarConPasskey(usuario, err) {
+    if (!usuario) { err.textContent = 'Escribe primero tu ID de usuario.'; err.classList.remove('oculto'); return null; }
+    if (!window.PublicKeyCredential) { err.textContent = 'Este navegador o dispositivo no admite huella/rostro para entrar. Usa la contraseña como respaldo.'; err.classList.remove('oculto'); return null; }
+    try {
+      var reto = await llamar('webauthnReto', { proposito: 'login', usuario: usuario, token: '' });
+      if (!reto.ok) { err.textContent = reto.error; err.classList.remove('oculto'); return null; }
+      var cred = await navigator.credentials.get({
+        publicKey: {
+          challenge: b64ABuf(reto.reto), rpId: reto.rpId,
+          allowCredentials: (reto.permitidas || []).map(function (p) { return { id: b64ABuf(p.id), type: 'public-key' }; }),
+          userVerification: 'required', timeout: 60000,
+        },
+      });
+      var assertion = {
+        id: bufAB64(cred.rawId), type: cred.type,
+        response: {
+          clientDataJSON: bufAB64(cred.response.clientDataJSON),
+          authenticatorData: bufAB64(cred.response.authenticatorData),
+          signature: bufAB64(cred.response.signature),
+          userHandle: cred.response.userHandle ? bufAB64(cred.response.userHandle) : null,
+        },
+      };
+      var j = await llamar('webauthnLogin', { assertion: b64Json(assertion), desafioFirmado: reto.desafioFirmado, token: '' });
+      if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return null; }
+      return j;
+    } catch (e2) {
+      err.textContent = 'No se pudo usar la huella/rostro: ' + (e2 && e2.name === 'NotAllowedError' ? 'cancelado, o sin huella/rostro/PIN en el dispositivo. Prueba con la contraseña como respaldo.' : (e2.message || 'inténtalo de nuevo.'));
+      err.classList.remove('oculto');
+      return null;
+    }
+  }
+  $('btn-passkey').addEventListener('click', async function () {
+    var usuario = $('login-usuario').value.trim();
+    var err = $('login-error'); err.classList.add('oculto');
+    var j = await entrarConPasskey(usuario, err);
+    if (!j) return;
+    guardarToken(j.token); guardarId(j.usuario); sesion = { usuario: j.usuario, rol: j.rol };
+    mostrarPanel();
+  });
+
+  /* ------------------------- WebAuthn (passkey) ------------------------- */
+  function bufAB64(buf) {
+    var bytes = new Uint8Array(buf); var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  }
+  function b64ABuf(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s); var buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return buf.buffer;
+  }
+  function b64Json(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+
+  $('btn-registrar-bio').addEventListener('click', async function () {
+    var err = $('bio-error'), ok = $('bio-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    if (!window.PublicKeyCredential) { err.textContent = 'Este dispositivo no admite huella/rostro.'; err.classList.remove('oculto'); return; }
+    try {
+      var reto = await llamar('webauthnReto', { proposito: 'registro', usuario: sesion.usuario });
+      if (!reto.ok) { err.textContent = reto.error; err.classList.remove('oculto'); return; }
+      var cred = await navigator.credentials.create({
+        publicKey: {
+          challenge: b64ABuf(reto.reto), rp: { name: 'Hiromi Global', id: reto.rpId },
+          user: { id: b64ABuf(bufAB64(new TextEncoder().encode(sesion.usuario))), name: sesion.usuario, displayName: sesion.usuario },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+          timeout: 60000, attestation: 'none',
+        },
+      });
+      var attestation = {
+        id: bufAB64(cred.rawId), type: cred.type,
+        response: {
+          clientDataJSON: bufAB64(cred.response.clientDataJSON),
+          attestationObject: bufAB64(cred.response.attestationObject),
+        },
+      };
+      var j = await llamar('webauthnRegistrar', {
+        attestation: b64Json(attestation), desafioFirmado: reto.desafioFirmado,
+        dispositivo: (navigator.userAgentData && navigator.userAgentData.platform) || 'Este dispositivo',
+      });
+      if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
+      ok.textContent = j.mensaje || 'Huella/rostro registrado en este dispositivo.';
+      ok.classList.remove('oculto');
+    } catch (e) {
+      err.textContent = 'No se pudo registrar: ' + (e && e.name === 'NotAllowedError' ? 'cancelado o sin huella/rostro en el dispositivo.' : (e.message || 'inténtalo de nuevo.'));
+      err.classList.remove('oculto');
+    }
+  });
+
+  /* ------------------------------ pestañas ------------------------------ */
+  document.querySelectorAll('[data-pestana]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      document.querySelectorAll('[data-pestana]').forEach(function (b) { b.classList.remove('activa'); });
+      btn.classList.add('activa');
+      ['contenido', 'medios', 'usuarios', 'historial', 'seguridad'].forEach(function (t) {
+        $('tab-' + t).classList.toggle('oculto', t !== btn.getAttribute('data-pestana'));
+      });
+      if (btn.getAttribute('data-pestana') === 'usuarios') cargarUsuarios();
+      if (btn.getAttribute('data-pestana') === 'historial') cargarHistorial();
+      if (btn.getAttribute('data-pestana') === 'medios') pintarMedios();
+    });
+  });
+
+  /* --------------------------- editor de texto --------------------------- */
+  function campoTexto(ruta, etiqueta, valor, esArea) {
+    var v = valor || '';
+    var input = esArea
+      ? '<textarea data-ruta="' + ruta + '">' + esc(v) + '</textarea>'
+      : '<input data-ruta="' + ruta + '" value="' + esc(v) + '">';
+    return '<label>' + esc(etiqueta) + '</label>' + input;
+  }
+  function campoIdiomas(rutaBase, etiqueta, campo, esArea) {
+    if (!campo) return '';
+    return '<div class="dos-columnas">'
+      + '<div class="campo-es"><span>Español</span>' + campoTexto(rutaBase + '.es', etiqueta + ' (ES)', campo.es, esArea) + '</div>'
+      + '<div class="campo-en"><span>English</span>' + campoTexto(rutaBase + '.en', etiqueta + ' (EN)', campo.en, esArea) + '</div>'
+      + '</div>';
+  }
+  function campoLista(rutaBase, etiqueta, campo) {
+    if (!campo) return '';
+    var es = Array.isArray(campo.es) ? campo.es.join('\n') : '';
+    var en = Array.isArray(campo.en) ? campo.en.join('\n') : '';
+    return '<div class="dos-columnas">'
+      + '<div class="campo-es"><span>Español — una línea por punto</span><textarea data-ruta="' + rutaBase + '.es" data-lista="1">' + esc(es) + '</textarea></div>'
+      + '<div class="campo-en"><span>English — one line per point</span><textarea data-ruta="' + rutaBase + '.en" data-lista="1">' + esc(en) + '</textarea></div>'
+      + '</div><p class="nota">' + esc(etiqueta) + '</p>';
+  }
+  function pintarEditor() {
+    var c = contenido; if (!c) return;
+    var h = '';
+    h += '<div class="tarjeta"><h2>Portada</h2>'
+      + campoIdiomas('portada.titulo', 'Título', c.portada.titulo)
+      + campoIdiomas('portada.eslogan', 'Eslogan', c.portada.eslogan, true)
+      + campoIdiomas('portada.cta', 'Botón de contacto', c.portada.cta)
+      + campoIdiomas('portada.llamar', 'Botón: Llamar', c.portada.llamar)
+      + campoIdiomas('portada.bajar', 'Botón: Bajar', c.portada.bajar)
+      + campoIdiomas('portada.lema', 'Lema', c.portada.lema) + '</div>';
+    h += '<div class="tarjeta"><h2>Quiénes somos</h2>'
+      + campoIdiomas('quienesSomos.titulo', 'Título', c.quienesSomos.titulo)
+      + campoIdiomas('quienesSomos.texto', 'Texto', c.quienesSomos.texto, true)
+      + campoIdiomas('quienesSomos.cita', 'Cita', c.quienesSomos.cita)
+      + campoIdiomas('quienesSomos.resumen', 'Resumen', c.quienesSomos.resumen, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Servicios (7)</h2>';
+    c.servicios.forEach(function (s, i) {
+      h += '<details class="servicio"><summary>' + esc(s.titulo.es || s.id) + '</summary>'
+        + campoIdiomas('servicios.' + i + '.titulo', 'Título', s.titulo)
+        + campoIdiomas('servicios.' + i + '.descripcion', 'Descripción', s.descripcion, true)
+        + campoIdiomas('servicios.' + i + '.subtitulo', 'Subtítulo', s.subtitulo)
+        + campoLista('servicios.' + i + '.incluyeResumen', 'Qué incluye (resumen)', s.incluyeResumen)
+        + campoLista('servicios.' + i + '.incluye', 'Qué incluye (detalle)', s.incluye)
+        + campoIdiomas('servicios.' + i + '.espacios', 'Espacios', s.espacios)
+        + campoLista('servicios.' + i + '.pasos', 'Cómo sigue el trabajo', s.pasos)
+        + campoIdiomas('servicios.' + i + '.resultado', 'Qué queda hecho', s.resultado, true)
+        + '</details>';
+    });
+    h += '</div>';
+    h += '<div class="tarjeta"><h2>Proyectos</h2>'
+      + campoIdiomas('proyectos.titulo', 'Título', c.proyectos.titulo)
+      + campoIdiomas('proyectos.intro', 'Introducción', c.proyectos.intro, true);
+    c.proyectos.items.forEach(function (it, i) {
+      h += campoIdiomas('proyectos.items.' + i + '.titulo', 'Proyecto ' + (i + 1), it.titulo);
+    });
+    h += '</div>';
+    h += '<div class="tarjeta"><h2>Valor añadido</h2>'
+      + campoIdiomas('valor.titulo', 'Título', c.valor.titulo);
+    c.valor.items.forEach(function (it, i) {
+      h += campoIdiomas('valor.items.' + i + '.titulo', 'Compromiso ' + (i + 1), it.titulo)
+        + campoIdiomas('valor.items.' + i + '.texto', 'Texto ' + (i + 1), it.texto, true);
+    });
+    h += campoIdiomas('valor.cierre', 'Cierre', c.valor.cierre, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Cómo trabajamos</h2>'
+      + campoIdiomas('comoTrabajamos.titulo', 'Título', c.comoTrabajamos.titulo)
+      + campoLista('comoTrabajamos.pasos', 'Pasos', c.comoTrabajamos.pasos)
+      + campoIdiomas('comoTrabajamos.resultado', 'Qué queda hecho', c.comoTrabajamos.resultado, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Reserva</h2>'
+      + campoIdiomas('reserva.titulo', 'Título', c.reserva.titulo)
+      + campoIdiomas('reserva.texto', 'Texto', c.reserva.texto, true)
+      + campoIdiomas('reserva.cta', 'Botón', c.reserva.cta) + '</div>';
+    h += '<div class="tarjeta"><h2>Contacto</h2>'
+      + campoIdiomas('contacto.titulo', 'Título', c.contacto.titulo)
+      + campoIdiomas('contacto.intro', 'Introducción', c.contacto.intro, true)
+      + campoIdiomas('contacto.texto', 'Texto', c.contacto.texto, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Menú y apariencia</h2>'
+      + campoIdiomas('menu.navegacion.quienesSomos', 'Menú: Quiénes somos', c.menu.navegacion.quienesSomos)
+      + campoIdiomas('menu.navegacion.servicios', 'Menú: Servicios', c.menu.navegacion.servicios)
+      + campoIdiomas('menu.navegacion.preguntas', 'Menú: Preguntas', c.menu.navegacion.preguntas)
+      + campoIdiomas('menu.navegacion.equipo', 'Menú: Equipo', c.menu.navegacion.equipo)
+      + campoIdiomas('menu.navegacion.valor', 'Menú: Valor', c.menu.navegacion.valor)
+      + campoIdiomas('menu.navegacion.resenas', 'Menú: Reseñas', c.menu.navegacion.resenas)
+      + campoIdiomas('menu.navegacion.contacto', 'Menú: Contacto', c.menu.navegacion.contacto)
+      + campoIdiomas('menu.apariencia.claro', 'Apariencia: Claro', c.menu.apariencia.claro)
+      + campoIdiomas('menu.apariencia.oscuro', 'Apariencia: Oscuro', c.menu.apariencia.oscuro)
+      + campoIdiomas('menu.apariencia.sistema', 'Apariencia: Sistema', c.menu.apariencia.sistema)
+      + campoIdiomas('menu.pie.derechos', 'Pie: derechos reservados', c.menu.pie.derechos) + '</div>';
+    h += '<div class="tarjeta"><h2>Etiquetas de servicios</h2>'
+      + '<p class="nota">Estos textos se repiten en los 7 servicios: se editan una sola vez aquí y cambian en todos.</p>'
+      + campoIdiomas('serviciosEtiquetas.seccion', 'Sección', c.serviciosEtiquetas.seccion)
+      + campoIdiomas('serviciosEtiquetas.titulo', 'Título', c.serviciosEtiquetas.titulo)
+      + campoIdiomas('serviciosEtiquetas.intro', 'Introducción', c.serviciosEtiquetas.intro, true)
+      + campoIdiomas('serviciosEtiquetas.verDetalle', 'Botón: Ver el detalle', c.serviciosEtiquetas.verDetalle)
+      + campoIdiomas('serviciosEtiquetas.incluye', 'Etiqueta: Incluye', c.serviciosEtiquetas.incluye)
+      + campoIdiomas('serviciosEtiquetas.espacios', 'Etiqueta: Espacios', c.serviciosEtiquetas.espacios) + '</div>';
+    h += '<div class="tarjeta"><h2>Obra y maquinaria</h2>'
+      + campoIdiomas('maquinaria.titulo', 'Título', c.maquinaria.titulo)
+      + campoIdiomas('maquinaria.subtitulo', 'Subtítulo', c.maquinaria.subtitulo);
+    c.maquinaria.items.forEach(function (it, i) {
+      h += campoIdiomas('maquinaria.items.' + i, 'Máquina ' + (i + 1), it);
+    });
+    h += '</div>';
+    h += '<div class="tarjeta"><h2>Preguntas frecuentes</h2>'
+      + campoIdiomas('preguntas.seccion', 'Sección', c.preguntas.seccion)
+      + campoIdiomas('preguntas.titulo', 'Título', c.preguntas.titulo);
+    c.preguntas.items.forEach(function (it, i) {
+      h += campoIdiomas('preguntas.items.' + i + '.pregunta', 'Pregunta ' + (i + 1), it.pregunta)
+        + campoIdiomas('preguntas.items.' + i + '.respuesta', 'Respuesta ' + (i + 1), it.respuesta, true);
+    });
+    h += '</div>';
+    h += '<div class="tarjeta"><h2>Confianza y sellos</h2>'
+      + campoIdiomas('confianza.serviciosIntegrales', 'Servicios integrales', c.confianza.serviciosIntegrales)
+      + campoIdiomas('confianza.idiomas', 'Idiomas', c.confianza.idiomas)
+      + campoIdiomas('confianza.zona', 'Zona de trabajo', c.confianza.zona)
+      + campoIdiomas('confianza.presupuesto', 'Presupuesto directo', c.confianza.presupuesto)
+      + campoIdiomas('confianza.webSegura', 'Web segura', c.confianza.webSegura)
+      + campoIdiomas('confianza.cifrada', 'Conexión cifrada', c.confianza.cifrada, true)
+      + campoIdiomas('confianza.sinCookies', 'Sin cookies', c.confianza.sinCookies, true)
+      + campoIdiomas('confianza.contactoDirecto', 'Contacto directo', c.confianza.contactoDirecto, true)
+      + campoIdiomas('confianza.empresa', 'Empresa', c.confianza.empresa, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Actividad</h2>'
+      + campoIdiomas('actividad.titulo', 'Título', c.actividad.titulo)
+      + campoIdiomas('actividad.subtitulo', 'Subtítulo', c.actividad.subtitulo)
+      + campoIdiomas('actividad.visitasHoy', 'Visitas de hoy', c.actividad.visitasHoy)
+      + campoIdiomas('actividad.visitasTotal', 'Visitas en total', c.actividad.visitasTotal)
+      + campoIdiomas('actividad.llamadas', 'Llamadas', c.actividad.llamadas)
+      + campoIdiomas('actividad.resenas', 'Reseñas', c.actividad.resenas)
+      + campoIdiomas('actividad.media', 'Media', c.actividad.media)
+      + campoIdiomas('actividad.idiomas', 'Idiomas', c.actividad.idiomas)
+      + campoIdiomas('actividad.zona', 'Zona', c.actividad.zona) + '</div>';
+    h += '<div class="tarjeta"><h2>Formación (curso PRL)</h2>'
+      + campoIdiomas('formacion.seccion', 'Sección', c.formacion.seccion)
+      + campoIdiomas('formacion.titulo', 'Título', c.formacion.titulo, true)
+      + campoIdiomas('formacion.texto', 'Texto', c.formacion.texto, true)
+      + campoIdiomas('formacion.cta', 'Botón', c.formacion.cta) + '</div>';
+    h += '<div class="tarjeta"><h2>Reseñas (etiquetas del formulario)</h2>'
+      + '<p class="nota">Las opiniones que dejan los clientes no se editan aquí: se moderan solas (sin vocabulario grosero). Aquí solo se editan los textos del formulario.</p>'
+      + campoIdiomas('resenas.seccion', 'Sección', c.resenas.seccion)
+      + campoIdiomas('resenas.titulo', 'Título', c.resenas.titulo)
+      + campoIdiomas('resenas.primera', 'Sin reseñas todavía', c.resenas.primera, true)
+      + campoIdiomas('resenas.verTodas', 'Ver todas las opiniones', c.resenas.verTodas)
+      + campoIdiomas('resenas.estrellas', 'Pulse una estrella', c.resenas.estrellas)
+      + campoIdiomas('resenas.nombre', 'Nombre', c.resenas.nombre)
+      + campoIdiomas('resenas.servicio', 'Servicio', c.resenas.servicio)
+      + campoIdiomas('resenas.comentario', 'Comentario', c.resenas.comentario)
+      + campoIdiomas('resenas.enviar', 'Enviar reseña', c.resenas.enviar) + '</div>';
+    h += '<div class="tarjeta"><h2>Calculadora de proyecto</h2>'
+      + campoIdiomas('calculadora.titulo', 'Título', c.calculadora.titulo)
+      + campoIdiomas('calculadora.subtitulo', 'Subtítulo', c.calculadora.subtitulo)
+      + campoIdiomas('calculadora.texto', 'Texto', c.calculadora.texto, true)
+      + campoIdiomas('calculadora.superficie', 'Superficie aproximada', c.calculadora.superficie)
+      + campoIdiomas('calculadora.pedirVisita', 'Pedir visita y presupuesto', c.calculadora.pedirVisita)
+      + campoIdiomas('calculadora.tamanoPequeno', 'Espacio pequeño', c.calculadora.tamanoPequeno)
+      + campoIdiomas('calculadora.tamanoMediano', 'Espacio mediano', c.calculadora.tamanoMediano)
+      + campoIdiomas('calculadora.tamanoGrande', 'Espacio grande', c.calculadora.tamanoGrande)
+      + campoIdiomas('calculadora.sinLineas', 'Sin líneas marcadas', c.calculadora.sinLineas)
+      + campoIdiomas('calculadora.primerPaso', 'Primer paso', c.calculadora.primerPaso, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Zona de trabajo</h2>'
+      + campoIdiomas('zona.titulo', 'Título', c.zona.titulo)
+      + campoIdiomas('zona.marbella', 'Marbella', c.zona.marbella, true)
+      + campoIdiomas('zona.costa', 'Costa del Sol', c.zona.costa, true)
+      + campoIdiomas('zona.estepona', 'Estepona', c.zona.estepona, true)
+      + campoIdiomas('zona.fuengirola', 'Fuengirola', c.zona.fuengirola, true)
+      + campoIdiomas('zona.mijas', 'Mijas', c.zona.mijas, true)
+      + campoIdiomas('zona.benalmadena', 'Benalmádena', c.zona.benalmadena, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Cómo trabajamos (detalle)</h2>'
+      + campoIdiomas('comoTrabajamos.seccion', 'Sección', c.comoTrabajamos.seccion)
+      + campoIdiomas('comoTrabajamos.intro', 'Introducción', c.comoTrabajamos.intro, true);
+    c.comoTrabajamos.pasosDetalle.forEach(function (it, i) {
+      h += campoIdiomas('comoTrabajamos.pasosDetalle.' + i + '.titulo', 'Paso ' + (i + 1), it.titulo)
+        + campoIdiomas('comoTrabajamos.pasosDetalle.' + i + '.texto', 'Texto paso ' + (i + 1), it.texto, true);
+    });
+    h += campoIdiomas('comoTrabajamos.queTenerAManoTitulo', 'Qué tener a mano (título)', c.comoTrabajamos.queTenerAManoTitulo)
+      + campoIdiomas('comoTrabajamos.queTenerAMano', 'Qué tener a mano', c.comoTrabajamos.queTenerAMano, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Más textos de la web</h2>'
+      + campoIdiomas('masTextos.combinar', 'Combinar servicios', c.masTextos.combinar, true)
+      + campoIdiomas('masTextos.cambios', 'Si algo cambia', c.masTextos.cambios, true)
+      + campoIdiomas('masTextos.fotosReales', 'Fotos reales', c.masTextos.fotosReales, true)
+      + campoIdiomas('masTextos.formaTrabajar', 'Forma de trabajar', c.masTextos.formaTrabajar, true) + '</div>';
+    h += '<div class="tarjeta"><h2>Contacto (botones y etiquetas)</h2>'
+      + campoIdiomas('contacto.etiquetas.llamadas', 'Llamadas', c.contacto.etiquetas.llamadas)
+      + campoIdiomas('contacto.etiquetas.correo', 'Correo', c.contacto.etiquetas.correo)
+      + campoIdiomas('contacto.etiquetas.direccion', 'Dirección', c.contacto.etiquetas.direccion)
+      + campoIdiomas('contacto.etiquetas.comoLlegar', 'Cómo llegar', c.contacto.etiquetas.comoLlegar)
+      + campoIdiomas('contacto.etiquetas.whatsapp', 'WhatsApp', c.contacto.etiquetas.whatsapp)
+      + campoIdiomas('contacto.etiquetas.escribirCorreo', 'Escribir un correo', c.contacto.etiquetas.escribirCorreo)
+      + campoIdiomas('contacto.etiquetas.llamar', 'Llamar', c.contacto.etiquetas.llamar)
+      + campoIdiomas('contacto.clip', 'Clip de la obra', c.contacto.clip)
+      + campoIdiomas('contacto.cerrar', 'Cerrar', c.contacto.cerrar) + '</div>';
+    var f = c.contactoFijo || {};
+    h += '<div class="tarjeta"><h2>Datos de contacto — solo lectura</h2>'
+      + '<p>Teléfonos: <strong>' + esc((f.telefonos || []).join(' · ')) + '</strong><br>Correo: <strong>' + esc(f.correo || '') + '</strong><br>Dirección: <strong>' + esc(f.direccion || '') + '</strong></p>'
+      + '<p class="nota">No se pueden cambiar desde el panel. Si hay que cambiarlos, díselo a Muse.</p></div>';
+    $('editor-contenido').innerHTML = h;
+  }
+  // Al escribir, actualizar el objeto en memoria.
+  document.addEventListener('input', function (e) {
+    var el = e.target.closest('[data-ruta]');
+    if (!el || !contenido) return;
+    var partes = el.getAttribute('data-ruta').split('.');
+    var obj = contenido;
+    for (var i = 0; i < partes.length - 1; i++) obj = obj[partes[i]];
+    var ultimo = partes[partes.length - 1];
+    obj[ultimo] = el.getAttribute('data-lista')
+      ? el.value.split('\n').map(function (l) { return l.trim(); }).filter(Boolean)
+      : el.value;
+  });
+
+  async function cargarContenido() {
+    var j = await llamar('contenido', {});
+    if (!j.ok) { $('editor-contenido').innerHTML = '<div class="error">' + esc(j.error || 'No se pudo cargar el contenido.') + '</div>'; return; }
+    contenido = j.contenido;
+    pintarEditor(); pintarMedios();
+  }
+  $('btn-guardar').addEventListener('click', async function () {
+    if (!contenido) return;
+    mensaje('Guardando y publicando…', 'nota');
+    var j = await llamar('guardar', { contenido: contenido, resumen: 'Guardado desde el panel por ' + sesion.usuario });
+    mensaje(j.ok ? esc(j.mensaje || 'Contenido publicado.') : esc(j.error || 'No se pudo guardar.'), j.ok ? 'ok' : 'error');
+    if (j.ok && j.contenido) { contenido = j.contenido; }
+  });
+  $('btn-vista-previa').addEventListener('click', function () {
+    if (!contenido) return;
+    var c = contenido;
+    var h = '<h3>' + esc(c.portada.titulo.es) + '</h3><p>' + esc(c.portada.eslogan.es) + '</p>'
+      + '<h3>' + esc(c.quienesSomos.titulo.es) + '</h3><p>' + esc(c.quienesSomos.texto.es) + '</p>'
+      + '<h3>Servicios</h3><ul>' + c.servicios.map(function (s) { return '<li><strong>' + esc(s.titulo.es) + '</strong>: ' + esc(s.descripcion.es) + '</li>'; }).join('') + '</ul>'
+      + '<h3>' + esc(c.valor.titulo.es) + '</h3><p>' + esc(c.valor.cierre.es) + '</p>'
+      + '<h3>' + esc(c.reserva.titulo.es) + '</h3><p>' + esc(c.reserva.texto.es) + '</p>';
+    $('vista-previa-cuerpo').innerHTML = h;
+    $('vista-previa').classList.remove('oculto');
+    $('vista-previa').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('btn-descargar').addEventListener('click', function () {
+    if (!contenido) return;
+    var blob = new Blob([JSON.stringify(contenido, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'contenido.json'; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+
+  /* ------------------------------- medios ------------------------------- */
+  function pintarMedios() {
+    if (!contenido || !contenido.medios) { $('lista-medios').innerHTML = '<p>Aún no hay medios cargados.</p>'; return; }
+    var h = '';
+    contenido.medios.forEach(function (m, i) {
+      var ratio = (m.ancho && m.alto) ? (m.ancho / m.alto) : 1;
+      h += '<div class="medio" data-medio="' + i + '">'
+        + '<h3>' + esc(m.etiqueta) + ' <span class="etiqueta">' + esc(m.tipo) + ' · ' + esc(m.ratioEsperado || '') + '</span></h3>'
+        + '<p class="nota">Archivo: <code>' + esc(m.rutaPrincipal) + '</code>. Se sustituye en esa misma ruta: posición, tamaño, recorte y marco no cambian.</p>'
+        + '<div class="marco" style="aspect-ratio:' + m.ancho + ' / ' + m.alto + '">'
+        + (m.tipo === 'video'
+          ? '<video controls preload="none" src="/' + esc(m.rutaPrincipal) + '" poster="/' + esc(m.poster || '') + '"></video>'
+          : '<img alt="' + esc(m.etiqueta) + '" src="/' + esc(m.rutaPrincipal) + '" onerror="this.style.display=\'none\'">')
+        + '</div>'
+        + '<label>Subir ' + (m.tipo === 'video' ? 'vídeo nuevo (mp4 o webm, hasta 20 MB)' : 'imagen nueva (jpg, png o webp, hasta 5 MB)') + '</label>'
+        + '<input type="file" data-archivo="' + i + '" accept="' + (m.tipo === 'video' ? 'video/mp4,video/webm' : 'image/jpeg,image/png,image/webp') + '">'
+        + '<div class="aviso-medio"></div>'
+        + '<div class="fila-botones"><button class="btn" type="button" data-subir="' + i + '" disabled>Sustituir y publicar esta ' + (m.tipo === 'video' ? 'vídeo' : 'foto') + '</button></div>'
+        + '</div>';
+    });
+    $('lista-medios').innerHTML = h;
+  }
+  document.addEventListener('change', function (e) {
+    var input = e.target.closest('[data-archivo]');
+    if (!input || !input.files || !input.files[0]) return;
+    var i = Number(input.getAttribute('data-archivo'));
+    var m = contenido.medios[i];
+    var file = input.files[0];
+    var caja = input.closest('.medio');
+    var aviso = caja.querySelector('.aviso-medio');
+    var btn = caja.querySelector('[data-subir]');
+    var limite = m.tipo === 'video' ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
+    btn.disabled = true;
+    if (file.size > limite) {
+      aviso.innerHTML = '<div class="error">Pesa más de lo permitido (' + (file.size / 1048576).toFixed(1) + ' MB). Comprímelo y vuelve a subirlo.</div>';
+      return;
+    }
+    var lector = new FileReader();
+    lector.onload = function () {
+      var datos = lector.result; // data:tipo;base64,...
+      var marco = caja.querySelector('.marco');
+      if (m.tipo === 'video') {
+        marco.innerHTML = '<video controls src="' + datos + '"></video>';
+        btn.disabled = false;
+        aviso.innerHTML = '<div class="ok">Vídeo listo para publicar. Se publicará en la misma ruta y con el mismo marco.</div>';
+        btn._archivo = { nombre: file.name, base64: datos.split(',')[1] };
+      } else {
+        var img = new Image();
+        img.onload = function () {
+          var ratioNuevo = img.naturalWidth / img.naturalHeight;
+          var ratioViejo = m.ancho / m.alto;
+          var dif = Math.abs(ratioNuevo - ratioViejo) / ratioViejo;
+          marco.innerHTML = '';
+          img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+          marco.appendChild(img);
+          if (dif > 0.10) {
+            aviso.innerHTML = '<div class="aviso">Esta foto no encaja en el marco (' + img.naturalWidth + '×' + img.naturalHeight + ', proporción ' + ratioNuevo.toFixed(2) + '; el marco espera ' + m.ratioEsperado + '). <strong>No se deformará</strong>: al publicarse se recortará al encajar. Si no quieres ese recorte, recorta la foto antes de subirla. <label style="display:block;margin-top:.4rem"><input type="checkbox" class="confirmar-recorte" style="width:auto"> Entiendo que se recortará al encajar, sin deformar.</label></div>';
+            btn.disabled = true;
+            aviso.querySelector('.confirmar-recorte').addEventListener('change', function (ev) { btn.disabled = !ev.target.checked; });
+          } else {
+            aviso.innerHTML = '<div class="ok">La proporción encaja en el marco (' + img.naturalWidth + '×' + img.naturalHeight + '). Vista previa tal como quedará.</div>';
+            btn.disabled = false;
+          }
+          btn._archivo = { nombre: file.name, base64: datos.split(',')[1] };
+        };
+        img.onerror = function () { aviso.innerHTML = '<div class="error">No se pudo leer esa imagen.</div>'; };
+        img.src = datos;
+      }
+    };
+    lector.readAsDataURL(file);
+  });
+  document.addEventListener('click', async function (e) {
+    var btn = e.target.closest('[data-subir]');
+    if (!btn || btn.disabled) return;
+    var i = Number(btn.getAttribute('data-subir'));
+    var m = contenido.medios[i];
+    var arch = btn._archivo;
+    if (!arch) return;
+    btn.disabled = true;
+    mensaje('Subiendo y publicando…', 'nota');
+    var nombre = m.rutaPrincipal.split('/').pop();
+    var j = await llamar('media', {
+      ruta: m.rutaPrincipal, nombre: nombre, base64: arch.base64,
+      familiaJpg: m.familiaJpg || [m.rutaPrincipal], variantesAEliminar: m.variantesAEliminar || [],
+    });
+    mensaje(j.ok ? esc(j.mensaje || 'Publicado.') : esc(j.error || 'No se pudo subir.'), j.ok ? 'ok' : 'error');
+    btn.disabled = false;
+  });
+
+  /* ------------------------------ usuarios ------------------------------ */
+  async function cargarUsuarios() {
+    var j = await llamar('usuarios', {});
+    var caja = $('lista-usuarios');
+    if (!j.ok) { caja.innerHTML = '<div class="error">' + esc(j.error || 'No se pudieron cargar los usuarios.') + '</div>'; return; }
+    var estado2fa = j.ajustes && j.ajustes.dobleSeguridadActiva;
+    $('estado-2fa').textContent = 'Estado: ' + (estado2fa ? 'ACTIVADA (código por correo).' : 'desactivada.');
+    if (!j.usuarios.length) { caja.innerHTML = '<p>No hay editores todavía. Crea el primero arriba. No hay límite de editores.</p>'; return; }
+    var h = '<table class="tabla"><thead><tr><th>ID</th><th>Rol</th><th>Estado</th><th>Biometría</th><th>Acciones</th></tr></thead><tbody>';
+    j.usuarios.forEach(function (u) {
+      h += '<tr><td><strong>' + esc(u.usuario) + '</strong><br><span class="nota">Creado por ' + esc(u.creadoPor || '—') + '</span></td>'
+        + '<td>' + esc(u.rol) + '</td>'
+        + '<td>' + (u.activo ? '<span class="etiqueta">Activo</span>' : '<span class="etiqueta roja">Revocado</span>') + '</td>'
+        + '<td>' + (u.biometriaActiva ? '<span class="etiqueta">Activada</span>' + (u.passkeys && u.passkeys.length ? ' · ' + u.passkeys.length + ' dispositivo(s)' : ' · sin registrar') : '<span class="etiqueta ambar">No activada</span>') + '</td>'
+        + '<td>'
+        + (u.activo
+          ? '<button class="btn secundario pequeno" data-revocar="' + esc(u.usuario) + '" type="button">Revocar</button> '
+          : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">Reactivar</button> ')
+        + '<button class="btn secundario pequeno" data-bio="' + esc(u.usuario) + '" data-activa="' + (u.biometriaActiva ? '0' : '1') + '" type="button">' + (u.biometriaActiva ? 'Quitar biometría' : 'Activar biometría') + '</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table><p class="nota">Revocar es inmediato: esa persona ya no puede entrar. La biometría la activa el maestro aquí; después, cada persona registra su huella/rostro en su propio dispositivo (pestaña Seguridad).</p>';
+    caja.innerHTML = h;
+  }
+  // Crear cuenta: contraseña + repetir contraseña, con ojito en cada una.
+  $('form-crear').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('crear-error'), ok = $('crear-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    var id = $('crear-id').value.trim();
+    var p1 = $('crear-pass').value, p2 = $('crear-pass2').value;
+    if (p1 !== p2) { err.textContent = 'Las contraseñas no coinciden. Escríbelas otra vez (puedes usar el ojo 👁 para verlas).'; err.classList.remove('oculto'); return; }
+    if (p1.length < 8) { err.textContent = 'La contraseña debe tener al menos 8 caracteres.'; err.classList.remove('oculto'); return; }
+    var j = await llamar('crearUsuario', { usuario: id, contrasena: p1, repetirContrasena: p2, rol: 'editor' });
+    if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
+    ok.textContent = j.mensaje || 'Cuenta creada.';
+    ok.classList.remove('oculto');
+    $('form-crear').reset();
+    cargarUsuarios();
+  });
+  document.addEventListener('click', async function (e) {
+    var rev = e.target.closest('[data-revocar]');
+    var rea = e.target.closest('[data-reactivar]');
+    var bio = e.target.closest('[data-bio]');
+    if (rev) {
+      if (!confirm('¿Revocar a ' + rev.getAttribute('data-revocar') + '? Ya no podrá entrar.')) return;
+      var j = await llamar('revocarUsuario', { usuario: rev.getAttribute('data-revocar') });
+      mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo revocar.'), j.ok ? 'ok' : 'error');
+      cargarUsuarios();
+    }
+    if (rea) {
+      var j2 = await llamar('reactivarUsuario', { usuario: rea.getAttribute('data-reactivar') });
+      mensaje(j2.ok ? esc(j2.mensaje) : esc(j2.error || 'No se pudo reactivar.'), j2.ok ? 'ok' : 'error');
+      cargarUsuarios();
+    }
+    if (bio) {
+      var activa = bio.getAttribute('data-activa') === '1';
+      var j3 = await llamar('biometria', { usuario: bio.getAttribute('data-bio'), activa: activa });
+      mensaje(j3.ok ? esc(j3.mensaje) : esc(j3.error || 'No se pudo cambiar la biometría.'), j3.ok ? 'ok' : 'error');
+      cargarUsuarios();
+    }
+  });
+
+  /* ------------------------------ historial ------------------------------ */
+  async function cargarHistorial() {
+    var j = await llamar('registro', {});
+    var caja = $('lista-historial');
+    if (!j.ok) { caja.innerHTML = '<div class="error">' + esc(j.error || 'No se pudo cargar el historial.') + '</div>'; return; }
+    if (!j.entradas || !j.entradas.length) { caja.innerHTML = '<p>Aún no hay cambios registrados.</p>'; return; }
+    var h = '<table class="tabla"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Qué cambió</th></tr></thead><tbody>';
+    j.entradas.forEach(function (en) {
+      h += '<tr><td>' + esc(String(en.fecha || '').replace('T', ' ').slice(0, 19)) + '</td><td>' + esc(en.usuario || '') + '</td><td><strong>' + esc(en.accion || '') + '</strong><br>' + esc(en.detalle || '') + '</td></tr>';
+    });
+    caja.innerHTML = h + '</tbody></table>';
+  }
+
+  /* ------------------------------ seguridad ------------------------------ */
+  /* Cambiar MI contraseña: solo la nueva y repetirla. NO se pide la
+   * contraseña actual: solo contraseña nueva y repetir contraseña y ya. */
+  $('form-pass').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('pass-error'), ok = $('pass-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    var nueva = $('pass-nueva').value, nueva2 = $('pass-nueva2').value;
+    if (nueva !== nueva2) { err.textContent = 'Las contraseñas nuevas no coinciden.'; err.classList.remove('oculto'); return; }
+    var j = await llamar('cambiarContrasena', { nueva: nueva, repetirNueva: nueva2 });
+    if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
+    ok.textContent = j.mensaje || 'Contraseña cambiada.';
+    ok.classList.remove('oculto');
+    $('form-pass').reset();
+  });
+  /* Maestro: cambiar la contraseña de CUALQUIER cuenta desde dentro.
+   * Tampoco pide la contraseña actual: solo la nueva y repetirla. */
+  $('form-cambiar-pass-usuario').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var err = $('cpu-error'), ok = $('cpu-ok');
+    err.classList.add('oculto'); ok.classList.add('oculto');
+    var id = $('cpu-id').value.trim();
+    var nueva = $('cpu-nueva').value, nueva2 = $('cpu-nueva2').value;
+    if (nueva !== nueva2) { err.textContent = 'Las contraseñas nuevas no coinciden.'; err.classList.remove('oculto'); return; }
+    var j = await llamar('cambiarContrasena', { usuario: id, nueva: nueva, repetirNueva: nueva2 });
+    if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
+    ok.textContent = j.mensaje || 'Contraseña cambiada.';
+    ok.classList.remove('oculto');
+    $('form-cambiar-pass-usuario').reset();
+    cargarUsuarios();
+  });
+  $('btn-2fa-on').addEventListener('click', async function () {
+    var j = await llamar('ajustes2fa', { activo: true });
+    mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo activar.'), j.ok ? 'ok' : 'error');
+    if (j.ok) cargarUsuarios();
+  });
+  $('btn-2fa-off').addEventListener('click', async function () {
+    var j = await llamar('ajustes2fa', { activo: false });
+    mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo desactivar.'), j.ok ? 'ok' : 'error');
+    if (j.ok) cargarUsuarios();
+  });
+
+  // Al cargar: primero se pregunta al servidor qué pantalla toca.
+  // - Si falta configuración en Vercel (secreto o token de GitHub), el
+  //   login muestra qué falta, con sus nombres.
+  // - Si todavía no hay ninguna cuenta: pantalla "Crea tu cuenta".
+  // - Si ya hay cuentas y hay sesión guardada (no caduca): entra directo.
+  // - Si ya hay cuentas y no hay sesión: solo el portal de entrada.
+  (async function init() {
+    var st = await llamar('estado', { token: '' }).catch(function () { return null; });
+    if (st && st.ok && st.configurado === false) {
+      mostrarLogin();
+      var ce = $('config-error');
+      ce.textContent = 'El panel aún no está activado: falta configurar en Vercel ' + (st.faltan || []).join(' y ') + '. Sin eso no se puede crear la cuenta ni entrar.';
+      ce.classList.remove('oculto');
+      return;
+    }
+    if (st && st.ok && st.hayCuentas === false) { mostrarCrearPrimera(); return; }
+    if (token()) {
+      var j = await llamar('sesion', {});
+      if (j.ok) {
+        sesion = { usuario: j.usuario, rol: j.rol };
+        ultimoRenovar = Date.now();
+        mostrarPanel();
+      }
+    } else {
+      mostrarLogin();
+    }
+  })();
+})();
