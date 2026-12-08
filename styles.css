@@ -2322,3 +2322,25 @@ html.reduce-motion .gallery-grid .shot img { animation: none !important; transit
   html:not(.motion-full) .hero-slide, html:not(.motion-full) .hero-slide.is-active img,
   html:not(.motion-full) .gallery-grid .shot img { animation: none !important; transition: none !important; }
 }
+
+/* --- R4.1 Contacto: solo icono + dato, sin etiquetas --- */
+.contact-row { grid-template-columns: 2.6rem minmax(0, 1fr); gap: .7rem; align-items: center; }
+.contact-chip { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px; background: var(--mist); flex: none; }
+.contact-chip .icon { width: 1.4rem; height: 1.4rem; margin: 0; }
+.contact-line { display: flex; align-items: center; min-width: 0; }
+.contact-line a { white-space: nowrap; overflow-wrap: normal; word-break: normal; font-size: clamp(.78rem, 3.6vw, 1rem); font-weight: 650; }
+.contact-line a.contact-email { font-size: clamp(.68rem, 3.1vw, .95rem); overflow-wrap: anywhere; word-break: break-all; white-space: normal; }
+.contact-line a.contact-address { white-space: normal; line-height: 1.35; }
+@media (max-width: 380px) {
+  .contact-row { grid-template-columns: 2.3rem minmax(0, 1fr); gap: .55rem; }
+  .contact-chip { width: 2.3rem; height: 2.3rem; }
+  .contact-line a.contact-email { font-size: .68rem; }
+}
+/* --- R4.2 Flecha arriba: mismo tamano y estilo que los flotantes --- */
+.to-top { width: 56px; height: 56px; background: #0a2540; color: #fff; border: 0; border-radius: 50%; box-shadow: 0 10px 24px rgba(10, 37, 64, .2); backdrop-filter: none; -webkit-backdrop-filter: none; display: grid; place-items: center; bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 204px); }
+.to-top svg { width: 26px; height: 26px; display: block; }
+html[data-applied="dark"] .to-top { background: #0a2540; color: #fff; border: 0; }
+@media (max-width: 880px) {
+  .to-top { width: 48px; height: 48px; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 172px); }
+  .to-top svg { width: 23px; height: 23px; }
+}
