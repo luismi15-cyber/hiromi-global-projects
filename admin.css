@@ -146,12 +146,13 @@ details.servicio summary { font-weight: 700; cursor: pointer; font-size: 1.05rem
 .pestanas .ico { font-size: 1.1rem; line-height: 1; flex: 0 0 auto; }
 .pestanas .burbuja { margin-left: auto; background: var(--ambar-vivo); color: var(--violeta-oscuro); font-size: .75rem; font-weight: 800; border-radius: 999px; padding: .1rem .45rem; }
 @media (max-width: 899px) {
-  .pestanas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--tarjeta); border-top: 1px solid var(--borde); margin: 0; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); flex-wrap: nowrap; overflow-x: auto; box-shadow: 0 -4px 16px rgba(0,0,0,.12); }
-  .pestanas button { flex: 1 0 auto; flex-direction: column; gap: .1rem; border: 0; border-radius: 10px; padding: .45rem .4rem; font-size: .68rem; background: transparent; }
+  .pestanas { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--tarjeta); border-top: 1px solid var(--borde); margin: 0; padding: .35rem .3rem calc(.35rem + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .2rem; box-shadow: 0 -4px 16px rgba(0,0,0,.12); }
+  .pestanas button { flex-direction: column; gap: .05rem; border: 0; border-radius: 10px; padding: .4rem .1rem; font-size: .66rem; line-height: 1.15; background: transparent; min-width: 0; overflow: hidden; }
   .pestanas button.activa { background: var(--verde-claro); }
-  .pestanas .ico { font-size: 1.25rem; }
-  .contenedor { padding-bottom: 6.5rem; }
-  .fila-botones.abajo { bottom: 4.2rem; }
+  .pestanas .ico { font-size: 1.2rem; }
+  .pestanas .etiq { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .contenedor { padding-bottom: 7.5rem; }
+  .fila-botones.abajo { bottom: 5.6rem; }
 }
 
 /* Inicio: tarjetas grandes con dibujo, como un menú de juegos. */
@@ -189,3 +190,75 @@ details.servicio summary { font-weight: 700; cursor: pointer; font-size: 1.05rem
 .respuesta { background: var(--verde-claro); border-left: 4px solid var(--verde); border-radius: 8px; padding: .6rem .8rem; margin: .6rem 0; }
 .chip-filtro.activo { background: var(--verde); color: #fff; border-color: var(--verde); }
 .resena textarea { margin-top: .5rem; }
+
+/* ============ 2026-12-08: interruptor bio, tarjetas usuarios, PWA, recorte ============ */
+html, body { overflow-x: hidden; }
+.tarjeta, .medio, .resena { overflow-wrap: break-word; }
+.etiq-corta { display: none; }
+@media (max-width: 899px) {
+  [data-pestana="medios"] .etiq { display: none; }
+  [data-pestana="medios"] .etiq-corta { display: block; }
+  .cabecera { padding: .6rem .7rem; }
+  .cabecera .dentro { gap: .5rem; }
+  .logo-panel { height: 1.9rem; }
+  .logo { font-size: .92rem; letter-spacing: .02em; }
+  .insignia-privado { font-size: .65rem; padding: .2rem .45rem; }
+  .cabecera .quien { gap: .4rem; }
+  .contenedor { padding-left: .7rem; padding-right: .7rem; }
+}
+/* Interruptor on/off: un toque, sin paneles. */
+.interruptor-linea { display: flex; align-items: center; gap: .7rem; font-weight: 700; margin: .6rem 0 .2rem; cursor: pointer; }
+.interruptor-texto { flex: 1; min-width: 0; }
+.interruptor { position: relative; flex: 0 0 auto; }
+.interruptor input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.interruptor-pista { display: block; width: 3.4rem; height: 2rem; border-radius: 999px; background: #c9c2d1; transition: background .15s ease; position: relative; }
+.interruptor-bola { position: absolute; top: .2rem; left: .2rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transition: left .15s ease; }
+.interruptor input:checked + .interruptor-pista { background: #2e9e4f; }
+.interruptor input:checked + .interruptor-pista .interruptor-bola { left: 1.6rem; }
+.interruptor input:disabled + .interruptor-pista { opacity: .5; }
+.interruptor-estado { font-size: .85rem; font-weight: 800; color: var(--gris); min-width: 2rem; }
+/* Iconos originales de formato junto al texto. */
+.ico-formato { width: 1.25rem; height: 1.25rem; vertical-align: -0.3rem; margin-right: .25rem; }
+.btn.secundario { display: inline-flex; align-items: center; }
+/* Cuentas existentes: tarjetas, sin tabla que se salga. */
+.lista-usuarios { display: grid; gap: .7rem; }
+@media (min-width: 700px) { .lista-usuarios { grid-template-columns: 1fr 1fr; } }
+.usuario-tarjeta { border: 1px solid var(--borde); border-radius: var(--radio); padding: .9rem; background: var(--tarjeta); }
+.usuario-cabecera { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.usuario-cabecera strong { font-size: 1.05rem; overflow-wrap: anywhere; }
+/* Historial en móvil: tabla convertida en tarjetas. */
+@media (max-width: 640px) {
+  .tabla thead { display: none; }
+  .tabla, .tabla tbody, .tabla tr, .tabla td { display: block; width: 100%; }
+  .tabla tr { border: 1px solid var(--borde); border-radius: 10px; padding: .6rem .8rem; margin-bottom: .6rem; }
+  .tabla td { border: 0; padding: .15rem 0; }
+  .tabla td::before { content: attr(data-label) ": "; font-weight: 700; color: var(--gris); font-size: .8rem; }
+}
+/* Editor de foto: vista previa, mover y zoom, misma proporción. */
+.recorte-marco { position: relative; overflow: hidden; background: #222; border-radius: 8px; touch-action: none; }
+.recorte-img { position: absolute; top: 0; left: 0; max-width: none; cursor: grab; touch-action: none; }
+.recorte-controles { display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; margin-top: .5rem; }
+.recorte-controles label { margin: 0; font-weight: 600; display: flex; gap: .5rem; align-items: center; }
+.recorte-zoom { width: 9rem; }
+/* PWA: aviso de instalar, solo si no está instalada. */
+.pwa-banner { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; background: var(--violeta-oscuro); color: #fff; border-radius: var(--radio); padding: .7rem .9rem; margin: 0 0 1rem; }
+.pwa-banner .nota { color: #cfc2de; flex-basis: 100%; margin: 0; }
+.pwa-icono { width: 2.2rem; height: 2.2rem; background: #fff; border-radius: 8px; padding: .1rem; flex: 0 0 auto; }
+.pwa-texto { flex: 1; min-width: 10rem; margin: 0; font-weight: 600; }
+.pwa-banner .btn.secundario { background: #fff; }
+
+/* Menú lateral: panel que se despliega desde la izquierda; fuera solo lo principal. */
+.drawer.izquierda { left: 0; right: auto; border-left: 0; border-right: 3px solid var(--ambar-vivo); animation: entrar-izquierda .22s ease-out; }
+@keyframes entrar-izquierda { from { transform: translateX(-40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.menu-lista { display: flex; flex-direction: column; gap: .45rem; margin-top: .6rem; }
+.menu-item { display: flex; gap: .7rem; align-items: flex-start; text-align: left; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: .7rem .8rem; cursor: pointer; font: inherit; color: var(--tinta); }
+.menu-item:active { transform: scale(.98); }
+.menu-item .ico-grande { font-size: 1.5rem; line-height: 1.2; flex: 0 0 auto; }
+.menu-texto { display: flex; flex-direction: column; min-width: 0; }
+.menu-desc { color: var(--gris); font-size: .88rem; }
+
+/* Icono + nombre arriba a la izquierda: es el botón que abre el menú lateral. */
+.marca-panel { cursor: pointer; border-radius: 10px; }
+.marca-panel:focus-visible { outline: 2px solid var(--ambar-vivo); outline-offset: 2px; }
+/* Atrás: vuelve al panel lateral. */
+.btn-atras { margin-bottom: .6rem; }
