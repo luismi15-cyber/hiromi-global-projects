@@ -520,6 +520,9 @@ module.exports = async function handler(req, res) {
       if (!usuario || !contrasena) return json(res, 400, { ok: false, error: 'Faltan el ID y la contraseña.' });
       if (estaBloqueado(usuario, ip)) return json(res, 429, { ok: false, error: 'Demasiados intentos. Espera 15 minutos.' });
       const datos = await cargarUsuarios();
+      /* Sin cuentas no hay a quién entrar: no es "ID incorrecto" ni
+       * sesión caducada; toca crear la primera cuenta en /editar. */
+      if (datos.usuarios.length === 0) return json(res, 409, { ok: false, error: 'Aún no hay ninguna cuenta creada. Crea la primera cuenta en esta misma página, en "Crea tu cuenta".' });
       const u = resolverUsuario(datos, usuario);
       if (!u || u.activo === false || !verificarContrasena(contrasena, u.hashScrypt)) {
         const bloqueado = registrarFallo(usuario, ip);
@@ -559,6 +562,9 @@ module.exports = async function handler(req, res) {
       const usuario = String(body.usuario || '').trim();
       if (!usuario) return json(res, 400, { ok: false, error: 'Falta el ID de usuario.' });
       const datos = await cargarUsuarios();
+      /* Sin cuentas no hay huella/rostro que usar: no es "usuario no
+       * encontrado"; toca crear la primera cuenta en /editar. */
+      if (datos.usuarios.length === 0) return json(res, 409, { ok: false, error: 'Aún no hay ninguna cuenta creada. Crea la primera cuenta en esta misma página, en "Crea tu cuenta".' });
       const u = resolverUsuario(datos, usuario);
       if (!u || u.activo === false) return json(res, 404, { ok: false, error: 'Usuario no encontrado o no activo.' });
       if (!u.biometriaActiva) return json(res, 403, { ok: false, error: 'La biometría no está activada para este usuario. El maestro debe activarla en el panel; mientras tanto, entra con contraseña.' });
