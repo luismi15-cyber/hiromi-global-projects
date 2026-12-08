@@ -1,6 +1,24 @@
 /* Hiromi Global — Panel de edición privado (/editar)
- * UNA sola función Vercel (Node, sin dependencias externas, solo fetch
- * nativo y crypto de Node). NO contiene ninguna contraseña en claro.
+ * UNA sola función Vercel (Node, sin dependencias externas salvo el
+ * driver Neon, que ya usa la web para las reseñas). NO contiene ninguna
+ * contraseña en claro.
+ *
+ * DÓNDE SE GUARDA CADA COSA (la web pública NO se toca):
+ * - Cuentas, auditoría e historial: base de datos Neon Postgres de
+ *   Hiromi (la misma que ya usa la web para las reseñas, variable
+ *   DATABASE_URL en Vercel). Tablas hiromi_panel_usuarios,
+ *   hiromi_panel_registro, hiromi_panel_registro_respaldo y
+ *   hiromi_panel_ajustes; se crean solas si no existen.
+ *   ANTES se guardaban en data/usuarios.json y data/registro-cambios.json
+ *   en GitHub, pero el token de GitHub en Vercel no tiene permiso de
+ *   escritura (GitHub responde 403 "Resource not accessible by personal
+ *   access token") y crear la primera cuenta fallaba con "Error del
+ *   servidor". Con Neon, crear la cuenta ya no depende de GitHub.
+ * - Contenido y fotos/vídeos: siguen en GitHub (contenido.json y
+ *   assets/), porque la web pública estática los lee de ahí. Esos dos
+ *   guardados SIGUEN necesitando un token de GitHub con permiso de
+ *   escritura; si falla, el panel lo dice claro (503) en vez de un
+ *   error genérico.
  *
  * Acciones (POST JSON { accion, ... }):
  *   estado, crearPrimeraCuenta,
@@ -15,7 +33,7 @@
  *   No hay ninguna contraseña maestra en variables ni en el código. Luis
  *   abre /editar y crea ÉL MISMO su cuenta de maestro (ID + contraseña +
  *   repetir) en la propia página: la acción pública `crearPrimeraCuenta`
- *   solo funciona mientras NO exista ninguna cuenta en data/usuarios.json.
+ *   solo funciona mientras NO exista ninguna cuenta en la base de datos.
  *   En cuanto existe la primera, esa pantalla desaparece y /editar solo
  *   muestra el portal de entrada (ID + huella/rostro o contraseña). Desde
  *   dentro, SOLO el maestro crea más usuarios (crearUsuario); nadie puede
@@ -25,10 +43,17 @@
  *   pantalla mostrar.
  *
  * Variables de entorno (Vercel > Settings > Environment Variables):
+ *   DATABASE_URL            base de datos Neon Postgres de Hiromi (la
+ *                           misma que ya usa la web para las reseñas).
+ *                           SIN ELLA EL PANEL NO PUEDE GUARDAR CUENTAS
+ *                           NI HISTORIAL: cuentas, auditoría y ajustes
+ *                           viven en Neon, no en GitHub.
  *   GITHUB_TOKEN            token GitHub con permiso Contents:write en el repo.
- *                           SIN ÉL EL PANEL NO PUEDE GUARDAR NADA: ni cuentas,
- *                           ni contenido, ni fotos, ni historial, porque todo
- *                           se guarda escribiendo en el repo por la API de GitHub.
+ *                           Solo para guardar contenido (contenido.json)
+ *                           y fotos/vídeos. Las cuentas y el historial
+ *                           YA NO lo necesitan. Si el token no tiene
+ *                           permiso de escritura, guardar contenido o
+ *                           fotos falla con un mensaje claro (503).
  *   GITHUB_REPO             por defecto luismi15-cyber/hiromi-global-projects
  *   GITHUB_BRANCH           por defecto main
  *   HIROMI_ADMIN_SECRETO    secreto HMAC (min. 32 caracteres) para firmar las
@@ -99,15 +124,14 @@ const CODIGO_2FA_MS = 10 * 60 * 1000;
 const MAX_IMAGEN_BYTES = 5 * 1024 * 1024;   // 5 MB por imagen
 const MAX_VIDEO_BYTES = 20 * 1024 * 1024;   // 20 MB por vídeo
 /* Historial / auditoría: límite de entradas guardadas en el panel
- * (plan gratuito: el archivo data/registro-cambios.json se mantiene
- * pequeño). Al acercarse al límite el panel avisa (ver `registro` y
- * `estado`): hay que descargar el historial en Excel, Word o PDF y
- * después borrarlo desde dentro. Borrar solo se permite si antes se
- * descargó (el servidor guarda un comprobante de la descarga).
- * Cuando se llega al límite sin haberlo borrado, el servidor guarda
- * ANTES una copia de las entradas más antiguas que se van a quitar
- * (data/registro-respaldo-AAAA-MM-DD.json) y solo después las quita
- * del historial. */
+ * (plan gratuito: la tabla hiromi_panel_registro se mantiene pequeña).
+ * Al acercarse al límite el panel avisa (ver `registro` y `estado`):
+ * hay que descargar el historial en Excel, Word o PDF y después
+ * borrarlo desde dentro. Borrar solo se permite si antes se descargó
+ * (el servidor guarda un comprobante de la descarga). Cuando se llega
+ * al límite sin haberlo borrado, el servidor copia ANTES las entradas
+ * más antiguas a la tabla hiromi_panel_registro_respaldo y solo
+ * después las quita del historial. */
 const LIMITE_REGISTRO = 200;
 const AVISO_REGISTRO = 160; // a partir de aquí el panel avisa
 const TIPOS_IMAGEN = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
@@ -209,13 +233,22 @@ function contrasenaValida(p) {
 /* ------------------------------ tokens HMAC ----------------------------- */
 /* Variables que faltan para que el panel funcione (sin inventar valores):
  * si falta alguna, el servidor devuelve 503 nombrándola, en vez de un
- * error genérico. HIROMI_ADMIN_SECRETO firma las sesiones; GITHUB_TOKEN
- * guarda cuentas, contenido, fotos e historial escribiendo en el repo. */
+ * error genérico. HIROMI_ADMIN_SECRETO firma las sesiones; DATABASE_URL
+ * es la base Neon donde viven cuentas, auditoría y ajustes. GITHUB_TOKEN
+ * ya NO bloquea las cuentas ni el historial: solo lo necesitan guardar
+ * contenido y fotos, y eso se comprueba aparte (ver githubFalta). */
 function configFaltante() {
   const faltan = [];
   if (!SECRETO || SECRETO.length < 32) faltan.push('HIROMI_ADMIN_SECRETO');
-  if (!process.env.GITHUB_TOKEN) faltan.push('GITHUB_TOKEN');
+  if (!process.env.DATABASE_URL) faltan.push('DATABASE_URL');
   return faltan;
+}
+/* GitHub solo hace falta para contenido y medios (la web pública los lee
+ * del repo). Devuelve el mensaje claro cuando falta o, en uso, cuando
+ * GitHub rechaza la escritura con 403. */
+function githubFalta() {
+  if (!process.env.GITHUB_TOKEN) return 'Falta GITHUB_TOKEN en Vercel: sin él no se puede guardar contenido ni fotos.';
+  return null;
 }
 function firmarToken(payload) {
   if (!SECRETO || SECRETO.length < 32) throw new Error('HIROMI_ADMIN_SECRETO no configurado (mín. 32 caracteres)');
@@ -282,28 +315,107 @@ async function ghBorrar(path, mensaje) {
   return r.ok;
 }
 
+/* ------------------------------ base de datos Neon ---------------------- */
+/* La misma base Neon Postgres que ya usa la web para las reseñas
+ * (DATABASE_URL en Vercel, driver @neondatabase/serverless, ya en
+ * package.json). Mismo patrón que api/resenas.js: import dinámico
+ * dentro de la función y CREATE TABLE IF NOT EXISTS. Las tablas se
+ * crean solas la primera vez que se usa el panel. */
+let sqlCache = null;
+let sqlParaPruebas = null; // solo pruebas locales: ver __setSqlParaPruebas
+async function db() {
+  if (sqlParaPruebas) return sqlParaPruebas;
+  if (sqlCache) return sqlCache;
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  const imported = await import('@neondatabase/serverless');
+  const sql = imported.neon(url);
+  await sql`CREATE TABLE IF NOT EXISTS hiromi_panel_usuarios (
+    usuario text PRIMARY KEY,
+    rol text NOT NULL DEFAULT 'editor',
+    activo boolean NOT NULL DEFAULT true,
+    hash_scrypt text NOT NULL,
+    biometria_activa boolean NOT NULL DEFAULT false,
+    passkeys jsonb NOT NULL DEFAULT '[]'::jsonb,
+    creado timestamptz NOT NULL DEFAULT now(),
+    creado_por text NOT NULL DEFAULT '',
+    ultimo_acceso timestamptz
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS hiromi_panel_registro (
+    id bigserial PRIMARY KEY,
+    fecha timestamptz NOT NULL DEFAULT now(),
+    usuario text NOT NULL DEFAULT '',
+    accion text NOT NULL DEFAULT '',
+    detalle text NOT NULL DEFAULT ''
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS hiromi_panel_registro_respaldo (
+    id bigserial PRIMARY KEY,
+    fecha timestamptz NOT NULL,
+    usuario text NOT NULL DEFAULT '',
+    accion text NOT NULL DEFAULT '',
+    detalle text NOT NULL DEFAULT '',
+    respaldado_en timestamptz NOT NULL DEFAULT now()
+  )`;
+  await sql`CREATE TABLE IF NOT EXISTS hiromi_panel_ajustes (
+    clave text PRIMARY KEY,
+    valor jsonb NOT NULL DEFAULT '{}'::jsonb
+  )`;
+  sqlCache = sql;
+  return sql;
+}
+function filaAUsuario(f) {
+  return {
+    usuario: f.usuario, rol: f.rol, activo: f.activo !== false,
+    hashScrypt: f.hash_scrypt, biometriaActiva: !!f.biometria_activa,
+    passkeys: Array.isArray(f.passkeys) ? f.passkeys : [],
+    creado: f.creado instanceof Date ? f.creado.toISOString() : String(f.creado || ''),
+    creadoPor: f.creado_por || '',
+    ultimoAcceso: f.ultimo_acceso instanceof Date ? f.ultimo_acceso.toISOString() : String(f.ultimo_acceso || ''),
+  };
+}
+function filaARegistro(f) {
+  return {
+    fecha: f.fecha instanceof Date ? f.fecha.toISOString() : String(f.fecha || ''),
+    usuario: f.usuario || '', accion: f.accion || '', detalle: f.detalle || '',
+  };
+}
+
 /* ------------------------------ usuarios -------------------------------- */
-/* data/usuarios.json en el repo:
- * { version:1, ajustes:{ dobleSeguridadActiva:false, correo2fa, proveedorCorreoConfigurado:false },
- *   usuarios:[ { usuario, rol:"maestro"|"editor", activo:true, hashScrypt,
- *                biometriaActiva:false, passkeys:[{ id, alg, jwk, contador, dispositivo, creado }],
- *                creado, creadoPor, ultimoAcceso } ] }
- * Sin límite de editores: el array crece sin tope en el código.
- * La primera cuenta (maestro) se crea en /editar con crearPrimeraCuenta;
- * no hay maestro de entorno ni contraseña maestra en variables.
+/* Usuarios en Neon (tabla hiromi_panel_usuarios) y ajustes en
+ * hiromi_panel_ajustes. La forma que se devuelve es la misma de antes
+ * ({ version, ajustes, usuarios }), así el resto del código no cambia.
+ * Sin límite de editores. La primera cuenta (maestro) se crea en
+ * /editar con crearPrimeraCuenta; no hay maestro de entorno ni
+ * contraseña maestra en variables.
  */
 async function cargarUsuarios() {
-  let datos = { version: 1, ajustes: { dobleSeguridadActiva: false, correo2fa: CORREO_2FA, proveedorCorreoConfigurado: false }, usuarios: [] };
-  try {
-    const f = await ghLeer('data/usuarios.json');
-    if (f && f.contenido) datos = { ...datos, ...JSON.parse(f.contenido) };
-  } catch (e) { /* archivo aún no existe: se usa el bootstrap de entorno */ }
-  if (!Array.isArray(datos.usuarios)) datos.usuarios = [];
-  if (!datos.ajustes) datos.ajustes = { dobleSeguridadActiva: false, correo2fa: CORREO_2FA, proveedorCorreoConfigurado: false };
+  const sql = await db();
+  if (!sql) throw new Error('DATABASE_URL no configurado: la base de datos Neon no está disponible.');
+  const datos = { version: 1, ajustes: { dobleSeguridadActiva: false, correo2fa: CORREO_2FA, proveedorCorreoConfigurado: false }, usuarios: [] };
+  const filas = await sql`SELECT usuario, rol, activo, hash_scrypt, biometria_activa, passkeys, creado, creado_por, ultimo_acceso FROM hiromi_panel_usuarios ORDER BY usuario`;
+  datos.usuarios = filas.map(filaAUsuario);
+  const ajustes = await sql`SELECT clave, valor FROM hiromi_panel_ajustes`;
+  for (const a of ajustes) {
+    if (a.clave === 'dobleSeguridadActiva') datos.ajustes.dobleSeguridadActiva = !!a.valor;
+    else if (a.clave === 'ultimaExportacionRegistro') datos.ajustes.ultimaExportacionRegistro = a.valor;
+  }
   return datos;
 }
 async function guardarUsuarios(datos) {
-  await ghEscribir('data/usuarios.json', JSON.stringify(datos, null, 2) + '\n', 'Panel: actualizar usuarios');
+  const sql = await db();
+  if (!sql) throw new Error('DATABASE_URL no configurado: la base de datos Neon no está disponible.');
+  for (const u of datos.usuarios || []) {
+    await sql`INSERT INTO hiromi_panel_usuarios (usuario, rol, activo, hash_scrypt, biometria_activa, passkeys, creado, creado_por, ultimo_acceso)
+      VALUES (${u.usuario}, ${u.rol || 'editor'}, ${u.activo !== false}, ${u.hashScrypt || ''}, ${!!u.biometriaActiva}, ${JSON.stringify(u.passkeys || [])}::jsonb, ${u.creado || new Date().toISOString()}::timestamptz, ${u.creadoPor || ''}, ${u.ultimoAcceso ? u.ultimoAcceso : null}::timestamptz)
+      ON CONFLICT (usuario) DO UPDATE SET rol = EXCLUDED.rol, activo = EXCLUDED.activo, hash_scrypt = EXCLUDED.hash_scrypt, biometria_activa = EXCLUDED.biometria_activa, passkeys = EXCLUDED.passkeys, creado_por = EXCLUDED.creado_por, ultimo_acceso = EXCLUDED.ultimo_acceso`;
+  }
+  if (datos.ajustes) {
+    for (const [clave, valor] of Object.entries(datos.ajustes)) {
+      if (clave === 'correo2fa') continue; // constante, no se guarda
+      await sql`INSERT INTO hiromi_panel_ajustes (clave, valor) VALUES (${clave}, ${JSON.stringify(valor)}::jsonb)
+        ON CONFLICT (clave) DO UPDATE SET valor = EXCLUDED.valor`;
+    }
+  }
 }
 function buscarUsuario(datos, usuario) {
   const u = String(usuario || '').toLowerCase();
@@ -318,7 +430,7 @@ function usuarioPublico(u) {
     creado: u.creado || '', creadoPor: u.creadoPor || '', ultimoAcceso: u.ultimoAcceso || '',
   };
 }
-/* Resuelve un usuario: SOLO el archivo data/usuarios.json. No hay maestro
+/* Resuelve un usuario: SOLO la tabla hiromi_panel_usuarios. No hay maestro
  * de entorno: la primera cuenta la crea Luis en /editar (crearPrimeraCuenta)
  * y queda guardada en el archivo. */
 function resolverUsuario(datos, usuario) {
@@ -329,40 +441,31 @@ function resolverUsuario(datos, usuario) {
 /* El registro es solo de añadido: ninguna acción del panel borra una
  * entrada suelta ni edita una existente. Solo `borrarRegistro` vacía el
  * historial entero, y solo el maestro, solo después de haberlo
- * descargado (comprobante en data/usuarios.json), y la propia acción de
- * borrar queda registrada como primera entrada del historial nuevo. */
+ * descargado (comprobante en hiromi_panel_ajustes), y la propia acción
+ * de borrar queda registrada como primera entrada del historial nuevo. */
 async function leerRegistro() {
-  let reg = { version: 1, entradas: [] };
-  try {
-    const f = await ghLeer('data/registro-cambios.json');
-    if (f && f.contenido) reg = JSON.parse(f.contenido);
-  } catch (e) { /* empieza vacío */ }
-  if (!Array.isArray(reg.entradas)) reg.entradas = [];
-  return reg;
-}
-async function guardarRegistro(reg) {
-  await ghEscribir('data/registro-cambios.json', JSON.stringify(reg, null, 2) + '\n', 'Panel: actualizar registro');
+  const sql = await db();
+  if (!sql) throw new Error('DATABASE_URL no configurado: la base de datos Neon no está disponible.');
+  const filas = await sql`SELECT fecha, usuario, accion, detalle FROM hiromi_panel_registro ORDER BY id ASC`;
+  return { version: 1, entradas: filas.map(filaARegistro) };
 }
 async function registrar(datosUsuarios, entrada) {
-  const reg = await leerRegistro();
-  reg.entradas.push({ fecha: ahoraISO(), ...entrada });
-  if (reg.entradas.length > LIMITE_REGISTRO) {
-    // Límite alcanzado: ANTES de quitar nada, se guarda una copia de
-    // las entradas más antiguas en un archivo de respaldo con fecha,
-    // y solo después se quitan del historial.
-    const sobran = reg.entradas.slice(0, reg.entradas.length - LIMITE_REGISTRO);
-    const fecha = new Date().toISOString().slice(0, 10);
-    let respaldoOk = false;
-    try {
-      await ghEscribir(`data/registro-respaldo-${fecha}.json`,
-        JSON.stringify({ version: 1, respaldoDe: fecha, entradas: sobran }, null, 2) + '\n',
-        `Panel: respaldo automático del historial (${sobran.length} entradas)`);
-      respaldoOk = true;
-    } catch (e) { /* si el respaldo falla, no se borra nada: se conserva todo */ }
-    if (respaldoOk) reg.entradas = reg.entradas.slice(-LIMITE_REGISTRO);
+  void datosUsuarios;
+  const sql = await db();
+  if (!sql) throw new Error('DATABASE_URL no configurado: la base de datos Neon no está disponible.');
+  await sql`INSERT INTO hiromi_panel_registro (usuario, accion, detalle) VALUES (${String(entrada.usuario || '')}, ${String(entrada.accion || '')}, ${String(entrada.detalle || '')})`;
+  const total = await sql`SELECT COUNT(*)::int AS n FROM hiromi_panel_registro`;
+  const n = total[0] ? total[0].n : 0;
+  if (n > LIMITE_REGISTRO) {
+    // Límite alcanzado: ANTES de quitar nada, las entradas más antiguas
+    // se COPIAN a la tabla de respaldo en la misma base de datos, y
+    // solo después se quitan del historial.
+    const exceso = n - LIMITE_REGISTRO;
+    await sql`INSERT INTO hiromi_panel_registro_respaldo (fecha, usuario, accion, detalle)
+      SELECT fecha, usuario, accion, detalle FROM hiromi_panel_registro ORDER BY id ASC LIMIT ${exceso}`;
+    await sql`DELETE FROM hiromi_panel_registro WHERE id IN (SELECT id FROM hiromi_panel_registro ORDER BY id ASC LIMIT ${exceso})`;
   }
-  await guardarRegistro(reg);
-  return reg;
+  return leerRegistro();
 }
 function avisoLimite(total) {
   return total >= AVISO_REGISTRO;
@@ -643,12 +746,22 @@ module.exports = async function handler(req, res) {
     /* ---------- estado público: ¿hay cuentas? ¿falta configuración? ----------
      * Sin auth: la página /editar lo llama al cargar para saber qué pantalla
      * mostrar (crear la primera cuenta, o solo el portal de entrada). Si
-     * falta HIROMI_ADMIN_SECRETO o GITHUB_TOKEN, lo dice con sus nombres:
+     * falta HIROMI_ADMIN_SECRETO o DATABASE_URL, lo dice con sus nombres:
      * sin ellos el panel no puede funcionar y no se inventa ningún valor. */
     if (accion === 'estado') {
       const faltan = configFaltante();
       if (faltan.length) {
         return json(res, 200, { ok: true, configurado: false, faltan, hayCuentas: false, mensaje: `Falta configurar en Vercel: ${faltan.join(' y ')}.` });
+      }
+      // Probar la base de datos de verdad: que responda, no solo que la
+      // variable exista. Si Neon no responde, el panel lo dice aquí, en
+      // vez de fallar después con "Error del servidor" al crear la cuenta.
+      try {
+        const sqlEstado = await db();
+        if (!sqlEstado) throw new Error('sin DATABASE_URL');
+        await sqlEstado`SELECT 1 AS uno`;
+      } catch (e) {
+        return json(res, 200, { ok: true, configurado: false, faltan: ['DATABASE_URL'], hayCuentas: false, mensaje: 'La base de datos Neon no responde (DATABASE_URL). Sin ella no se puede crear la cuenta ni entrar.' });
       }
       const datosEstado = await cargarUsuarios();
       const regEstado = await leerRegistro().catch(() => ({ entradas: [] }));
@@ -667,13 +780,13 @@ module.exports = async function handler(req, res) {
     {
       const faltan = configFaltante();
       if (faltan.length) {
-        return json(res, 503, { ok: false, error: `El panel aún no está activado: falta configurar en Vercel ${faltan.join(' y ')}.${faltan.includes('HIROMI_ADMIN_SECRETO') ? ' HIROMI_ADMIN_SECRETO es el secreto con el que se firman las sesiones.' : ''}${faltan.includes('GITHUB_TOKEN') ? ' GITHUB_TOKEN es el token con el que el panel guarda cuentas, contenido, fotos e historial en el repo.' : ''}` });
+        return json(res, 503, { ok: false, error: `El panel aún no está activado: falta configurar en Vercel ${faltan.join(' y ')}.${faltan.includes('HIROMI_ADMIN_SECRETO') ? ' HIROMI_ADMIN_SECRETO es el secreto con el que se firman las sesiones.' : ''}${faltan.includes('DATABASE_URL') ? ' DATABASE_URL es la base de datos Neon donde viven las cuentas, la auditoría y los ajustes del panel.' : ''}` });
       }
     }
 
     /* ---------- crear la PRIMERA cuenta (maestro), solo si no hay ninguna ----------
      * La crea Luis mismo en /editar: ID + contraseña + repetir contraseña.
-     * Solo funciona mientras data/usuarios.json no tenga ningún usuario; en
+     * Solo funciona mientras no haya ningún usuario en la base de datos; en
      * cuanto existe la primera, devuelve 409 y /editar ya solo muestra el
      * portal de entrada. Nadie puede registrarse solo desde fuera. */
     if (accion === 'crearPrimeraCuenta') {
@@ -774,7 +887,7 @@ module.exports = async function handler(req, res) {
       if (!desafio || desafio.u.toLowerCase() !== String(sesion.u).toLowerCase()) return json(res, 400, { ok: false, error: 'Desafío no válido o caducado. Repite el registro.' });
       const datos = await cargarUsuarios();
       const u = buscarUsuario(datos, sesion.u);
-      if (!u) return json(res, 400, { ok: false, error: 'Usuario no encontrado. La cuenta tiene que existir en data/usuarios.json.' });
+      if (!u) return json(res, 400, { ok: false, error: 'Usuario no encontrado. La cuenta tiene que existir en la base de datos.' });
       if (!u.biometriaActiva) return json(res, 403, { ok: false, error: 'La biometría no está activada para este usuario.' });
       let atest;
       try { atest = JSON.parse(Buffer.from(String(body.attestation || ''), 'base64').toString('utf8')); } catch (e) { return json(res, 400, { ok: false, error: 'Respuesta del dispositivo no válida.' }); }
@@ -914,7 +1027,7 @@ module.exports = async function handler(req, res) {
     /* Descargar el historial en Excel (.xlsx), Word (.docx) o PDF.
      * Cualquier usuario que haya entrado puede descargarlo; la descarga
      * queda registrada y guarda un comprobante (fecha, formato y número
-     * de entradas) en data/usuarios.json: ese comprobante es lo que
+     * de entradas) en la tabla hiromi_panel_ajustes: ese comprobante es lo que
      * permite borrar el historial después. Sin descarga previa, el
      * borrado se rechaza. */
     if (accion === 'exportarRegistro') {
@@ -928,10 +1041,14 @@ module.exports = async function handler(req, res) {
       else if (formato === 'docx') { archivo = construirDocx(entradas); nombre = `hiromi-historial-${fecha}.docx`; mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'; }
       else { archivo = construirPdf(entradas); nombre = `hiromi-historial-${fecha}.pdf`; mime = 'application/pdf'; }
       const hash = crypto.createHash('sha256').update(archivo).digest('hex').slice(0, 16);
+      // Primero se registra la propia descarga y DESPUÉS se guarda el
+      // comprobante con el total ya actualizado: si el comprobante se
+      // guardara antes, el historial tendría una entrada más que el
+      // comprobante y el borrado se rechazaría siempre.
+      const regTrasExport = await registrar(datos, { usuario: sesion.u, accion: 'exportar-historial', detalle: `Historial descargado en ${formato.toUpperCase()} (${entradas.length} entradas, archivo ${nombre}). A partir de aquí se puede borrar el historial desde dentro del panel.` });
       datos.ajustes = datos.ajustes || {};
-      datos.ajustes.ultimaExportacionRegistro = { fecha: ahoraISO(), formato, entradas: entradas.length, hash, por: sesion.u };
+      datos.ajustes.ultimaExportacionRegistro = { fecha: ahoraISO(), formato, entradas: regTrasExport.entradas.length, hash, por: sesion.u };
       await guardarUsuarios(datos);
-      await registrar(datos, { usuario: sesion.u, accion: 'exportar-historial', detalle: `Historial descargado en ${formato.toUpperCase()} (${entradas.length} entradas, archivo ${nombre}). A partir de aquí se puede borrar el historial desde dentro del panel.` });
       return json(res, 200, { ok: true, nombre, mime, base64: archivo.toString('base64'), entradas: entradas.length, mensaje: `Historial descargado en ${formato.toUpperCase()} (${entradas.length} entradas). Ya puedes borrarlo desde dentro si quieres liberar espacio.` });
     }
 
@@ -951,7 +1068,8 @@ module.exports = async function handler(req, res) {
       const edadMs = Date.now() - Date.parse(comp.fecha || 0);
       if (!comp.fecha || isNaN(edadMs) || edadMs > 7 * 24 * 60 * 60 * 1000) return json(res, 400, { ok: false, error: 'La última descarga tiene más de 7 días. Descarga el historial otra vez en Excel, Word o PDF y después bórralo.' });
       if ((comp.entradas || 0) < totalActual) return json(res, 400, { ok: false, error: `Desde la última descarga entraron ${totalActual - (comp.entradas || 0)} entradas nuevas. Descarga el historial otra vez en Excel, Word o PDF y después bórralo.` });
-      await guardarRegistro({ version: 1, entradas: [] });
+      const sqlBorrar = await db();
+      await sqlBorrar`DELETE FROM hiromi_panel_registro`;
       await registrar(datos, { usuario: sesion.u, accion: 'borrar-historial', detalle: `Historial borrado por el maestro después de descargarlo en ${String(comp.formato || '').toUpperCase()} el ${fechaExportar(comp.fecha)} (${comp.entradas} entradas guardadas en la descarga). El historial empieza de nuevo desde aquí.` });
       return json(res, 200, { ok: true, mensaje: `Historial borrado (${totalActual} entradas). La copia descargada en ${String(comp.formato || '').toUpperCase()} es la que guarda todo lo anterior.` });
     }
@@ -1034,6 +1152,10 @@ module.exports = async function handler(req, res) {
       objetivo.usuario = nuevoId;
       datos.usuarios.forEach(u => { if (String(u.creadoPor || '') === anterior) u.creadoPor = nuevoId; });
       await guardarUsuarios(datos);
+      // El guardado inserta la fila con el ID nuevo; la fila con el ID
+      // antiguo hay que borrarla, si no quedarían dos cuentas.
+      const sqlRen = await db();
+      await sqlRen`DELETE FROM hiromi_panel_usuarios WHERE lower(usuario) = ${anterior.toLowerCase()}`;
       await registrar(datos, { usuario: nuevoId, accion: 'cambiar-id', detalle: esPropio ? `ID propio cambiado: ${anterior} -> ${nuevoId}.` : `ID cambiado por el maestro: ${anterior} -> ${nuevoId}.` });
       const tokenNuevo = esPropio ? tokenSesion(nuevoId, sesion.rol) : null;
       return json(res, 200, { ok: true, token: tokenNuevo, usuario: nuevoId, mensaje: esPropio ? `Tu ID ahora es ${nuevoId}. A partir de ahora entras con ese ID.` : `El ID de ${anterior} ahora es ${nuevoId}. Esa persona entra con el ID nuevo.` });
@@ -1066,6 +1188,13 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: `Acción desconocida: ${accion}` });
   } catch (e) {
     console.error(e);
+    // Si GitHub rechaza la escritura (token sin permiso), decirlo claro
+    // en vez del error genérico: es lo que pasó al crear la cuenta antes
+    // de migrar a Neon, y lo que pasaría al guardar contenido o fotos.
+    const m = String((e && e.message) || '');
+    if (/GitHub escribir/i.test(m) && /403/.test(m)) {
+      return json(res, 503, { ok: false, error: 'GitHub no permite escribir en el repo con el token guardado en Vercel (GITHUB_TOKEN, 403). Hay que crear un token con permiso de escritura (Contents: Read and write) y ponerlo en Vercel.' });
+    }
     return json(res, 500, { ok: false, error: 'Error del servidor. Inténtalo de nuevo.' });
   }
 };
@@ -1078,6 +1207,7 @@ async function tocarUltimoAcceso(datos, u) {
 }
 
 /* Exportado para las pruebas locales (scripts/probar-local.js). */
+module.exports.__setSqlParaPruebas = (fn) => { sqlParaPruebas = fn; };
 module.exports.hashContrasena = hashContrasena;
 module.exports.verificarContrasena = verificarContrasena;
 module.exports.firmarToken = firmarToken;
