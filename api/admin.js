@@ -398,6 +398,7 @@ async function cargarUsuarios() {
   for (const a of ajustes) {
     if (a.clave === 'dobleSeguridadActiva') datos.ajustes.dobleSeguridadActiva = !!a.valor;
     else if (a.clave === 'ultimaExportacionRegistro') datos.ajustes.ultimaExportacionRegistro = a.valor;
+    else if (a.clave === 'moderacionResenas') datos.ajustes.moderacionResenas = a.valor !== false;
   }
   return datos;
 }
@@ -768,6 +769,7 @@ module.exports = async function handler(req, res) {
       const totalReg = regEstado.entradas.length;
       return json(res, 200, {
         ok: true, configurado: true, faltan: [], hayCuentas: datosEstado.usuarios.length > 0,
+        moderacionResenas: datosEstado.ajustes ? datosEstado.ajustes.moderacionResenas !== false : true,
         registroTotal: totalReg, registroLimite: LIMITE_REGISTRO, registroAviso: avisoLimite(totalReg),
         registroMensaje: avisoLimite(totalReg)
           ? `El historial tiene ${totalReg} de ${LIMITE_REGISTRO} entradas. Descárgalo en Excel, Word o PDF y después bórralo desde dentro del panel para liberar espacio.`
@@ -1183,6 +1185,19 @@ module.exports = async function handler(req, res) {
       await guardarUsuarios(datos);
       await registrar(datos, { usuario: sesion.u, accion: 'ajustes-2fa', detalle: `Doble seguridad por correo: ${activo ? 'ACTIVADA' : 'desactivada'}.` });
       return json(res, 200, { ok: true, mensaje: activo ? 'Doble seguridad activada.' : 'Doble seguridad desactivada.' });
+    }
+
+    /* ---------- revisión de reseñas: interruptor del maestro ----------
+     * ON (por defecto): la reseña nueva queda PENDIENTE y no se ve en la
+     * web hasta aprobarla. OFF: la reseña nueva se publica sola al
+     * enviarla. Solo el maestro. Queda apuntado en el Historial. */
+    if (accion === 'ajusteModeracion') {
+      if (!esMaestro) return json(res, 403, { ok: false, error: 'Solo el maestro puede cambiar la revisión de reseñas.' });
+      const activo = body.activo !== false;
+      datos.ajustes.moderacionResenas = activo;
+      await guardarUsuarios(datos);
+      await registrar(datos, { usuario: sesion.u, accion: 'ajuste-moderacion', detalle: `Revisar reseñas antes de publicar: ${activo ? 'ACTIVADO (las nuevas quedan pendientes)' : 'DESACTIVADO (las nuevas se publican solas)'}.` });
+      return json(res, 200, { ok: true, mensaje: activo ? 'Revisión de reseñas activada: las nuevas quedan pendientes.' : 'Revisión de reseñas desactivada: las nuevas se publicarán solas.' });
     }
 
 

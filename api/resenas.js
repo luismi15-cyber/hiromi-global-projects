@@ -204,13 +204,19 @@ async function handler(request, response) {
       return;
     }
     var review = checked.review;
-    /* Moderación: la reseña nueva queda PENDIENTE. No se ve en la web
-     * hasta que el maestro la aprueba en /editar (pestaña Reseñas).
-     * Así nada se publica sin revisarlo primero, como en Google o
-     * TripAdvisor. La respuesta del maestro se guarda en reply. */
+    /* Moderación (interruptor del maestro en /editar): ON (por defecto)
+     * la reseña nueva queda PENDIENTE y no se ve en la web hasta que el
+     * maestro la aprueba; OFF se publica sola al enviarla. Si no se puede
+     * leer el ajuste, por seguridad queda PENDIENTE. */
+    var moderar = true;
+    try {
+      var modRows = await sql`SELECT valor FROM hiromi_panel_ajustes WHERE clave = 'moderacionResenas'`;
+      if (modRows.length) moderar = modRows[0].valor !== false;
+    } catch (e) { moderar = true; }
+    var estadoNuevo = moderar ? "pending" : "approved";
     await sql`INSERT INTO hiromi_reviews (id, name, service, rating, comment, status)
-      VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, 'pending')`;
-    response.status(200).json({ ok: true, status: "pending" });
+      VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, ${estadoNuevo})`;
+    response.status(200).json({ ok: true, status: estadoNuevo });
   } catch (error) {
     console.error("Failed to handle reviews request", error);
     response.status(500).json({ error: "internal" });

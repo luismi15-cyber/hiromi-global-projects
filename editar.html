@@ -52,12 +52,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
 <body>
 <header class="cabecera">
   <div class="dentro">
-    <div class="marca-panel" id="marca-panel" role="button" tabindex="0" title="Abrir menú" aria-label="Abrir menú del panel" aria-haspopup="dialog"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="logo">Panel de edición · Hiromi Global</span><span class="insignia-privado">Acceso privado</span></div>
-    <div class="quien oculto" id="quien">
-      <span id="quien-texto"></span>
-      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
-      <button class="btn secundario pequeno" id="btn-bloquear" type="button" style="background:#fff">Bloquear</button>
-    </div>
+    <div class="marca-panel" id="marca-panel" role="button" tabindex="0" title="Abrir menú" aria-label="Abrir menú del panel" aria-haspopup="dialog"><img class="logo-panel" src="/assets/logo-oficial.png" alt="HIROMI GLOBAL PROJECTS S.L."><span class="marca-texto"><span class="logo">Panel de edición</span><span class="logo-sub">Hiromi Global</span></span></div>
   </div>
 </header>
 
@@ -65,8 +60,15 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <div id="pwa-banner" class="pwa-banner oculto" role="status">
     <img src="/assets/logo-oficial.png" alt="" class="pwa-icono">
     <p class="pwa-texto" id="pwa-texto">Instala el panel en este dispositivo.</p>
-    <button class="btn pequeno" id="btn-pwa-instalar" type="button">📲 Instalar</button>
+    <button class="btn pequeno" id="btn-pwa-instalar" type="button">📲 Descargar</button>
+    <button class="btn secundario pequeno" id="btn-pwa-tarde" type="button">Más tarde</button>
     <button class="btn secundario pequeno" id="btn-pwa-cerrar" type="button" aria-label="Cerrar aviso">✕</button>
+    <label class="pwa-recordar"><input type="checkbox" id="pwa-recordar"> Recordármelo más tarde</label>
+    <select id="pwa-cuando" aria-label="Cuándo recordármelo" disabled>
+      <option value="3600000">en 1 hora</option>
+      <option value="86400000" selected>en 1 día (recomendado)</option>
+      <option value="604800000">en 1 semana</option>
+    </select>
     <p class="nota oculto" id="pwa-pasos"></p>
   </div>
 
@@ -206,15 +208,6 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <section id="pantalla-panel" class="oculto">
     <div class="layout-panel">
     <button class="btn secundario pequeno btn-atras oculto" id="btn-atras" type="button">← Menú</button>
-    <nav class="pestanas" aria-label="Secciones del panel">
-      <button type="button" data-pestana="inicio" class="activa"><span class="ico" aria-hidden="true">🏠</span><span class="etiq">Inicio</span></button>
-      <button type="button" data-pestana="contenido"><span class="ico" aria-hidden="true">✏️</span><span class="etiq">Contenido</span></button>
-      <button type="button" data-pestana="medios"><span class="ico" aria-hidden="true">🖼️</span><span class="etiq">Fotos y vídeos</span><span class="etiq-corta">Fotos</span></button>
-      <button type="button" data-pestana="resenas"><span class="ico" aria-hidden="true">⭐</span><span class="etiq">Reseñas</span><span class="burbuja oculto" id="burbuja-resenas"></span></button>
-      <button type="button" data-pestana="usuarios" id="pestana-usuarios"><span class="ico" aria-hidden="true">👥</span><span class="etiq">Usuarios</span></button>
-      <button type="button" data-pestana="historial"><span class="ico" aria-hidden="true">🕘</span><span class="etiq">Historial</span></button>
-      <button type="button" data-pestana="seguridad"><span class="ico" aria-hidden="true">🔒</span><span class="etiq">Seguridad</span></button>
-    </nav>
     <div class="panel-contenido">
     <div id="mensaje" role="status"></div>
 
@@ -443,10 +436,7 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
         <h2>Doble seguridad por correo (opcional)</h2>
         <p class="nota">Si se activa, después de la contraseña llega un código de 6 dígitos a <strong>hiromiglobal.sl@gmail.com</strong> que vale 10 minutos. Hoy está <strong>desactivada por defecto</strong> porque el envío de correo aún no está conectado: el servidor no deja activarla hasta que Luis active un proveedor de correo. Solo el maestro puede cambiar esto.</p>
         <p id="estado-2fa" class="nota">Estado: desactivada.</p>
-        <div class="fila-botones">
-          <button class="btn secundario" id="btn-2fa-on" type="button">Activar doble seguridad</button>
-          <button class="btn secundario" id="btn-2fa-off" type="button">Desactivar doble seguridad</button>
-        </div>
+        <label class="interruptor-linea"><span class="interruptor-texto">🔒 Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa-seg" role="switch" aria-label="Doble seguridad por correo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-seg-estado">OFF</span></label>
       </div>
       <div class="tarjeta">
         <h2>Sesión en este dispositivo</h2>
@@ -473,6 +463,15 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
       <button class="btn secundario btn-tema" type="button" data-tema="sistema">💻 Como el dispositivo</button>
     </div>
     <p class="nota">💻 «Como el dispositivo» significa: si tu teléfono está en oscuro, el panel sale oscuro; si está en claro, sale claro. Se guarda en este dispositivo.</p>
+    <h3>⚡ Interruptores</h3>
+    <p class="nota">Un toque y listo: cada interruptor se aplica de una vez, sin más pantallas.</p>
+    <label class="interruptor-linea"><span class="interruptor-texto">🌙 Modo oscuro</span><span class="interruptor"><input type="checkbox" id="sw-tema-oscuro" role="switch" aria-label="Modo oscuro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-oscuro-estado">OFF</span></label>
+    <label class="interruptor-linea"><span class="interruptor-texto">💻 Como el dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-tema-sistema" role="switch" aria-label="Tema como el dispositivo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-tema-sistema-estado">ON</span></label>
+    <label class="interruptor-linea"><span class="interruptor-texto">🔒 Doble seguridad por correo</span><span class="interruptor"><input type="checkbox" id="sw-2fa" role="switch" aria-label="Doble seguridad por correo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-2fa-estado">OFF</span></label>
+    <label class="interruptor-linea"><span class="interruptor-texto">🔔 Avisos en este dispositivo</span><span class="interruptor"><input type="checkbox" id="sw-notifs" role="switch" aria-label="Avisos en este dispositivo"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-notifs-estado">OFF</span></label>
+    <label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" id="sw-bio" role="switch" aria-label="Huella o rostro"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-bio-estado">OFF</span></label>
+    <label class="interruptor-linea"><span class="interruptor-texto">⭐ Revisar reseñas antes de publicar</span><span class="interruptor"><input type="checkbox" id="sw-moderacion" role="switch" aria-label="Revisar reseñas antes de publicar" checked><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado" id="sw-moderacion-estado">ON</span></label>
+    <p class="nota" id="nota-interruptores"></p>
     <h3>🚀 Atajos</h3>
     <div class="fila-botones">
       <button class="btn secundario" type="button" data-ir-pestana="contenido">✏️ Textos</button>
@@ -490,11 +489,16 @@ document.documentElement.setAttribute('data-tema',__r);}catch(e){}
   <div id="menu-drawer" class="drawer izquierda oculto" role="dialog" aria-modal="true" aria-label="Menú del panel">
     <div class="drawer-cabecera"><h2>☰ Menú</h2><button class="btn secundario pequeno" id="menu-cerrar" type="button" aria-label="Cerrar menú">✕ Cerrar</button></div>
     <p class="nota">Toca una sección y se abre. Fuera solo queda lo principal.</p>
+    <p id="quien" class="menu-quien oculto"><span id="quien-texto"></span></p>
+    <div class="fila-botones menu-acciones">
+      <button class="btn secundario pequeno" id="btn-ajustes" type="button" title="Ajustes del panel" aria-label="Ajustes del panel" aria-haspopup="dialog">⚙️ Ajustes</button>
+      <button class="btn secundario pequeno" id="btn-bloquear" type="button">Bloquear</button>
+    </div>
     <div class="menu-lista">
       <button type="button" class="menu-item" data-ir-pestana="inicio"><span class="ico-grande" aria-hidden="true">🏠</span><span class="menu-texto"><strong>Inicio</strong><span class="menu-desc">Tus números y atajos a todo.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="contenido"><span class="ico-grande" aria-hidden="true">✏️</span><span class="menu-texto"><strong>Contenido</strong><span class="menu-desc">Los textos de la web, en español e inglés.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="medios"><span class="ico-grande" aria-hidden="true">🖼️</span><span class="menu-texto"><strong>Fotos y vídeos</strong><span class="menu-desc">Cambiar una foto o un vídeo por otra.</span></span></button>
-      <button type="button" class="menu-item" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><span class="menu-texto"><strong>Reseñas</strong><span class="menu-desc">Aprobar, responder o rechazar opiniones.</span></span></button>
+      <button type="button" class="menu-item" data-ir-pestana="resenas"><span class="ico-grande" aria-hidden="true">⭐</span><span class="menu-texto"><strong>Reseñas <span class="burbuja oculto" id="burbuja-resenas"></span></strong><span class="menu-desc">Aprobar, responder o rechazar opiniones.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="usuarios"><span class="ico-grande" aria-hidden="true">👥</span><span class="menu-texto"><strong>Usuarios</strong><span class="menu-desc">Crear y quitar personas. Solo el maestro.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="historial"><span class="ico-grande" aria-hidden="true">🕘</span><span class="menu-texto"><strong>Historial</strong><span class="menu-desc">Quién entró y qué cambió. Se descarga.</span></span></button>
       <button type="button" class="menu-item" data-ir-pestana="seguridad"><span class="ico-grande" aria-hidden="true">🔒</span><span class="menu-texto"><strong>Seguridad</strong><span class="menu-desc">Tu ID, tu contraseña y tu huella/rostro.</span></span></button>

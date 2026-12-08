@@ -52,8 +52,17 @@
     document.querySelectorAll('.btn-tema').forEach(function (b) {
       b.classList.toggle('activo', b.getAttribute('data-tema') === tema);
     });
+    sincronizarInterruptoresTema();
+  }
+  function sincronizarInterruptoresTema() {
+    var t = leerLocal('hiromi-panel-tema') || 'sistema';
+    var res = document.documentElement.getAttribute('data-tema');
+    var o = $('sw-tema-oscuro'), s = $('sw-tema-sistema');
+    if (o) { o.checked = res === 'oscuro' && t !== 'sistema'; var e = $('sw-tema-oscuro-estado'); if (e) e.textContent = o.checked ? 'ON' : 'OFF'; }
+    if (s) { s.checked = t === 'sistema'; var e2 = $('sw-tema-sistema-estado'); if (e2) e2.textContent = s.checked ? 'ON' : 'OFF'; }
   }
   function abrirAjustes() {
+    sincronizarInterruptoresAjustes();
     document.querySelectorAll('.btn-tema').forEach(function (b) {
       b.classList.toggle('activo', b.getAttribute('data-tema') === (leerLocal('hiromi-panel-tema') || 'sistema'));
     });
@@ -79,6 +88,70 @@
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
     if ((leerLocal('hiromi-panel-tema') || 'sistema') === 'sistema') aplicarTema('sistema');
   });
+
+  /* ---------------- interruptores de Ajustes (un toque, sin paneles) ----------------
+   * Tema, doble seguridad, avisos, huella/rostro y revisión de reseñas.
+   * Cada uno se aplica de una vez: el tema en este dispositivo, la doble
+   * seguridad y la moderación en el servidor, los avisos pidiendo el
+   * permiso al dispositivo, y la huella registrando la llave del sistema. */
+  var moderacionActiva = true;
+  function ponerInterruptor(id, estadoId, on) {
+    var sw = $(id); if (sw) sw.checked = !!on;
+    var e = $(estadoId); if (e) e.textContent = on ? 'ON' : 'OFF';
+  }
+  function notaInterruptores(txt) { var n = $('nota-interruptores'); if (n) n.textContent = txt || ''; }
+  var swOsc = $('sw-tema-oscuro');
+  if (swOsc) swOsc.addEventListener('change', function () { aplicarTema(swOsc.checked ? 'oscuro' : 'claro'); });
+  var swSis = $('sw-tema-sistema');
+  if (swSis) swSis.addEventListener('change', function () { aplicarTema(swSis.checked ? 'sistema' : 'claro'); });
+  async function cambiar2fa(activo) {
+    if (!sesion || sesion.rol !== 'maestro') { ponerInterruptor('sw-2fa', 'sw-2fa-estado', false); ponerInterruptor('sw-2fa-seg', 'sw-2fa-seg-estado', false); notaInterruptores('Solo el maestro puede cambiar la doble seguridad.'); return; }
+    var j = await llamar('ajustes2fa', { activo: activo });
+    if (!j.ok) { ponerInterruptor('sw-2fa', 'sw-2fa-estado', !activo); ponerInterruptor('sw-2fa-seg', 'sw-2fa-seg-estado', !activo); notaInterruptores(j.error || 'No se pudo cambiar la doble seguridad.'); return; }
+    ponerInterruptor('sw-2fa', 'sw-2fa-estado', activo); ponerInterruptor('sw-2fa-seg', 'sw-2fa-seg-estado', activo);
+    var e2fa = $('estado-2fa'); if (e2fa) e2fa.textContent = 'Estado: ' + (activo ? 'activada.' : 'desactivada.');
+    notaInterruptores(j.mensaje || (activo ? 'Doble seguridad activada.' : 'Doble seguridad desactivada.'));
+  }
+  var sw2 = $('sw-2fa'); if (sw2) sw2.addEventListener('change', function () { cambiar2fa(sw2.checked); });
+  var sw2s = $('sw-2fa-seg'); if (sw2s) sw2s.addEventListener('change', function () { cambiar2fa(sw2s.checked); });
+  var swN = $('sw-notifs');
+  if (swN) swN.addEventListener('change', async function () {
+    if (!swN.checked) { escribirLocal('hiromi-panel-notifs', '0'); ponerInterruptor('sw-notifs', 'sw-notifs-estado', false); notaInterruptores('Avisos apagados en este dispositivo.'); return; }
+    if (!('Notification' in window)) { ponerInterruptor('sw-notifs', 'sw-notifs-estado', false); notaInterruptores('Este navegador no admite avisos.'); return; }
+    var permiso = await Notification.requestPermission();
+    if (permiso === 'granted') { escribirLocal('hiromi-panel-notifs', '1'); ponerInterruptor('sw-notifs', 'sw-notifs-estado', true); notaInterruptores('Avisos activados en este dispositivo.'); }
+    else { escribirLocal('hiromi-panel-notifs', '0'); ponerInterruptor('sw-notifs', 'sw-notifs-estado', false); notaInterruptores('Permiso de avisos denegado en este dispositivo. Actívalo en los ajustes del navegador si lo quieres.'); }
+  });
+  var swB = $('sw-bio');
+  if (swB) swB.addEventListener('change', function () {
+    var real = $('interruptor-bio'); if (!real) return;
+    real.checked = swB.checked; real.dispatchEvent(new Event('change'));
+  });
+  var swM = $('sw-moderacion');
+  if (swM) swM.addEventListener('change', async function () {
+    if (!sesion || sesion.rol !== 'maestro') { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva); notaInterruptores('Solo el maestro puede cambiar la revisión de reseñas.'); return; }
+    if (!swM.checked && !confirm('Si lo apagas, las reseñas nuevas se publicarán solas en la web, sin que las revises. ¿Seguro?')) { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', true); return; }
+    var j = await llamar('ajusteModeracion', { activo: swM.checked });
+    if (!j.ok) { ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva); notaInterruptores(j.error || 'No se pudo cambiar la revisión de reseñas.'); return; }
+    moderacionActiva = swM.checked;
+    ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva);
+    notaInterruptores(j.mensaje || (moderacionActiva ? 'Revisión de reseñas activada.' : 'Revisión de reseñas desactivada.'));
+  });
+  function sincronizarInterruptoresAjustes() {
+    sincronizarInterruptoresTema();
+    ponerInterruptor('sw-notifs', 'sw-notifs-estado', leerLocal('hiromi-panel-notifs') === '1' && ('Notification' in window) && Notification.permission === 'granted');
+    ponerInterruptor('sw-moderacion', 'sw-moderacion-estado', moderacionActiva);
+    var rb = $('interruptor-bio'); if (rb) ponerInterruptor('sw-bio', 'sw-bio-estado', rb.checked);
+    if (sesion && sesion.rol === 'maestro') {
+      llamar('usuarios', {}).then(function (ju) {
+        if (ju && ju.ok && ju.ajustes) {
+          var on = !!ju.ajustes.dobleSeguridadActiva;
+          ponerInterruptor('sw-2fa', 'sw-2fa-estado', on); ponerInterruptor('sw-2fa-seg', 'sw-2fa-seg-estado', on);
+          var e2fa = $('estado-2fa'); if (e2fa) e2fa.textContent = 'Estado: ' + (on ? 'activada.' : 'desactivada.');
+        }
+      }).catch(function () {});
+    } else { ponerInterruptor('sw-2fa', 'sw-2fa-estado', false); ponerInterruptor('sw-2fa-seg', 'sw-2fa-seg-estado', false); }
+  }
 
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -156,12 +229,14 @@
     $('quien').classList.remove('oculto');
     $('quien-texto').textContent = sesion.usuario + ' · ' + (sesion.rol === 'maestro' ? 'maestro' : 'editor');
     var esMaestro = sesion.rol === 'maestro';
-    $('pestana-usuarios').classList.toggle('oculto', !esMaestro);
+    var miUsuarios = document.querySelector('.menu-item[data-ir-pestana="usuarios"]');
+    if (miUsuarios) miUsuarios.classList.toggle('oculto', !esMaestro);
     $('caja-2fa-ajustes').classList.toggle('oculto', !esMaestro);
     armarBloqueo();
     cargarContenido();
     cargarResumenInicio();
     actualizarBioPropia();
+    mostrarPwa();
     // Aviso automático del historial al entrar: si se acerca al límite,
     // avisa arriba para descargar en Excel, Word o PDF y borrarlo.
     llamar('registro', {}).then(function (jr) {
@@ -383,7 +458,7 @@
     return j;
   }
   function bioLinea(t) { var el = $('bio-linea'); if (el) el.textContent = t; }
-  function bioEstado(on) { var s = $('bio-estado'); if (s) s.textContent = on ? 'ON' : 'OFF'; var sw = $('interruptor-bio'); if (sw) sw.checked = !!on; }
+  function bioEstado(on) { var s = $('bio-estado'); if (s) s.textContent = on ? 'ON' : 'OFF'; var sw = $('interruptor-bio'); if (sw) sw.checked = !!on; ponerInterruptor('sw-bio', 'sw-bio-estado', !!on); }
   async function actualizarBioPropia() {
     var sw = $('interruptor-bio'); if (!sw || !sesion) return;
     var okDisp = await bioDisponible();
@@ -434,31 +509,33 @@
   });
 
 
-  /* ------------------------------ pestañas ------------------------------ */
-  document.querySelectorAll('[data-pestana]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      document.querySelectorAll('[data-pestana]').forEach(function (b) { b.classList.remove('activa'); });
-      btn.classList.add('activa');
-      ['inicio', 'contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad'].forEach(function (t) {
-        $('tab-' + t).classList.toggle('oculto', t !== btn.getAttribute('data-pestana'));
-      });
-      cerrarAjustes();
-      var bAtras = $('btn-atras'); if (bAtras) bAtras.classList.toggle('oculto', btn.getAttribute('data-pestana') === 'inicio');
-      if (btn.getAttribute('data-pestana') === 'usuarios') cargarUsuarios();
-      if (btn.getAttribute('data-pestana') === 'historial') cargarHistorial();
-      if (btn.getAttribute('data-pestana') === 'medios') pintarMedios();
-      if (btn.getAttribute('data-pestana') === 'resenas') cargarResenas();
-      if (btn.getAttribute('data-pestana') === 'inicio') cargarResumenInicio();
+  /* ------------------------------ secciones ------------------------------
+   * Ya no hay barra de botones fuera: cada sección se abre desde el panel
+   * lateral izquierdo (o desde las tarjetas de Inicio). La elegida queda
+   * sombreada en violeta oscuro en el menú, para que se sepa cuál es. */
+  function irPestana(t) {
+    document.querySelectorAll('.menu-item[data-ir-pestana]').forEach(function (b) {
+      b.classList.toggle('elegido', b.getAttribute('data-ir-pestana') === t);
     });
-  });
+    ['inicio', 'contenido', 'medios', 'resenas', 'usuarios', 'historial', 'seguridad'].forEach(function (x) {
+      $('tab-' + x).classList.toggle('oculto', x !== t);
+    });
+    cerrarAjustes(); cerrarMenuLateral();
+    var bAtras = $('btn-atras'); if (bAtras) bAtras.classList.toggle('oculto', t === 'inicio');
+    if (t === 'usuarios') cargarUsuarios();
+    if (t === 'historial') cargarHistorial();
+    if (t === 'medios') pintarMedios();
+    if (t === 'resenas') cargarResenas();
+    if (t === 'inicio') cargarResumenInicio();
+    window.scrollTo({ top: 0 });
+  }
 
   /* Atajos: las tarjetas de Inicio y del cajón de Ajustes llevan directo
    * a su sección (mismo clic que la barra de secciones). */
   document.addEventListener('click', function (e) {
     var ir = e.target.closest('[data-ir-pestana]');
     if (!ir) return;
-    var destino = document.querySelector('[data-pestana="' + ir.getAttribute('data-ir-pestana') + '"]');
-    if (destino) { cerrarMenuLateral(); destino.click(); }
+    irPestana(ir.getAttribute('data-ir-pestana'));
   });
 
   /* Resumen de Inicio: reseñas pendientes, cuentas e historial, de un vistazo. */
@@ -1145,16 +1222,7 @@
     $('form-cambiar-pass-usuario').reset();
     cargarUsuarios();
   });
-  $('btn-2fa-on').addEventListener('click', async function () {
-    var j = await llamar('ajustes2fa', { activo: true });
-    mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo activar.'), j.ok ? 'ok' : 'error');
-    if (j.ok) cargarUsuarios();
-  });
-  $('btn-2fa-off').addEventListener('click', async function () {
-    var j = await llamar('ajustes2fa', { activo: false });
-    mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo desactivar.'), j.ok ? 'ok' : 'error');
-    if (j.ok) cargarUsuarios();
-  });
+
 
   /* PWA: instalar el panel en teléfono, tablet u ordenador. Si ya está
    * instalada, no sale nada. Si no, sale el botón Instalar: en Android /
@@ -1162,36 +1230,60 @@
    * Safari enseña 3 pasos (Compartir > Añadir a pantalla de inicio),
    * porque iOS no deja instalar desde la web. */
   var pwaEvento = null;
+  var pwaTardeSesion = false;
   function pwaInstalada() {
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   }
+  /* Al entrar se analiza el dispositivo: ¿está instalado el panel? ¿hay
+   * internet para instalarlo? Si no está instalado y no se aplazó, sale
+   * el aviso con Descargar y Más tarde, y un check para que te lo
+   * recuerde más tarde (recomendado: en 1 día; se puede elegir). */
   function mostrarPwa() {
     var b = $('pwa-banner'); if (!b) return;
-    if (pwaInstalada() || leerLocal('hiromi-panel-pwa-no') === '1') { b.classList.add('oculto'); return; }
+    if (pwaInstalada() || pwaTardeSesion) { b.classList.add('oculto'); return; }
+    if (Date.now() < Number(leerLocal('hiromi-panel-pwa-hasta') || '0')) { b.classList.add('oculto'); return; }
+    if (!navigator.onLine) { b.classList.add('oculto'); return; }
     b.classList.remove('oculto');
     var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    $('pwa-texto').textContent = esIOS ? 'Instala el panel en tu iPhone: un toque y queda en tu pantalla de inicio.' : 'Instala el panel en este dispositivo: un toque y queda como una app.';
+    $('pwa-texto').textContent = esIOS ? '📲 Instala el panel en tu iPhone: un toque y queda en tu pantalla de inicio.' : '📲 Instala el panel en este dispositivo: un toque y queda como una app.';
   }
+  window.addEventListener('online', mostrarPwa);
+  window.addEventListener('offline', function () { var b = $('pwa-banner'); if (b) b.classList.add('oculto'); });
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pwaEvento = e; mostrarPwa(); });
   window.addEventListener('appinstalled', function () { pwaEvento = null; var b = $('pwa-banner'); if (b) b.classList.add('oculto'); });
   var btnPwa = $('btn-pwa-instalar');
   if (btnPwa) btnPwa.addEventListener('click', async function () {
+    /* Un botón y ya: se conecta con el dispositivo y con internet, y lo
+     * instala solo. Sin internet no se puede instalar: lo dice claro. */
+    var el = $('pwa-pasos');
+    if (!navigator.onLine) { el.textContent = 'Sin internet ahora mismo: conéctate y vuelve a darle a Descargar.'; el.classList.remove('oculto'); return; }
+    if (pwaInstalada()) { $('pwa-banner').classList.add('oculto'); return; }
     if (pwaEvento) { pwaEvento.prompt(); var r = await pwaEvento.userChoice.catch(function () { return null; }); pwaEvento = null; if (r && r.outcome === 'accepted') $('pwa-banner').classList.add('oculto'); return; }
     var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    var el = $('pwa-pasos');
     el.innerHTML = esIOS
       ? '<strong>En iPhone:</strong> 1️⃣ Toca <strong>Compartir</strong> ⬆️ abajo · 2️⃣ <strong>Añadir a pantalla de inicio</strong> · 3️⃣ <strong>Añadir</strong>. Listo, queda el icono morado «Panel de edición».'
       : '<strong>En este navegador:</strong> abre el menú <strong>⋮</strong> y toca <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>. Queda el icono morado «Panel de edición».';
     el.classList.remove('oculto');
   });
+  var chkRec = $('pwa-recordar'), selCuando = $('pwa-cuando');
+  if (chkRec && selCuando) chkRec.addEventListener('change', function () { selCuando.disabled = !chkRec.checked; });
+  function pwaAplazar() {
+    if (chkRec && chkRec.checked && selCuando) {
+      escribirLocal('hiromi-panel-pwa-hasta', String(Date.now() + Number(selCuando.value || '86400000')));
+    } else { pwaTardeSesion = true; }
+    $('pwa-banner').classList.add('oculto');
+  }
+  var btnPwaT = $('btn-pwa-tarde');
+  if (btnPwaT) btnPwaT.addEventListener('click', pwaAplazar);
   var btnPwaX = $('btn-pwa-cerrar');
-  if (btnPwaX) btnPwaX.addEventListener('click', function () { escribirLocal('hiromi-panel-pwa-no', '1'); $('pwa-banner').classList.add('oculto'); });
+  if (btnPwaX) btnPwaX.addEventListener('click', pwaAplazar);
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/sw-panel.js', { scope: '/editar' }).catch(function () {});
     });
   }
   mostrarPwa();
+  setTimeout(mostrarPwa, 900);
 
   /* Menú lateral: un botón ☰ abre el panel con las 7 secciones y qué hay
    * en cada una; fuera solo queda lo principal. */
@@ -1224,6 +1316,7 @@
   //   crear, con un aviso; al crearla, el servidor dice si ya existe.
   (async function init() {
     var st = await llamar('estado', { token: '' }, { silencioso: true }).catch(function () { return null; });
+    if (st && st.ok && typeof st.moderacionResenas === 'boolean') moderacionActiva = st.moderacionResenas;
     if (st && st.ok && st.configurado === false) {
       sinCuentas = null;
       mostrarLogin();
