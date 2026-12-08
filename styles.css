@@ -1064,14 +1064,16 @@ section[id] {
 }
 .head-social svg { width: 18px; height: 18px; display: block; }
 .header { transition: none; }
-html.is-hide-chrome .header { transform: translateY(-110%); }
+html.is-hide-chrome .header { transform: translateY(-110%); visibility: hidden; transition: none !important; }
 html.is-hide-chrome .float-ig,
 html.is-hide-chrome .float-tt,
 html.is-hide-chrome .float-wa,
 html.is-hide-chrome .to-top {
   transform: translateY(16px);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
+  transition: none !important;
 }
 
 .to-top {

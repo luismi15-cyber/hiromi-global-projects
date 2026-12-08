@@ -695,38 +695,50 @@
     });
   }
 
-  /* Ronda 5: flotantes + barra superior, instantaneos.
-     Al bajar (delta >= 2 px) se ocultan al instante; al subir
-     (delta <= -2 px) aparecen al instante. Sin acumular 60 px y sin
-     transicion (ver styles.css: transition: none). El umbral de 2 px
-     es solo anti-parpadeo por jitter de 1 px del scroll tactil.
-     Cerca de arriba (y < 48) siempre visibles. */
-  var lastScroll = window.scrollY;
-  var floatHidden = false;
-  var scrollFrame = 0;
-  window.addEventListener("scroll", function () {
-    var y = window.scrollY;
-    var delta = y - lastScroll;
-    lastScroll = y;
-    if (scrollFrame) return;
-    scrollFrame = window.requestAnimationFrame(function () {
-      scrollFrame = 0;
-      if (lastScroll < 48) {
-        if (floatHidden) {
-          floatHidden = false;
-          document.documentElement.classList.remove("is-hide-chrome");
-        }
-        return;
-      }
-      if (!floatHidden && delta >= 2) {
-        floatHidden = true;
-        document.documentElement.classList.add("is-hide-chrome");
-      } else if (floatHidden && delta <= -2) {
-        floatHidden = false;
+  /* Ronda 7: flotantes + barra superior, instantaneos DE VERDAD.
+     La ronda 5 fallaba en el telefono: aplazaba la decision a
+     requestAnimationFrame (que Android pausa durante el arrastre
+     tactil) y perdia el delta de los eventos scroll que llegaban
+     mientras habia un rAF pendiente, asi que bajar despacio no
+     ocultaba nada hasta parar el dedo. Aqui NO hay rAF: cada evento
+     scroll / touchmove / wheel decide en el mismo momento, con el
+     scrollY actual. El cambio de estado solo ocurre tras 2 px
+     ACUMULADOS en la misma direccion; si la direccion se invierte,
+     el acumulado se reinicia, asi un vaiven de 1 px no parpadea.
+     Cerca de arriba (y <= 48) siempre visibles. */
+  var lastY = window.scrollY || 0;
+  var chromeHidden = false;
+  var chromeAcc = 0;
+  var applyChrome = function () {
+    var y = window.scrollY || 0;
+    if (y <= 48) {
+      lastY = y;
+      chromeAcc = 0;
+      if (chromeHidden) {
+        chromeHidden = false;
         document.documentElement.classList.remove("is-hide-chrome");
       }
-    });
-  }, { passive: true });
+      return;
+    }
+    var d = y - lastY;
+    lastY = y;
+    if (!d) return;
+    if (chromeAcc !== 0 && (d > 0) !== (chromeAcc > 0)) chromeAcc = 0;
+    chromeAcc += d;
+    if (!chromeHidden && chromeAcc >= 2) {
+      chromeHidden = true;
+      chromeAcc = 0;
+      document.documentElement.classList.add("is-hide-chrome");
+    } else if (chromeHidden && chromeAcc <= -2) {
+      chromeHidden = false;
+      chromeAcc = 0;
+      document.documentElement.classList.remove("is-hide-chrome");
+    }
+  };
+  window.addEventListener("scroll", applyChrome, { passive: true });
+  window.addEventListener("touchmove", applyChrome, { passive: true });
+  window.addEventListener("wheel", applyChrome, { passive: true });
+  applyChrome();
 
   var trustBoard = document.getElementById("trust-board");
   if (trustBoard) {
