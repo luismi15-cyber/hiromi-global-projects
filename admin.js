@@ -72,7 +72,7 @@
   if (fondoAj) fondoAj.addEventListener('click', cerrarAjustes);
   var btnAjB = $('ajustes-bloquear');
   if (btnAjB) btnAjB.addEventListener('click', function () { cerrarAjustes(); bloquearPantalla(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') cerrarAjustes(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { cerrarAjustes(); cerrarMenuLateral(); } });
   document.querySelectorAll('.btn-tema').forEach(function (b) {
     b.addEventListener('click', function () { aplicarTema(b.getAttribute('data-tema')); });
   });
@@ -161,6 +161,7 @@
     armarBloqueo();
     cargarContenido();
     cargarResumenInicio();
+    actualizarBioPropia();
     // Aviso automático del historial al entrar: si se acerca al límite,
     // avisa arriba para descargar en Excel, Word o PDF y borrarlo.
     llamar('registro', {}).then(function (jr) {
@@ -351,42 +352,87 @@
     return buf.buffer;
   }
   function b64Json(obj) { return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))); }
+  function blobToBase64(blob) { return new Promise(function (res2, rej) { var r = new FileReader(); r.onload = function () { res2(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); }
 
-  $('btn-registrar-bio').addEventListener('click', async function () {
+  /* Interruptor de biometría (un toque, todo automático). Maestro: ON =
+   * activa el permiso + registra la huella/rostro de ESTE dispositivo;
+   * OFF = la quita (borra sus passkeys). Editor: ON = registra su
+   * huella en este dispositivo (el maestro tiene que haberla activado
+   * antes); OFF no la puede quitar él, lo hace el maestro. */
+  var BIO_KEY = 'hiromi-panel-bio-registrada';
+  function bioDisponible() {
+    if (!window.PublicKeyCredential) return Promise.resolve(false);
+    if (window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
+      return window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function () { return false; });
+    }
+    return Promise.resolve(true);
+  }
+  async function registrarBioPropia() {
+    if (!window.PublicKeyCredential) throw new Error('sin-soporte');
+    var reto = await llamar('webauthnReto', { proposito: 'registro', usuario: sesion.usuario });
+    if (!reto.ok) throw new Error(reto.error || 'No se pudo registrar.');
+    var cred = await navigator.credentials.create({ publicKey: {
+      challenge: b64ABuf(reto.reto), rp: { name: 'Hiromi Global', id: reto.rpId },
+      user: { id: b64ABuf(bufAB64(new TextEncoder().encode(sesion.usuario))), name: sesion.usuario, displayName: sesion.usuario },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+      timeout: 60000, attestation: 'none' } });
+    var attestation = { id: bufAB64(cred.rawId), type: cred.type, response: { clientDataJSON: bufAB64(cred.response.clientDataJSON), attestationObject: bufAB64(cred.response.attestationObject) } };
+    var j = await llamar('webauthnRegistrar', { attestation: b64Json(attestation), desafioFirmado: reto.desafioFirmado, dispositivo: (navigator.userAgentData && navigator.userAgentData.platform) || 'Este dispositivo' });
+    if (!j.ok) throw new Error(j.error || 'No se pudo registrar.');
+    return j;
+  }
+  function bioLinea(t) { var el = $('bio-linea'); if (el) el.textContent = t; }
+  function bioEstado(on) { var s = $('bio-estado'); if (s) s.textContent = on ? 'ON' : 'OFF'; var sw = $('interruptor-bio'); if (sw) sw.checked = !!on; }
+  async function actualizarBioPropia() {
+    var sw = $('interruptor-bio'); if (!sw || !sesion) return;
+    var okDisp = await bioDisponible();
+    if (!okDisp) { sw.disabled = true; bioEstado(false); bioLinea('📵 Este dispositivo no tiene huella ni rostro. Entra con tu contraseña.'); return; }
+    sw.disabled = false;
+    if (sesion.rol === 'maestro') {
+      try { var ju = await llamar('usuarios', {}); var yo = (ju.usuarios || []).find(function (u) { return u.usuario === sesion.usuario; });
+        var on = !!(yo && yo.biometriaActiva && yo.passkeys && yo.passkeys.length);
+        bioEstado(on); bioLinea(on ? '✅ Huella/rostro activa en este dispositivo.' : 'Ponlo en ON y el teléfono te pedirá tu huella o rostro.');
+      } catch (e) { bioLinea('Ponlo en ON y el teléfono te pedirá tu huella o rostro.'); }
+    } else {
+      var reg = leerLocal(BIO_KEY + '-' + sesion.usuario) === '1';
+      bioEstado(reg); bioLinea(reg ? '✅ Huella/rostro registrada en este dispositivo.' : 'Ponlo en ON para registrar tu huella/rostro en este dispositivo. Antes el maestro tiene que activarla para ti.');
+    }
+  }
+  var swBio = $('interruptor-bio');
+  if (swBio) swBio.addEventListener('change', async function () {
     var err = $('bio-error'), ok = $('bio-ok');
     err.classList.add('oculto'); ok.classList.add('oculto');
-    if (!window.PublicKeyCredential) { err.textContent = 'Este dispositivo no admite huella/rostro.'; err.classList.remove('oculto'); return; }
+    var encender = swBio.checked;
+    if (!encender) {
+      if (sesion.rol !== 'maestro') { bioEstado(leerLocal(BIO_KEY + '-' + sesion.usuario) === '1'); bioLinea('Para quitarla, pídele al maestro que la desactive en Usuarios.'); return; }
+      var j = await llamar('biometria', { usuario: sesion.usuario, activa: false });
+      if (!j.ok) { bioEstado(true); err.textContent = j.error; err.classList.remove('oculto'); return; }
+      borrarLocal(BIO_KEY + '-' + sesion.usuario);
+      bioEstado(false); bioLinea('Huella/rostro quitada. La contraseña sigue valiendo.');
+      ok.textContent = '✅ Huella/rostro quitada.'; ok.classList.remove('oculto'); return;
+    }
+    var disp = await bioDisponible();
+    if (!disp) { bioEstado(false); bioLinea('📵 Este dispositivo no tiene huella ni rostro. Entra con tu contraseña.'); return; }
     try {
-      var reto = await llamar('webauthnReto', { proposito: 'registro', usuario: sesion.usuario });
-      if (!reto.ok) { err.textContent = reto.error; err.classList.remove('oculto'); return; }
-      var cred = await navigator.credentials.create({
-        publicKey: {
-          challenge: b64ABuf(reto.reto), rp: { name: 'Hiromi Global', id: reto.rpId },
-          user: { id: b64ABuf(bufAB64(new TextEncoder().encode(sesion.usuario))), name: sesion.usuario, displayName: sesion.usuario },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-          timeout: 60000, attestation: 'none',
-        },
-      });
-      var attestation = {
-        id: bufAB64(cred.rawId), type: cred.type,
-        response: {
-          clientDataJSON: bufAB64(cred.response.clientDataJSON),
-          attestationObject: bufAB64(cred.response.attestationObject),
-        },
-      };
-      var j = await llamar('webauthnRegistrar', {
-        attestation: b64Json(attestation), desafioFirmado: reto.desafioFirmado,
-        dispositivo: (navigator.userAgentData && navigator.userAgentData.platform) || 'Este dispositivo',
-      });
-      if (!j.ok) { err.textContent = j.error; err.classList.remove('oculto'); return; }
-      ok.textContent = j.mensaje || 'Huella/rostro registrado en este dispositivo.';
-      ok.classList.remove('oculto');
-    } catch (e) {
-      err.textContent = 'No se pudo registrar: ' + (e && e.name === 'NotAllowedError' ? 'cancelado o sin huella/rostro en el dispositivo.' : (e.message || 'inténtalo de nuevo.'));
+      if (sesion.rol === 'maestro') {
+        var ja = await llamar('biometria', { usuario: sesion.usuario, activa: true });
+        if (!ja.ok) { bioEstado(false); err.textContent = ja.error; err.classList.remove('oculto'); return; }
+      }
+      await registrarBioPropia();
+      escribirLocal(BIO_KEY + '-' + sesion.usuario, '1');
+      bioEstado(true); bioLinea('✅ Huella/rostro activa en este dispositivo.');
+      ok.textContent = '✅ Huella/rostro activada en este dispositivo.'; ok.classList.remove('oculto');
+    } catch (e2) {
+      if (sesion.rol === 'maestro') { await llamar('biometria', { usuario: sesion.usuario, activa: false }).catch(function () {}); }
+      bioEstado(false);
+      var msg = (e2 && e2.message) || '';
+      bioLinea(msg.indexOf('no está activada') >= 0 ? 'El maestro aún no activó la biometría para ti. Pídele que la active en Usuarios.' : 'No se registró la huella/rostro. Prueba otra vez o entra con tu contraseña.');
+      err.textContent = (e2 && e2.name === 'NotAllowedError') ? 'Se canceló. Vuelve a ponerlo en ON para intentarlo.' : (msg && msg !== 'sin-soporte' ? msg : 'Este dispositivo no tiene huella ni rostro.');
       err.classList.remove('oculto');
     }
   });
+
 
   /* ------------------------------ pestañas ------------------------------ */
   document.querySelectorAll('[data-pestana]').forEach(function (btn) {
@@ -397,6 +443,7 @@
         $('tab-' + t).classList.toggle('oculto', t !== btn.getAttribute('data-pestana'));
       });
       cerrarAjustes();
+      var bAtras = $('btn-atras'); if (bAtras) bAtras.classList.toggle('oculto', btn.getAttribute('data-pestana') === 'inicio');
       if (btn.getAttribute('data-pestana') === 'usuarios') cargarUsuarios();
       if (btn.getAttribute('data-pestana') === 'historial') cargarHistorial();
       if (btn.getAttribute('data-pestana') === 'medios') pintarMedios();
@@ -411,7 +458,7 @@
     var ir = e.target.closest('[data-ir-pestana]');
     if (!ir) return;
     var destino = document.querySelector('[data-pestana="' + ir.getAttribute('data-ir-pestana') + '"]');
-    if (destino) destino.click();
+    if (destino) { cerrarMenuLateral(); destino.click(); }
   });
 
   /* Resumen de Inicio: reseñas pendientes, cuentas e historial, de un vistazo. */
@@ -722,6 +769,7 @@
     var btn = caja.querySelector('[data-subir]');
     var limite = m.tipo === 'video' ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
     btn.disabled = true;
+    caja._recorte = null; btn._archivo = null;
     if (file.size > limite) {
       aviso.innerHTML = '<div class="error">Pesa más de lo permitido (' + (file.size / 1048576).toFixed(1) + ' MB). Comprímelo y vuelve a subirlo.</div>';
       return;
@@ -738,21 +786,42 @@
       } else {
         var img = new Image();
         img.onload = function () {
+          var marcoEl = caja.querySelector('.marco');
+          marcoEl.innerHTML = '';
+          var editor = document.createElement('div');
+          editor.className = 'recorte';
+          editor.innerHTML = '<div class="recorte-marco" style="aspect-ratio:' + m.ancho + ' / ' + m.alto + '"><img class="recorte-img" alt="Vista previa"></div>'
+            + '<p class="nota">🔍 Mueve la foto con el dedo y usa el zoom. Se guarda tal como la ves. La foto nueva reemplaza a la vieja en su mismo sitio de la web. Nada se mueve.</p>'
+            + '<div class="recorte-controles"><label>Zoom <input type="range" class="recorte-zoom" min="100" max="300" value="100" step="5" aria-label="Zoom"></label><button class="btn secundario pequeno recorte-centrar" type="button">◎ Centrar</button></div>';
+          marcoEl.appendChild(editor);
+          var rImg = editor.querySelector('.recorte-img');
+          rImg.src = datos;
+          var rec = { img: img, escala: 1, ox: 0, oy: 0, marco: editor.querySelector('.recorte-marco') };
+          caja._recorte = rec;
+          function aplicarRecorte() {
+            var f = rec.marco.getBoundingClientRect();
+            var iw = f.width * rec.escala, ih = iw * img.naturalHeight / img.naturalWidth;
+            rec.ox = Math.max(Math.min(rec.ox, 0), f.width - iw);
+            rec.oy = Math.max(Math.min(rec.oy, 0), f.height - ih);
+            rImg.style.width = (rec.escala * 100) + '%';
+            rImg.style.left = rec.ox + 'px'; rImg.style.top = rec.oy + 'px';
+          }
+          rec.aplicar = aplicarRecorte;
+          requestAnimationFrame(function () { var f = rec.marco.getBoundingClientRect(); var iw = f.width, ih = iw * img.naturalHeight / img.naturalWidth; rec.oy = ih > f.height ? (f.height - ih) / 2 : 0; rec.ox = 0; aplicarRecorte(); });
+          var arrastrando = null;
+          rec.marco.addEventListener('pointerdown', function (ev) { arrastrando = { x: ev.clientX - rec.ox, y: ev.clientY - rec.oy }; rec.marco.setPointerCapture(ev.pointerId); });
+          rec.marco.addEventListener('pointermove', function (ev) { if (!arrastrando) return; rec.ox = ev.clientX - arrastrando.x; rec.oy = ev.clientY - arrastrando.y; aplicarRecorte(); });
+          ['pointerup', 'pointercancel'].forEach(function (evn) { rec.marco.addEventListener(evn, function () { arrastrando = null; }); });
+          editor.querySelector('.recorte-zoom').addEventListener('input', function (ev) { rec.escala = Number(ev.target.value) / 100; aplicarRecorte(); });
+          editor.querySelector('.recorte-centrar').addEventListener('click', function () { var f = rec.marco.getBoundingClientRect(); var iw = f.width * rec.escala, ih = iw * img.naturalHeight / img.naturalWidth; rec.ox = (f.width - iw) / 2; rec.oy = (f.height - ih) / 2; aplicarRecorte(); });
           var ratioNuevo = img.naturalWidth / img.naturalHeight;
           var ratioViejo = m.ancho / m.alto;
           var dif = Math.abs(ratioNuevo - ratioViejo) / ratioViejo;
-          marco.innerHTML = '';
-          img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
-          marco.appendChild(img);
-          if (dif > 0.10) {
-            aviso.innerHTML = '<div class="aviso">Esta foto no encaja en el marco (' + img.naturalWidth + '×' + img.naturalHeight + ', proporción ' + ratioNuevo.toFixed(2) + '; el marco espera ' + m.ratioEsperado + '). <strong>No se deformará</strong>: al publicarse se recortará al encajar. Si no quieres ese recorte, recorta la foto antes de subirla. <label style="display:block;margin-top:.4rem"><input type="checkbox" class="confirmar-recorte" style="width:auto"> Entiendo que se recortará al encajar, sin deformar.</label></div>';
-            btn.disabled = true;
-            aviso.querySelector('.confirmar-recorte').addEventListener('change', function (ev) { btn.disabled = !ev.target.checked; });
-          } else {
-            aviso.innerHTML = '<div class="ok">La proporción encaja en el marco (' + img.naturalWidth + '×' + img.naturalHeight + '). Vista previa tal como quedará.</div>';
-            btn.disabled = false;
-          }
-          btn._archivo = { nombre: file.name, base64: datos.split(',')[1] };
+          aviso.innerHTML = dif > 0.10
+            ? '<div class="aviso">Esta foto no tiene la misma proporción (' + img.naturalWidth + '×' + img.naturalHeight + '). Se recorta para encajar, sin deformar: muévela y haz zoom hasta que te guste.</div>'
+            : '<div class="ok">La proporción encaja (' + img.naturalWidth + '×' + img.naturalHeight + '). Vista previa tal como quedará.</div>';
+          btn.disabled = false;
+          btn._archivo = { nombre: file.name, base64: datos.split(',')[1], tipo: file.type };
         };
         img.onerror = function () { aviso.innerHTML = '<div class="error">No se pudo leer esa imagen.</div>'; };
         img.src = datos;
@@ -767,6 +836,21 @@
     var m = contenido.medios[i];
     var arch = btn._archivo;
     if (!arch) return;
+    if (arch.tipo && arch.tipo.indexOf('image/') === 0) {
+      var cajaM = btn.closest('.medio');
+      var rec = cajaM && cajaM._recorte;
+      if (rec) {
+        var f = rec.marco.getBoundingClientRect();
+        var iw = f.width * rec.escala, ih = iw * rec.img.naturalHeight / rec.img.naturalWidth;
+        var sx = (-rec.ox / iw) * rec.img.naturalWidth, sy = (-rec.oy / ih) * rec.img.naturalHeight;
+        var swd = (f.width / iw) * rec.img.naturalWidth, shd = (f.height / ih) * rec.img.naturalHeight;
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(swd)); cv.height = Math.max(1, Math.round(shd));
+        cv.getContext('2d').drawImage(rec.img, sx, sy, swd, shd, 0, 0, cv.width, cv.height);
+        var blob = await new Promise(function (res2) { cv.toBlob(res2, arch.tipo === 'image/png' ? 'image/png' : 'image/jpeg', 0.92); });
+        if (blob) arch.base64 = (await blobToBase64(blob)).split(',')[1];
+      }
+    }
     btn.disabled = true;
     mensaje('Subiendo y publicando…', 'nota');
     var nombre = m.rutaPrincipal.split('/').pop();
@@ -822,6 +906,7 @@
         + '<p class="nota">' + esc(r.service || 'Sin servicio') + ' · ' + esc(String(r.createdAt || '').replace('T', ' ').slice(0, 16)) + ' · ♥ ' + (r.likes || 0) + '</p>'
         + '<p>“' + esc(r.comment) + '”</p>';
       if (r.reply) h += '<div class="respuesta"><strong>💬 Respuesta de Hiromi Global:</strong><br>' + esc(r.reply) + '</div>';
+      h += '<p class="nota">Se guarda tal cual lo escribes.</p>'
       h += '<label>Responder como Hiromi Global <span class="nota">— máx. 500 caracteres; se ve junto a su reseña</span></label>'
         + '<textarea data-respuesta="' + esc(r.id) + '" maxlength="500" placeholder="Gracias por tu reseña…">' + esc(r.reply || '') + '</textarea>'
         + '<div class="fila-botones">'
@@ -879,20 +964,19 @@
     var estado2fa = j.ajustes && j.ajustes.dobleSeguridadActiva;
     $('estado-2fa').textContent = 'Estado: ' + (estado2fa ? 'ACTIVADA (código por correo).' : 'desactivada.');
     if (!j.usuarios.length) { caja.innerHTML = '<p>No hay editores todavía. Crea el primero arriba. No hay límite de editores.</p>'; return; }
-    var h = '<table class="tabla"><thead><tr><th>ID</th><th>Rol</th><th>Estado</th><th>Biometría</th><th>Acciones</th></tr></thead><tbody>';
+    var h = '<div class="lista-usuarios">';
     j.usuarios.forEach(function (u) {
-      h += '<tr><td><strong>' + esc(u.usuario) + '</strong><br><span class="nota">Creado por ' + esc(u.creadoPor || '—') + '</span></td>'
-        + '<td>' + esc(u.rol) + '</td>'
-        + '<td>' + (u.activo ? '<span class="etiqueta">Activo</span>' : '<span class="etiqueta roja">Revocado</span>') + '</td>'
-        + '<td>' + (u.biometriaActiva ? '<span class="etiqueta">Activada</span>' + (u.passkeys && u.passkeys.length ? ' · ' + u.passkeys.length + ' dispositivo(s)' : ' · sin registrar') : '<span class="etiqueta ambar">No activada</span>') + '</td>'
-        + '<td>'
-        + (u.activo
-          ? '<button class="btn secundario pequeno" data-revocar="' + esc(u.usuario) + '" type="button">Revocar</button> '
-          : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">Reactivar</button> ')
-        + '<button class="btn secundario pequeno" data-bio="' + esc(u.usuario) + '" data-activa="' + (u.biometriaActiva ? '0' : '1') + '" type="button">' + (u.biometriaActiva ? 'Quitar biometría' : 'Activar biometría') + '</button>'
-        + '</td></tr>';
+      var esYo = sesion && u.usuario === sesion.usuario;
+      h += '<article class="usuario-tarjeta">'
+        + '<div class="usuario-cabecera"><strong>' + esc(u.usuario) + '</strong><span class="etiqueta">' + esc(u.rol) + '</span>' + (u.activo ? '<span class="etiqueta">✅ Activo</span>' : '<span class="etiqueta roja">⛔ Revocado</span>') + '</div>'
+        + '<p class="nota">Creado por ' + esc(u.creadoPor || '—') + (u.passkeys && u.passkeys.length ? ' · 👆 ' + u.passkeys.length + ' dispositivo(s)' : '') + '</p>'
+        + '<label class="interruptor-linea"><span class="interruptor-texto">👆 Huella / rostro</span><span class="interruptor"><input type="checkbox" class="interruptor-bio-usuario" data-usuario="' + esc(u.usuario) + '" ' + (u.biometriaActiva ? 'checked' : '') + ' role="switch" aria-label="Biometría de ' + esc(u.usuario) + '"><span class="interruptor-pista"><span class="interruptor-bola"></span></span></span><span class="interruptor-estado">' + (u.biometriaActiva ? 'ON' : 'OFF') + '</span></label>'
+        + '<p class="nota">' + (u.biometriaActiva ? (esYo ? 'Activa. Tu huella/rostro se registra en Seguridad.' : 'Activa. Esa persona registra su huella en su propio dispositivo.') : 'Apagada.') + '</p>'
+        + '<div class="fila-botones">'
+        + (u.activo ? '<button class="btn secundario pequeno" data-revocar="' + esc(u.usuario) + '" type="button">⛔ Revocar</button> ' : '<button class="btn secundario pequeno" data-reactivar="' + esc(u.usuario) + '" type="button">✅ Reactivar</button> ')
+        + '</div></article>';
     });
-    h += '</tbody></table><p class="nota">Revocar es inmediato: esa persona ya no puede entrar. La biometría la activa el maestro aquí; después, cada persona registra su huella/rostro en su propio dispositivo (pestaña Seguridad).</p>';
+    h += '</div><p class="nota">Revocar es inmediato: esa persona ya no puede entrar.</p>';
     caja.innerHTML = h;
   }
   // Crear cuenta: contraseña + repetir contraseña, con ojito en cada una.
@@ -926,12 +1010,28 @@
       mensaje(j2.ok ? esc(j2.mensaje) : esc(j2.error || 'No se pudo reactivar.'), j2.ok ? 'ok' : 'error');
       cargarUsuarios();
     }
-    if (bio) {
-      var activa = bio.getAttribute('data-activa') === '1';
-      var j3 = await llamar('biometria', { usuario: bio.getAttribute('data-bio'), activa: activa });
-      mensaje(j3.ok ? esc(j3.mensaje) : esc(j3.error || 'No se pudo cambiar la biometría.'), j3.ok ? 'ok' : 'error');
-      cargarUsuarios();
+  });
+
+  document.addEventListener('change', async function (e) {
+    var sw = e.target.closest('.interruptor-bio-usuario');
+    if (!sw) return;
+    var usuario = sw.getAttribute('data-usuario');
+    var activa = sw.checked;
+    var etiqueta = sw.closest('.usuario-tarjeta').querySelector('.interruptor-estado');
+    if (etiqueta) etiqueta.textContent = activa ? 'ON' : 'OFF';
+    if (activa && sesion && usuario === sesion.usuario) {
+      var disp = await bioDisponible();
+      if (!disp) { sw.checked = false; if (etiqueta) etiqueta.textContent = 'OFF'; mensaje('📵 Este dispositivo no tiene huella ni rostro.', 'error'); return; }
     }
+    var j = await llamar('biometria', { usuario: usuario, activa: activa });
+    mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo cambiar la biometría.'), j.ok ? 'ok' : 'error');
+    if (!j.ok) { sw.checked = !activa; if (etiqueta) etiqueta.textContent = !activa ? 'ON' : 'OFF'; cargarUsuarios(); return; }
+    if (activa && sesion && usuario === sesion.usuario) {
+      try { await registrarBioPropia(); escribirLocal(BIO_KEY + '-' + sesion.usuario, '1'); mensaje('✅ Huella/rostro activada en este dispositivo.', 'ok'); }
+      catch (e2) { mensaje('Activada, pero no se registró la huella: pon el interruptor en OFF y otra vez en ON.', 'error'); }
+      actualizarBioPropia();
+    }
+    cargarUsuarios();
   });
 
   /* ------------------------------ historial ------------------------------ */
@@ -953,7 +1053,7 @@
     if (!j.entradas || !j.entradas.length) { caja.innerHTML = '<p>Aún no hay cambios registrados.</p>'; return; }
     var h = '<table class="tabla"><thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Qué cambió</th></tr></thead><tbody>';
     j.entradas.forEach(function (en) {
-      h += '<tr><td>' + esc(String(en.fecha || '').replace('T', ' ').slice(0, 19)) + '</td><td>' + esc(en.usuario || '') + '</td><td><strong>' + esc(en.accion || '') + '</strong><br>' + esc(en.detalle || '') + '</td></tr>';
+      h += '<tr><td data-label="Fecha y hora">' + esc(String(en.fecha || '').replace('T', ' ').slice(0, 19)) + '</td><td data-label="Usuario">' + esc(en.usuario || '') + '</td><td data-label="Qué cambió"><strong>' + esc(en.accion || '') + '</strong><br>' + esc(en.detalle || '') + '</td></tr>';
     });
     caja.innerHTML = h + '</tbody></table>';
   }
@@ -1055,6 +1155,59 @@
     mensaje(j.ok ? esc(j.mensaje) : esc(j.error || 'No se pudo desactivar.'), j.ok ? 'ok' : 'error');
     if (j.ok) cargarUsuarios();
   });
+
+  /* PWA: instalar el panel en teléfono, tablet u ordenador. Si ya está
+   * instalada, no sale nada. Si no, sale el botón Instalar: en Android /
+   * Chrome abre la instalación del sistema (un toque); en iPhone /
+   * Safari enseña 3 pasos (Compartir > Añadir a pantalla de inicio),
+   * porque iOS no deja instalar desde la web. */
+  var pwaEvento = null;
+  function pwaInstalada() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+  function mostrarPwa() {
+    var b = $('pwa-banner'); if (!b) return;
+    if (pwaInstalada() || leerLocal('hiromi-panel-pwa-no') === '1') { b.classList.add('oculto'); return; }
+    b.classList.remove('oculto');
+    var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    $('pwa-texto').textContent = esIOS ? 'Instala el panel en tu iPhone: un toque y queda en tu pantalla de inicio.' : 'Instala el panel en este dispositivo: un toque y queda como una app.';
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pwaEvento = e; mostrarPwa(); });
+  window.addEventListener('appinstalled', function () { pwaEvento = null; var b = $('pwa-banner'); if (b) b.classList.add('oculto'); });
+  var btnPwa = $('btn-pwa-instalar');
+  if (btnPwa) btnPwa.addEventListener('click', async function () {
+    if (pwaEvento) { pwaEvento.prompt(); var r = await pwaEvento.userChoice.catch(function () { return null; }); pwaEvento = null; if (r && r.outcome === 'accepted') $('pwa-banner').classList.add('oculto'); return; }
+    var esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var el = $('pwa-pasos');
+    el.innerHTML = esIOS
+      ? '<strong>En iPhone:</strong> 1️⃣ Toca <strong>Compartir</strong> ⬆️ abajo · 2️⃣ <strong>Añadir a pantalla de inicio</strong> · 3️⃣ <strong>Añadir</strong>. Listo, queda el icono morado «Panel de edición».'
+      : '<strong>En este navegador:</strong> abre el menú <strong>⋮</strong> y toca <strong>Instalar app</strong> o <strong>Añadir a pantalla de inicio</strong>. Queda el icono morado «Panel de edición».';
+    el.classList.remove('oculto');
+  });
+  var btnPwaX = $('btn-pwa-cerrar');
+  if (btnPwaX) btnPwaX.addEventListener('click', function () { escribirLocal('hiromi-panel-pwa-no', '1'); $('pwa-banner').classList.add('oculto'); });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw-panel.js', { scope: '/editar' }).catch(function () {});
+    });
+  }
+  mostrarPwa();
+
+  /* Menú lateral: un botón ☰ abre el panel con las 7 secciones y qué hay
+   * en cada una; fuera solo queda lo principal. */
+  function abrirMenuLateral() { $('menu-drawer').classList.remove('oculto'); $('menu-fondo').classList.remove('oculto'); }
+  function cerrarMenuLateral() { $('menu-drawer').classList.add('oculto'); $('menu-fondo').classList.add('oculto'); }
+  var marca = $('marca-panel');
+  if (marca) {
+    marca.addEventListener('click', function () { if (sesion) abrirMenuLateral(); });
+    marca.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && sesion) { e.preventDefault(); abrirMenuLateral(); } });
+  }
+  var btnAtras = $('btn-atras');
+  if (btnAtras) btnAtras.addEventListener('click', abrirMenuLateral);
+  var btnMenuC = $('menu-cerrar');
+  if (btnMenuC) btnMenuC.addEventListener('click', cerrarMenuLateral);
+  var fondoMenu = $('menu-fondo');
+  if (fondoMenu) fondoMenu.addEventListener('click', cerrarMenuLateral);
 
   // Al cargar: primero se pregunta al servidor qué pantalla toca.
   // La pantalla de "Crea tu cuenta" ya está visible por defecto en el
