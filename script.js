@@ -302,6 +302,80 @@
     }, 800);
   }
 
+  /* RONDA 9: aparicion al bajar para cuadros, iconos, vinetas e
+     imagenes de toda la web. No toca el sistema .reveal anterior.
+     Las clases se ponen desde JS (no hay que editar el HTML): cada
+     elemento entra desde un lado, desde arriba o desde abajo, con
+     perspectiva 3D y un escalonado corto dentro de su grupo.
+     Sin IntersectionObserver o con movimiento reducido no se oculta
+     nada (no se pone rv-ready). Si el observador falla, el control
+     por scroll/resize/visibilidad marca lo que ya esta en pantalla.
+     No hay temporizador global: lo que esta abajo sigue oculto
+     hasta bajar hasta ello. Las metricas ya tienen su propia
+     animacion (trust-board) y el hero la suya: no se les pone .rv.
+     Los iconos de valores de la portada (.hero-values) quedan fuera
+     a proposito: Luis aclara cual es el quinto icono y que palabra
+     lleva (3 arriba y 2 abajo) antes de tocarlos. */
+  (function scrollReveal() {
+    if (reduce || typeof IntersectionObserver !== "function") return;
+    var SELECTOR = [
+      ".svc-card", ".value", ".bento-cell", ".card", ".contact-card",
+      ".review-card", ".faq-item", ".machine-panel", ".shot",
+      ".machine-tab", ".industry-chip", ".calc-card", ".zone-card",
+      ".seal", ".contact-aside", ".steps-grid li", ".qualities li",
+      ".svc-peek li", ".svc-more li", ".seal li",
+      ".machine-panel li", ".footer-grid > *", ".about-grid > *",
+      ".contact-grid > *", "main .kicker", "main .lede"
+    ].join(", ");
+    var DIRS = ["rv-left", "rv-right", "rv-up", "rv-down"];
+    var items = [];
+    document.querySelectorAll(SELECTOR).forEach(function (el) {
+      if (el.classList.contains("reveal") || el.classList.contains("rv")) return;
+      if (el.closest(".side-panel, header, dialog, #lightbox, #player, .float-wa, .float-ig, .float-tt, .to-top")) return;
+      if (el.closest(".hero")) return;
+      if (el.closest(".trust-board")) return;
+      el.classList.add("rv");
+      var parent = el.parentElement;
+      var sibs = parent ? Array.prototype.filter.call(parent.children, function (c) { return c.classList.contains("rv"); }) : [];
+      var idx = sibs.indexOf(el);
+      var dir;
+      if (el.tagName === "LI") dir = "rv-left";
+      else if (el.matches("figure, .shot")) dir = idx % 2 ? "rv-down" : "rv-up";
+      else dir = DIRS[idx % 4];
+      el.classList.add(dir);
+      el.style.setProperty("--rv-d", String((idx % 4) * 70) + "ms");
+      items.push(el);
+    });
+    if (!items.length) return;
+    var markRvIn = function (el) { el.classList.add("is-in"); };
+    var rvVisible = function () {
+      items.forEach(function (el) {
+        if (!el.classList.contains("is-in") && inView(el)) markRvIn(el);
+      });
+    };
+    root.classList.add("rv-ready");
+    rvVisible();
+    var rvObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          markRvIn(entry.target);
+          rvObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -6% 0px" }
+    );
+    items.forEach(function (el) {
+      if (!el.classList.contains("is-in")) rvObserver.observe(el);
+    });
+    window.addEventListener("scroll", rvVisible, { passive: true });
+    window.addEventListener("resize", rvVisible);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) rvVisible();
+    });
+    window.addEventListener("load", function () { window.setTimeout(rvVisible, 300); });
+  })();
+
   var board = document.querySelector(".trust-board");
   if (board) {
     var finishCount = function (el, target) {

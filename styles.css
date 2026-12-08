@@ -2229,7 +2229,16 @@ html[data-applied="dark"] .zone-pills button.is-active { background: #0a2540; co
 .svc-how { font-size: .95rem; margin-top: .35rem; }
 
 /* --- F3. Hero: tira de valores de portada (triptico) + lema --- */
-.hero-values { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: 1.2rem; }
+/* RONDA 9: 5 valores, 3 arriba y 2 abajo. Rejilla de 6 columnas: cada
+   figura ocupa 2 columnas; las 2 de abajo empiezan en la columna 2 y
+   en la 4, equidistantes y centradas. Los 4 iconos y palabras no
+   cambian; el quinto es Sostenibilidad, con el icono hoja-linea del
+   mismo juego del triptico (circulo blanco, mismo tamano). Si Luis
+   quiere otra palabra, se cambia solo el figcaption en i18n.js. */
+.hero-values { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem .8rem; margin: 1.2rem auto 0; max-width: 23rem; justify-items: center; }
+.hero-values figure { grid-column: span 2; }
+.hero-values figure:nth-child(4) { grid-column: 2 / span 2; }
+.hero-values figure:nth-child(5) { grid-column: 4 / span 2; }
 .hero-values figure { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: 0; text-align: center; min-width: 74px; }
 .hero-values img { width: 34px; height: 34px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; }
 .hero-values figcaption { color: #fff; font-size: .78rem; font-weight: 700; line-height: 1.15; }
@@ -2348,13 +2357,54 @@ html[data-applied="dark"] .to-top { background: #0a2540; color: #fff; border: 0;
 }
 
 /* ============ RONDA 8 (2026-12-08) ============ */
-/* --- R8.1 TikTok ORIGINAL en el menu lateral, en claro y en oscuro --- */
-/* El icono del menu lateral era de un solo color (currentColor) y en
-   tema oscuro se veia todo blanco. Ahora usa el mismo SVG original
-   que el flotante y el chip de contacto: fondo NEGRO, nota con
-   sombras cian #25F4EE y rosa #FE2C55 y capa principal blanca.
-   El fondo negro es fijo en ambos temas, nunca blanco ni claro. */
-.side-social { display: flex; gap: .6rem; align-items: center; }
-.side-social .soc-tt { background: #000; border: 1px solid #000; border-radius: 50%; width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
-.side-social .soc-tt svg { width: 22px; height: 22px; display: block; }
-html[data-applied="dark"] .side-social .soc-tt { background: #000; border-color: #000; }
+/* --- R8.1 TikTok en el menu lateral, igual que Instagram y WhatsApp --- */
+/* RONDA 9: la regla anterior hacia de TikTok un circulo de 44 px con el
+   SVG a 22 px, mientras Instagram y WhatsApp usan la baldosa .soc
+   (cuadrada, radio 18 px, SVG al 54 %). Ademas .soc impone
+   min-height: 58 px, asi que 44 px de ancho x 58 px de alto con
+   border-radius: 50 % se veia pequeno y ovalado. Ahora las 3 baldosas
+   comparten tamano, forma y SVG: rejilla de 3 columnas iguales,
+   baldosas cuadradas de radio 18 px, SVG al 54 %. TikTok conserva su
+   SVG tricolor original (fondo negro, nota cian #25F4EE, rosa #FE2C55
+   y capa blanca) y su fondo negro fijo en claro y en oscuro; se quita
+   el doble anillo interior (box-shadow inset) de side-panel.css, que
+   encogia visualmente la baldosa. Instagram y WhatsApp no se tocan. */
+.side-social { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: stretch; margin: 14px 0 6px; }
+.side-social .soc { width: auto; height: auto; min-height: 58px; aspect-ratio: 1; border-radius: 18px; display: grid; place-items: center; flex: none; }
+.side-social .soc svg { width: 54%; height: 54%; display: block; }
+.side-social .soc-tt { background: #000; border: 0; box-shadow: none; }
+html[data-applied="dark"] .side-social .soc-tt { background: #000; border-color: #000; box-shadow: none; }
+
+/* ============ RONDA 9 (2026-12-08) ============ */
+/* --- R9.3 Aparicion al bajar: cuadros, iconos, vinetas e imagenes --- */
+/* Las clases .rv-* las pone script.js a los cuadros, iconos, vinetas
+   e imagenes de la web (servicios, valores, pasos, galeria, preguntas,
+   contacto, pie...). Entran desde los lados, desde arriba y desde
+   abajo, con perspectiva 3D y un pequeno escalonado por grupo.
+   Seguridad: sin JS no hay clase rv-ready y nada se oculta; con
+   prefers-reduced-motion tampoco se oculta nada; si el observador
+   falla, el control por scroll/resize de script.js marca como
+   visibles los elementos que ya estan en pantalla. Nunca hay un
+   temporizador que revele todo a la vez: lo de abajo solo aparece
+   al bajar hasta ello. En movil los desplazamientos son menores. */
+html.rv-ready .rv { transition: opacity .55s ease var(--rv-d, 0ms), transform .55s cubic-bezier(.2, .7, .2, 1) var(--rv-d, 0ms); }
+html.rv-ready .rv:not(.is-in) { opacity: 0; will-change: opacity, transform; }
+html.rv-ready .rv-left:not(.is-in) { transform: perspective(900px) translate3d(-28px, 0, 0) rotateY(6deg); }
+html.rv-ready .rv-right:not(.is-in) { transform: perspective(900px) translate3d(28px, 0, 0) rotateY(-6deg); }
+html.rv-ready .rv-up:not(.is-in) { transform: perspective(900px) translate3d(0, 26px, 0) rotateX(5deg); }
+html.rv-ready .rv-down:not(.is-in) { transform: perspective(900px) translate3d(0, -26px, 0) rotateX(-5deg); }
+html.rv-ready .rv.is-in { opacity: 1; }
+@media (max-width: 700px) {
+  html.rv-ready .rv-left:not(.is-in) { transform: perspective(900px) translate3d(-16px, 0, 0) rotateY(4deg); }
+  html.rv-ready .rv-right:not(.is-in) { transform: perspective(900px) translate3d(16px, 0, 0) rotateY(-4deg); }
+  html.rv-ready .rv-up:not(.is-in) { transform: perspective(900px) translate3d(0, 16px, 0) rotateX(3deg); }
+  html.rv-ready .rv-down:not(.is-in) { transform: perspective(900px) translate3d(0, -16px, 0) rotateX(-3deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.rv-ready .rv,
+  html.rv-ready .rv:not(.is-in) { opacity: 1 !important; transform: none !important; transition: none !important; will-change: auto !important; }
+}
+@media print {
+  html.rv-ready .rv,
+  html.rv-ready .rv:not(.is-in) { opacity: 1 !important; transform: none !important; }
+}
