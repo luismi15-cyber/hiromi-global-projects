@@ -120,11 +120,6 @@ html.is-settled .draw {
   gap: 0.45rem;
 }
 .svc-card summary::-webkit-details-marker { display: none; }
-.svc-card summary::after {
-  content: "→";
-  transition: transform 0.2s ease;
-}
-.svc-card details[open] summary::after { transform: translateX(3px); }
 @media (min-width: 1100px) {
   .services-grid {
     display: flex;

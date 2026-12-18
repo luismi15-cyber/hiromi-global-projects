@@ -611,10 +611,31 @@
     });
   });
   if (svcDialog) {
-    svcDialog.querySelector("[data-svc-close]").addEventListener("click", function () { svcDialog.close(); });
     svcDialog.addEventListener("click", function (event) {
       if (event.target === svcDialog) svcDialog.close();
     });
+    var svcDragY = null;
+    svcDialog.addEventListener("pointerdown", function (event) {
+      if (event.target.closest("button, a, input, select, textarea")) return;
+      if (svcDialog.scrollTop > 0) return;
+      svcDragY = event.clientY;
+    });
+    svcDialog.addEventListener("pointermove", function (event) {
+      if (svcDragY === null) return;
+      var dy = Math.max(0, event.clientY - svcDragY);
+      svcDialog.classList.toggle("is-dragging", dy > 0);
+      svcDialog.style.transform = dy ? "translateY(" + dy + "px)" : "";
+    });
+    function endSvcDrag(event) {
+      if (svcDragY === null) return;
+      var dy = event.clientY - svcDragY;
+      svcDragY = null;
+      svcDialog.classList.remove("is-dragging");
+      svcDialog.style.transform = "";
+      if (dy > 70) svcDialog.close();
+    }
+    svcDialog.addEventListener("pointerup", endSvcDrag);
+    svcDialog.addEventListener("pointercancel", endSvcDrag);
   }
 
   if (dialog) {

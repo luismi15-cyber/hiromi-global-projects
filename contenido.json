@@ -1563,8 +1563,8 @@
       "clave": "t42"
     },
     "verDetalle": {
-      "es": "Ver el detalle",
-      "en": "See the detail",
+      "es": "Ver",
+      "en": "View",
       "clave": "t47"
     },
     "incluye": {

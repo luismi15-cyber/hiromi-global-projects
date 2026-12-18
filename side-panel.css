@@ -537,21 +537,11 @@ html[data-applied="dark"] .contact-aside-actions .btn-ghost:hover {
   padding: 1.2rem 1.2rem 1.4rem;
   background: #fff;
   color: #0a2540;
+  touch-action: pan-y;
+  transition: transform 0.2s ease;
 }
+#svc-dialog.is-dragging { transition: none; }
 #svc-dialog::backdrop { background: rgba(6, 16, 28, 0.72); }
-.svc-x {
-  display: inline-flex;
-  margin-left: auto;
-  min-height: 40px;
-  padding: 0 0.85rem;
-  border: 0;
-  border-radius: 999px;
-  background: #0a2540;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
 #svc-dialog { display: none; }
 #svc-dialog[open] { display: grid; gap: 0.8rem; }
 .svc-dialog-head {
