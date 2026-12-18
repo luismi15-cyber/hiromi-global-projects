@@ -2135,20 +2135,17 @@ html[data-applied="light"] .hero h1 { color: #fff !important; text-shadow: 0 2px
 .hero-slide { position: absolute; inset: 0; opacity: 0; transform: translateX(12%) rotateY(-14deg) scale(.88); transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
 .hero-slide.is-active { opacity: 1; transform: none; pointer-events: auto; }
 .hero-slide picture, .hero-slide img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.hero-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(10,37,64,.72); color: #fff; font-size: 1.6rem; cursor: pointer; }
-.hero-prev { left: 10px; } .hero-next { right: 10px; }
 .hero-thumbs { position: absolute; left: 0; right: 0; bottom: 10px; z-index: 3; display: flex; gap: 8px; justify-content: center; }
 .hero-thumbs button { width: 52px; height: 36px; padding: 0; border: 2px solid rgba(255,255,255,.7); border-radius: 8px; overflow: hidden; cursor: pointer; background: #0a2540; opacity: .75; }
 .hero-thumbs button.is-active { border-color: #2e8b57; opacity: 1; }
 .hero-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero-orbit { position: absolute; inset: -22px; z-index: 4; pointer-events: none; animation: hero-orbit-spin 26s linear infinite; }
-.orbit-chip { position: absolute; width: 44px; height: 44px; border-radius: 50%; background: #2e8b57; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.35); animation: hero-orbit-spin 26s linear infinite reverse; }
-.orbit-chip svg { width: 24px; height: 24px; }
-.oc1 { top: 0; left: 50%; } .oc2 { bottom: 12%; right: -6px; } .oc3 { bottom: 12%; left: -6px; }
-@keyframes hero-orbit-spin { to { transform: rotate(360deg); } }
 .marquee { overflow: hidden; background: #0a2540; color: #fff; padding: .7rem 0; white-space: nowrap; }
-.marquee-track { display: inline-flex; gap: 2.5rem; animation: marquee-x 28s linear infinite; font-weight: 700; letter-spacing: .06em; }
+.marquee-track { display: inline-flex; gap: 2.5rem; padding-right: 2.5rem; animation: marquee-x 48s linear infinite; font-weight: 700; letter-spacing: .06em; }
 .marquee-track span::after { content: "•"; margin-left: 2.5rem; color: #8fd4a8; }
+.marquee-track { align-items: center; }
+.marquee-value { display: inline-flex; align-items: center; gap: .55rem; }
+.marquee-value img { width: 26px; height: 26px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; flex: none; }
+.marquee-value em { font-style: normal; }
 @keyframes marquee-x { to { transform: translateX(-50%); } }
 .bento-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .9rem; }
 .bento-cell { background: #fff; border: 1px solid var(--line, #dfe8ee); border-radius: 18px; padding: 1.2rem; box-shadow: 0 10px 26px rgba(10,37,64,.06); }
@@ -2189,8 +2186,8 @@ html[data-applied="light"] .hero h1 { color: #fff !important; text-shadow: 0 2px
 .svc-card:active .icon-tile, .svc-card.is-tapped .icon-tile { transform: translateY(-4px) rotateY(12deg) scale(1.06); }
 /* Flotantes: nunca tapar filtros ni botones (error visto en Kelsoft) */
 @media (max-width: 880px) { .float-wa, .float-ig, .float-tt { width: 48px; height: 48px; } .float-ig { bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 116px); } .float-tt { bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 60px); } }
-html.reduce-motion .hero-orbit, html.reduce-motion .marquee-track, html.reduce-motion .orbit-chip { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { html:not(.motion-full) .hero-orbit, html:not(.motion-full) .marquee-track, html:not(.motion-full) .orbit-chip { animation: none !important; } }
+html.reduce-motion .marquee-track { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { html:not(.motion-full) .marquee-track { animation: none !important; } }
 
 /* ============ RONDA 2 (2026-12-08) ============ */
 /* --- F1. Contraste en tarjetas blancas, tema claro Y oscuro ---
@@ -2235,20 +2232,11 @@ html[data-applied="dark"] .zone-pills button.is-active { background: #0a2540; co
    cambian; el quinto es Sostenibilidad, con el icono hoja-linea del
    mismo juego del triptico (circulo blanco, mismo tamano). Si Luis
    quiere otra palabra, se cambia solo el figcaption en i18n.js. */
-.hero-values { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem .8rem; margin: 1.2rem auto 0; max-width: 23rem; justify-items: center; }
-.hero-values figure { grid-column: span 2; }
-.hero-values figure:nth-child(4) { grid-column: 2 / span 2; }
-.hero-values figure:nth-child(5) { grid-column: 4 / span 2; }
-.hero-values figure { display: flex; flex-direction: column; align-items: center; gap: .35rem; margin: 0; text-align: center; min-width: 74px; }
-.hero-values img { width: 34px; height: 34px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; }
-.hero-values figcaption { color: #fff; font-size: .78rem; font-weight: 700; line-height: 1.15; }
-.hero-values small { color: #d7f3e4; font-size: .7rem; line-height: 1.2; }
 .hero-motto { margin: .9rem 0 0; color: #d7f3e4; font-weight: 700; letter-spacing: .12em; font-size: .82rem; text-transform: uppercase; }
 
 /* --- F4. Orbita visible: anillo del carrusel de imagenes del hero ---
    RONDA 3: quitado el anillo del logo. La orbita es con las
    imagenes del carrusel, no una decoracion en el titulo HIROMI. */
-.hero-orbit::before { content: ""; position: absolute; inset: 0; border: 1.5px dashed rgba(255,255,255,.65); border-radius: 50%; }
 .brand { position: relative; }
 
 /* --- F5. Carrusel 3D: vecinas recortadas como una orbita + ken burns lento --- */
