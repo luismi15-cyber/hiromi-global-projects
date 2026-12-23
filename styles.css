@@ -528,6 +528,10 @@ html[lang="en"] .lang-switch [data-set-lang="en"] {
 
 .hero .lede { min-height: 4lh; }
 
+@media (max-width: 374px) {
+  .hero .lede { min-height: 5lh; }
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -539,8 +543,11 @@ html[lang="en"] .lang-switch [data-set-lang="en"] {
   min-height: 56px;
 }
 
-.hero-actions a[href^="tel:"] [data-i18n="t21"] {
-  white-space: nowrap;
+@media (max-width: 374px) {
+  .hero-actions .btn,
+  .hero-actions a[href^="tel:"] {
+    min-height: 70px;
+  }
 }
 
 .hero-panel {
