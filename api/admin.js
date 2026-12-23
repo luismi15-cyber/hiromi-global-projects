@@ -108,6 +108,7 @@
 'use strict';
 
 const crypto = require('crypto');
+const sentry = require('./_sentry');
 
 /* ------------------------------ constantes ------------------------------ */
 const REPO = process.env.GITHUB_REPO || 'luismi15-cyber/hiromi-global-projects';
@@ -1301,6 +1302,7 @@ module.exports = async function handler(req, res) {
     return json(res, 400, { ok: false, error: `Acción desconocida: ${accion}` });
   } catch (e) {
     console.error(e);
+    sentry.captureException(e, { path: '/api/admin', method: req.method });
     // Si GitHub rechaza la escritura (token sin permiso), decirlo claro
     // en vez del error genérico: es lo que pasó al crear la cuenta antes
     // de migrar a Neon, y lo que pasaría al guardar contenido o fotos.

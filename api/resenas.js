@@ -4,6 +4,7 @@
  * Sin DATABASE_URL responde 200 y una lista vacía. No inventa reseñas.
  */
 var crypto = require("node:crypto");
+var sentry = require("./_sentry");
 
 var SERVICES = [
   "construccion",
@@ -218,7 +219,8 @@ async function handler(request, response) {
       VALUES (${review.id}, ${review.name}, ${review.service}, ${review.rating}, ${review.comment}, ${estadoNuevo})`;
     response.status(200).json({ ok: true, status: estadoNuevo });
   } catch (error) {
-    console.error("Failed to handle reviews request", error);
+    console.error("Failed to handle reviews request");
+    sentry.captureException(error, { path: "/api/resenas", method: request.method });
     response.status(500).json({ error: "internal" });
   }
 }

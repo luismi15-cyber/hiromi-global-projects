@@ -431,7 +431,7 @@
           fill.style.width = Math.round((buckets[s] / count) * 100) + "%";
           bar.appendChild(fill);
           var num = document.createElement("span");
-          num.textContent = String(buckets[s]);
+          num.textContent = Math.round((buckets[s] / count) * 100) + "%";
           row.appendChild(name);
           row.appendChild(bar);
           row.appendChild(num);

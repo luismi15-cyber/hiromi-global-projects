@@ -8,6 +8,7 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import {
   addReview,
   hashKey,
@@ -19,6 +20,10 @@ import {
 } from "./lib/reviews.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const require = createRequire(import.meta.url);
+const statsHandler = require("./api/stats.js");
+const healthHandler = require("./api/health.js");
+const adminHandler = require("./api/admin.js");
 const host = "0.0.0.0";
 const parsedPort = Number(process.env.PORT);
 const port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 4178;
@@ -94,16 +99,32 @@ async function readVisits() {
   }
 }
 
+function madridDay() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
+}
+
 function visitSummary(store, day) {
   const events = Object.assign({ whatsapp: 0, instagram: 0, tiktok: 0, call: 0 }, store.events || {});
   const list = store.days && Array.isArray(store.days[day]) ? store.days[day] : [];
-  return { total: store.total || 0, today: list.length, events };
+  return {
+    available: true,
+    configured: false,
+    total: store.total || 0,
+    today: list.length,
+    whatsapp: events.whatsapp,
+    instagram: events.instagram,
+    tiktok: events.tiktok,
+    call: events.call,
+    reviews: 0,
+    average: null,
+    events
+  };
 }
 
 async function handleVisits(request, response, url) {
   const store = await readVisits();
   const queryDay = url.searchParams.get("day") || "";
-  const day = /^\d{4}-\d{2}-\d{2}$/.test(queryDay) ? queryDay : new Date().toISOString().slice(0, 10);
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(queryDay) ? queryDay : madridDay();
   if (request.method === "GET") {
     send(response, 200, JSON.stringify(visitSummary(store, day)), "application/json; charset=utf-8");
     return;
@@ -117,17 +138,19 @@ async function handleVisits(request, response, url) {
   let body = {};
   try { body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { body = {}; }
   const allowed = ["whatsapp", "instagram", "tiktok", "call"];
-  if (allowed.includes(body.event)) {
+  const eventName = allowed.includes(body.event) ? body.event : (allowed.includes(body.type) ? body.type : "");
+  if (eventName) {
     store.events = Object.assign({ whatsapp: 0, instagram: 0, tiktok: 0, call: 0 }, store.events || {});
-    store.events[body.event] += 1;
+    store.events[eventName] += 1;
     await fs.mkdir(path.dirname(visitsFile), { recursive: true });
     await fs.writeFile(visitsFile, JSON.stringify(store));
     send(response, 200, JSON.stringify(visitSummary(store, day)), "application/json; charset=utf-8");
     return;
   }
-  const postedDay = typeof body.day === "string" ? body.day : "";
-  const id = typeof body.id === "string" ? body.id.slice(0, 80) : "";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(postedDay) || !id) {
+  const postedDay = madridDay();
+  const rawId = typeof body.visitor === "string" ? body.visitor : (typeof body.id === "string" ? body.id : "");
+  const id = rawId.replace(/[^A-Za-z0-9._:-]/g, "").slice(0, 64);
+  if (id.length < 8) {
     send(response, 400, JSON.stringify({ error: "bad request" }), "application/json; charset=utf-8");
     return;
   }
@@ -255,18 +278,74 @@ async function handleVerify(request, response) {
   send(response, data.success ? 200 : 403, JSON.stringify({ ok: !!data.success }), "application/json; charset=utf-8");
 }
 
+function vercelRes(response) {
+  const api = {
+    statusCode: 200,
+    setHeader(key, value) { response.setHeader(key, value); return api; },
+    status(code) { api.statusCode = code; return api; },
+    json(payload) {
+      const body = JSON.stringify(payload);
+      response.writeHead(api.statusCode, {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": response.getHeader("Cache-Control") || "no-store"
+      });
+      response.end(body);
+    },
+    end(body) {
+      if (!response.headersSent) {
+        response.writeHead(api.statusCode, {
+          "Content-Type": response.getHeader("Content-Type") || "application/json; charset=utf-8",
+          "Cache-Control": response.getHeader("Cache-Control") || "no-store"
+        });
+      }
+      response.end(body);
+    }
+  };
+  return api;
+}
+
+async function readJsonBody(request) {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { return {}; }
+}
+
+async function runApi(handler, request, response) {
+  request.body = request.method === "POST" || request.method === "PUT" ? await readJsonBody(request) : {};
+  await handler(request, vercelRes(response));
+}
+
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
   if (url.pathname === "/api/verificar") {
     await handleVerify(request, response);
     return;
   }
-  if (url.pathname === "/api/visitas") {
+  if (url.pathname === "/api/stats" || url.pathname === "/api/visitas") {
+    if (process.env.DATABASE_URL) {
+      await runApi(statsHandler, request, response);
+      return;
+    }
     await handleVisits(request, response, url);
+    return;
+  }
+  if (url.pathname === "/api/health") {
+    await runApi(healthHandler, request, response);
     return;
   }
   if (url.pathname === "/api/resenas") {
     await handleReviews(request, response);
+    return;
+  }
+  if (url.pathname === "/api/admin" || url.pathname === "/api/admin.js") {
+    await adminHandler(request, vercelRes(response));
+    return;
+  }
+  if (url.pathname === "/editar") {
+    url.pathname = "/editar.html";
+  }
+  if (url.pathname.startsWith("/data/")) {
+    send(response, 404, "Not found", "text/plain; charset=utf-8");
     return;
   }
   const absolute = resolvePath(url.pathname);

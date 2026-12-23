@@ -3,5 +3,6 @@ Allow: /
 Disallow: /editar
 Disallow: /editar.html
 Disallow: /api/admin
+Disallow: /data/
 
 Sitemap: https://hiromi-global.vercel.app/sitemap.xml

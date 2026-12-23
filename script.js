@@ -754,9 +754,26 @@
       if (kind === "linkedin") link.href = "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(pageUrl);
       if (kind === "email") link.href = "mailto:?subject=" + encodeURIComponent(shareText) + "&body=" + encodeURIComponent(pageUrl);
     });
+    function toastCopied() {
+      if (!shareToast) return;
+      shareToast.hidden = false;
+      window.setTimeout(function () { shareToast.hidden = true; }, 1800);
+    }
+    function copyLink() {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(pageUrl).then(toastCopied).catch(function () {
+          shareMenu.hidden = false;
+        });
+        return;
+      }
+      shareMenu.hidden = false;
+    }
     shareBtn.addEventListener("click", function () {
       if (navigator.share) {
-        navigator.share({ title: shareText, text: shareText, url: pageUrl }).catch(function () {});
+        navigator.share({ title: shareText, text: shareText, url: pageUrl }).catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          shareMenu.hidden = false;
+        });
         return;
       }
       shareMenu.hidden = !shareMenu.hidden;
@@ -764,16 +781,7 @@
     var copyBtn = shareMenu.querySelector("[data-share='copy']");
     if (copyBtn) {
       copyBtn.addEventListener("click", function () {
-        var done = function () {
-          if (!shareToast) return;
-          shareToast.hidden = false;
-          window.setTimeout(function () { shareToast.hidden = true; }, 1800);
-        };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(pageUrl).then(done).catch(done);
-        } else {
-          done();
-        }
+        copyLink();
       });
     }
   }
@@ -837,20 +845,54 @@
 
   var trustBoard = document.getElementById("trust-board");
   if (trustBoard) {
-    var dayKey = new Date().toISOString().slice(0, 10);
+    function madridDay() {
+      try {
+        return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
+      } catch (error) {
+        return new Date().toISOString().slice(0, 10);
+      }
+    }
+    function visitorId() {
+      var key = "hiromi-visitor";
+      var id = "";
+      try { id = localStorage.getItem(key) || ""; } catch (error) {}
+      id = String(id).replace(/[^A-Za-z0-9._:-]/g, "").slice(0, 64);
+      if (id.length >= 8) return id;
+      id = (Date.now().toString(16) + Math.random().toString(16).slice(2) + "hiromi").replace(/[^A-Za-z0-9]/g, "").slice(0, 32);
+      try { localStorage.setItem(key, id); } catch (error) {}
+      return id;
+    }
+    function postStats(payload) {
+      var body = JSON.stringify(payload);
+      return fetch("/api/stats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: body,
+        keepalive: true
+      }).catch(function () {
+        try {
+          if (navigator.sendBeacon) {
+            var blob = new Blob([body], { type: "application/json" });
+            navigator.sendBeacon("/api/stats", blob);
+          }
+        } catch (error) {}
+      });
+    }
+    var dayKey = madridDay();
     var storeKey = "hiromi-visit-" + dayKey;
     var seen = false;
     try { seen = localStorage.getItem(storeKey) === "1"; } catch (error) {}
     function paintTrust(data, reviews) {
+      var events = data && data.events ? data.events : {};
       var values = {
         today: data && data.today || 0,
         total: data && data.total || 0,
-        whatsapp: data && data.events && data.events.whatsapp || 0,
-        instagram: data && data.events && data.events.instagram || 0,
-        tiktok: data && data.events && data.events.tiktok || 0,
-        call: data && data.events && data.events.call || 0,
-        reviews: reviews && reviews.count || 0,
-        average: reviews && reviews.count ? reviews.average : 0
+        whatsapp: data && data.whatsapp || events.whatsapp || 0,
+        instagram: data && data.instagram || events.instagram || 0,
+        tiktok: data && data.tiktok || events.tiktok || 0,
+        call: data && data.call || events.call || 0,
+        reviews: data && data.reviews || (reviews && reviews.count) || 0,
+        average: data && data.average != null ? data.average : (reviews && reviews.count ? reviews.average : 0)
       };
       Object.keys(values).forEach(function (key) {
         var el = trustBoard.querySelector('[data-trust="' + key + '"]');
@@ -872,34 +914,51 @@
     }
     function loadTrust() {
       Promise.all([
-        fetch("/api/visitas?day=" + dayKey).then(function (r) { return r.json(); }),
+        fetch("/api/stats").then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }),
         fetch("/api/resenas").then(function (r) { return r.json(); }).catch(function () { return { count: 0, average: 0 }; })
       ]).then(function (pair) { paintTrust(pair[0], pair[1]); }).catch(function () {});
     }
-    var visitBody = JSON.stringify({ day: dayKey, id: String(Date.now()) + Math.random().toString(16).slice(2) });
-    fetch("/api/visitas", {
-      method: seen ? "GET" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: seen ? undefined : visitBody
-    }).then(function () {
-      try { localStorage.setItem(storeKey, "1"); } catch (error) {}
-      loadTrust();
-    }).catch(loadTrust);
+    function statsReady(data) {
+      return !!(data && data.available === true);
+    }
+    function startTrust() {
+      var visitPayload = { type: "visit", visitor: visitorId(), day: dayKey, id: visitorId() };
+      var start = seen
+        ? fetch("/api/stats").then(function (r) { return r.ok ? r.json() : {}; })
+        : postStats(visitPayload).then(function (r) { return r && r.json ? r.json() : {}; });
+      start.then(function (data) {
+        if (statsReady(data) && data.configured === true) {
+          try { localStorage.setItem(storeKey, "1"); } catch (error) {}
+          paintTrust(data, { count: data.reviews, average: data.average });
+          return;
+        }
+        if (statsReady(data)) {
+          try { localStorage.setItem(storeKey, "1"); } catch (error) {}
+        }
+        loadTrust();
+      }).catch(loadTrust);
+    }
+    if ("requestIdleCallback" in window) window.requestIdleCallback(startTrust, { timeout: 1800 });
+    else window.setTimeout(startTrust, 1);
     document.addEventListener("click", function (event) {
       var link = event.target.closest && event.target.closest("a[href]");
       if (!link) return;
       var href = link.getAttribute("href") || "";
       var eventName = "";
       if (href.indexOf("wa.me") !== -1) eventName = "whatsapp";
-      else if (href.indexOf("instagram.com/hiromiglobal") !== -1) eventName = "instagram";
-      else if (href.indexOf("tiktok.com/@hiromiglobal") !== -1) eventName = "tiktok";
+      else if (href.indexOf("instagram.com/") !== -1) eventName = "instagram";
+      else if (href.indexOf("tiktok.com/") !== -1) eventName = "tiktok";
       else if (href.indexOf("tel:") === 0) eventName = "call";
       if (!eventName) return;
-      fetch("/api/visitas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event: eventName })
-      }).then(loadTrust).catch(function () {});
+      postStats({ type: eventName, event: eventName }).then(function (response) {
+        if (response && response.json) {
+          return response.json().then(function (data) {
+            if (data && data.configured === true) paintTrust(data, { count: data.reviews, average: data.average });
+            else loadTrust();
+          });
+        }
+        loadTrust();
+      }).catch(function () {});
     });
   }
 

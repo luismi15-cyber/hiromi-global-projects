@@ -31,6 +31,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h) + env(safe-area-inset-top) + 0.75rem);
+  overflow-x: clip;
 }
 
 html[lang="es"] [data-lang="en"],
@@ -45,6 +46,7 @@ body {
   line-height: 1.6;
   color: var(--ink);
   background: var(--paper);
+  overflow-x: clip;
   padding-top: calc(var(--header-h) + env(safe-area-inset-top));
   padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
   text-rendering: optimizeLegibility;
@@ -205,6 +207,7 @@ html[data-applied="dark"] ::selection {
   height: calc(var(--header-h) + env(safe-area-inset-top));
   padding-top: env(safe-area-inset-top);
   background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid transparent;
 }
@@ -1975,6 +1978,7 @@ html[data-applied="dark"] .contact-row .address {
 html[data-applied="dark"] .header,
 html[data-applied="dark"] .js .nav {
   background: rgba(7, 20, 34, 0.82);
+  -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   border-color: #23425d;
 }
