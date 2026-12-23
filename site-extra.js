@@ -451,20 +451,22 @@
     if (list && !list.classList.contains("is-open")) list.hidden = true;
     if (count) ensureAggregate(data.average, count);
   }
+  function paintReviewAll() {
+    if (!allBtn || !list) return;
+    var span = allBtn.querySelector("[data-i18n]");
+    if (!span) return;
+    var open = list.classList.contains("is-open");
+    var key = open ? "review-all-hide" : "t230";
+    var fallback = open ? t("Ocultar opiniones", "Hide reviews") : t("Ver todas las opiniones", "See all reviews");
+    span.textContent = (window.hiromiT && window.hiromiT(key)) || fallback;
+  }
   if (allBtn && list) {
     allBtn.addEventListener("click", function () {
       var open = list.classList.toggle("is-open");
       list.hidden = !open;
-      var span = allBtn.querySelector("[data-i18n]");
-      if (span) {
-        var key = span.getAttribute("data-i18n");
-        span.textContent = t(open ? "Ocultar opiniones" : "Ver todas las opiniones", open ? "Hide reviews" : "See all reviews");
-        if (window.HIROMI_I18N) {
-          window.HIROMI_I18N.es[key] = open ? "Ocultar opiniones" : "Ver todas las opiniones";
-          window.HIROMI_I18N.en[key] = open ? "Hide reviews" : "See all reviews";
-        }
-      }
+      paintReviewAll();
     });
+    window.addEventListener("hiromi-lang", paintReviewAll);
   }
 
   function ensureAggregate(average, count) {
