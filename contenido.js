@@ -1,10 +1,9 @@
 /* Hiromi Global — cargador público de contenido editable.
- * Archivo NUEVO. En la fusión solo se añade UNA línea en index.html:
- *   <script src="/contenido.js"></script>
- * (después de i18n.js). No toca nada más de la web.
+ * Lee /contenido.json una sola vez, lo guarda en memoria y aplica el idioma
+ * activo de forma síncrona. El panel /editar sigue publicando en el mismo JSON.
  *
- * Qué hace: lee /contenido.json y, en el idioma activo (es/en, el mismo que
- * usa i18n.js: document.documentElement.lang / localStorage "hiromi-lang"),
+ * Qué hace: en el idioma activo (es/en, el mismo que usa i18n.js:
+ * document.documentElement.lang / localStorage "hiromi-lang"),
  * sobrescribe los textos de los elementos [data-i18n="tN"] cuya clave está
  * en contenido.json. Las listas (qué incluye, pasos) se escriben como <li>
  * con el texto escapado. Si contenido.json no existe o falla, la web sigue
@@ -15,6 +14,7 @@
   'use strict';
 
   var cache = null;
+  var pending = null;
 
   function lang() {
     try {
@@ -89,20 +89,29 @@
       });
     });
   }
-  function cargar() {
+  function aplicarCache() {
     if (cache) aplicar(cache);
-    fetch('/contenido.json', { cache: 'no-store' })
+  }
+  function cargar() {
+    if (cache) {
+      aplicarCache();
+      return;
+    }
+    if (pending) return pending;
+    pending = fetch('/contenido.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('sin contenido.json'); return r.json(); })
       .then(function (contenido) {
         cache = contenido;
         aplicar(contenido);
         try { window.dispatchEvent(new CustomEvent("hiromi-contenido")); } catch (e) {}
       })
-      .catch(function () { /* sin contenido editable: la web queda como está */ });
+      .catch(function () { /* sin contenido editable: la web queda como está */ })
+      .then(function () { pending = null; });
+    return pending;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cargar);
   else cargar();
-  // Al cambiar de idioma, aplicar al instante el contenido ya cargado
-  // y volver a leer el JSON por si el panel publicó un cambio.
-  window.addEventListener('hiromi-lang', function () { cargar(); });
+  /* El cambio de idioma no vuelve a pedir la red: i18n.js ya pintó el
+     diccionario y aquí se reaplica el JSON cacheado en el mismo turno. */
+  window.addEventListener('hiromi-lang', function () { aplicarCache(); });
 })();

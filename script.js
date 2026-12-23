@@ -978,6 +978,18 @@
 
   if (!window.hiromiApplyLang) window.hiromiApplyLang = applyLang;
   window.hiromiApplyTheme = applyTheme;
+  window.addEventListener("hiromi-lang", function () {
+    syncThemeButton();
+    var menuButton = document.querySelector(".nav-toggle");
+    var panel = document.getElementById("side-panel");
+    if (menuButton) {
+      var openNow = panel ? panel.classList.contains("is-open") : false;
+      var lang = root.lang === "en" ? "en" : "es";
+      menuButton.setAttribute("aria-label", openNow
+        ? (lang === "en" ? "Close menu" : "Cerrar menú")
+        : (lang === "en" ? "Open menu" : "Abrir menú"));
+    }
+  });
 })();
 
 (function () {
@@ -1108,9 +1120,12 @@
     if (gaugeNum) gaugeNum.textContent = String(v);
     if (arc) arc.setAttribute("stroke-dashoffset", String(283 - (283 * (v - 20) / 280)).slice(0, 6));
     var T = window.hiromiT || function (k) { return ""; };
+    var calcAlias = { "limpieza-turistica": "limpieza", "limpieza-fin-obra": "fin" };
     var chosen = Array.prototype.map.call(document.querySelectorAll("[data-calc-svc]:checked"), function (c) {
       var k = c.getAttribute("data-calc-key");
-      return k ? (T("svc-name-" + k) || c.getAttribute("data-calc-svc")) : c.getAttribute("data-calc-svc");
+      var mapped = k ? (calcAlias[k] || k) : "";
+      var label = c.parentElement ? c.parentElement.querySelector("[data-i18n]") : null;
+      return (mapped && T("svc-name-" + mapped)) || (label && label.textContent) || c.getAttribute("data-calc-svc");
     });
     var size = v < 80 ? T("calc-size-small") : v < 180 ? T("calc-size-medium") : T("calc-size-large");
     if (result) result.textContent = v + " m², " + size + " · " + (chosen.length ? chosen.join(", ") : T("calc-none")) + ". " + T("calc-first");

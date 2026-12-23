@@ -11,7 +11,7 @@
     },
     "eslogan": {
       "es": "CONSTRUCCIÓN | REFORMAS | PINTURA, LIMPIEZA | SUMINISTRO DE PERSONAL, MONTAJE DE MUEBLES | GESTIÓN INTEGRAL",
-      "en": "CONSTRUCTION | RENOVATION | PAINTING, CLEANING | STAFF SUPPLY, FURNITURE ASSEMBLY | INTEGRAL MANAGEMENT",
+      "en": "CONSTRUCTION | RENOVATION | PAINTING, CLEANING | STAFF SUPPLY, FURNITURE ASSEMBLY | COMPREHENSIVE PROJECT MANAGEMENT",
       "clave": "t19"
     },
     "cta": {
@@ -194,7 +194,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -236,7 +236,7 @@
           "Renovación de fontanería y electricidad de la reforma"
         ],
         "en": [
-          "Taking out what goes and the new layout",
+          "Removal of the items being replaced, and the new layout",
           "Masonry, floors and ceilings",
           "Renewing the plumbing and electrics of the renovation"
         ],
@@ -250,7 +250,7 @@
           "Cocina, baños, carpintería y pintura"
         ],
         "en": [
-          "Taking out what goes and the new layout",
+          "Removal of the items being replaced, and the new layout",
           "Masonry, floors and ceilings",
           "Renewing the plumbing and electrics of the renovation",
           "Kitchen, bathrooms, joinery and paint"
@@ -275,7 +275,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -356,7 +356,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -437,7 +437,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -518,7 +518,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -599,7 +599,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -680,7 +680,7 @@
           "Entrega"
         ],
         "en": [
-          "You write on WhatsApp or you call",
+          "Message us on WhatsApp or call",
           "A visit and a quote with no obligation",
           "The work is done by one team",
           "Handover"
@@ -738,7 +738,7 @@
       },
       "viviendas": {
         "es": "Viviendas",
-        "en": "Residential",
+        "en": "Homes",
         "clave": "t173"
       },
       "locales": {
@@ -748,7 +748,7 @@
       },
       "alojamientos": {
         "es": "Alojamientos turísticos",
-        "en": "Tourist accommodations",
+        "en": "Tourist accommodation",
         "clave": "t175"
       },
       "industriales": {
@@ -875,7 +875,7 @@
       {
         "titulo": {
           "es": "Soluciones integrales",
-          "en": "Integral solutions",
+          "en": "Comprehensive solutions",
           "clave": "t189"
         },
         "texto": {
@@ -961,7 +961,7 @@
         "Entrega"
       ],
       "en": [
-        "You write on WhatsApp or you call",
+        "Message us on WhatsApp or call",
         "A visit and a quote with no obligation",
         "The work is done by one team",
         "Handover"
@@ -1637,7 +1637,7 @@
       {
         "pregunta": {
           "es": "¿El presupuesto obliga a contratar?",
-          "en": "Does the quote oblige you to go ahead?",
+          "en": "Does the quote commit you to going ahead?",
           "clave": "t150"
         },
         "respuesta": {
@@ -1690,7 +1690,7 @@
         },
         "respuesta": {
           "es": "Hacemos reformas de viviendas, locales comerciales y espacios empresariales. El trabajo puede reunir albañilería, instalaciones, cocina, baños y pintura, según lo que usted necesite. Un mismo interlocutor coordina esas líneas y el presupuesto no obliga a contratar.",
-          "en": "We renovate homes, commercial premises and business spaces. The job can bring together masonry, services, kitchen, bathrooms and paint, according to what you need. One point of contact coordinates those lines, and the quote does not oblige you to go ahead.",
+          "en": "We renovate homes, commercial premises and business spaces. The job can bring together masonry, services, kitchen, bathrooms and paint, according to what you need. One point of contact coordinates those lines, and the quote does not commit you to going ahead.",
           "clave": "t159"
         }
       },
@@ -1745,7 +1745,7 @@
     },
     "serviciosIntegrales": {
       "es": "Servicios integrales",
-      "en": "Integral services",
+      "en": "Comprehensive services",
       "clave": "t204"
     },
     "idiomas": {
@@ -1849,7 +1849,7 @@
     },
     "texto": {
       "es": "En albañilería, la prevención evita golpes, cortes y caídas en el tajo. Este curso de 20 horas trata el equipo que recoge el material: casco, vallas y señalización de obra, y guantes de protección mecánica y térmica con marcado CE.",
-      "en": "On a bricklaying job, prevention avoids knocks, cuts and falls. This 20-hour course covers the equipment in the material: a hard hat, barriers and site signage, and mechanical and thermal protective gloves with the CE mark.",
+      "en": "On a bricklaying job, prevention helps avoid knocks, cuts and falls. This 20-hour course covers the protective equipment used for the work: a hard hat, site barriers and signage, and mechanical and thermal protective gloves with the CE mark.",
       "clave": "t225"
     },
     "cta": {

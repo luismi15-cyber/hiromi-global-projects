@@ -1261,16 +1261,16 @@
     <button type="button" class="lb-nav lb-next" data-next aria-label="Siguiente" data-aria-es="Siguiente" data-aria-en="Next">›</button>
   </dialog>
   <script src="sentry.js" defer></script>
-  <script src="i18n.js?v=5" defer></script>
-  <script src="/contenido.js" defer></script>
-  <script src="script.js?v=22" defer></script>
+  <script src="i18n.js?v=6" defer></script>
+  <script src="/contenido.js?v=2" defer></script>
+  <script src="script.js?v=23" defer></script>
   <script src="side-panel.js?v=15" defer></script>
   <script type="module">
     var loaded = false;
     function loadExtra() {
       if (loaded) return;
       loaded = true;
-      import("./site-extra.js");
+      import("./site-extra.js?v=2");
     }
     var nodes = document.querySelectorAll("#equipo, #resenas, #proyectos");
     if (location.hash === "#resenas" || location.hash === "#equipo" || location.hash === "#proyectos") loadExtra();
