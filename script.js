@@ -65,7 +65,9 @@
       var en = lang === "en";
       sw.removeAttribute("aria-checked");
       sw.removeAttribute("role");
-      sw.setAttribute("aria-label", en ? "Switch to Spanish" : "Cambiar a inglés");
+      var label = en ? "Switch to Spanish" : "Cambiar a inglés";
+      sw.setAttribute("aria-label", label);
+      sw.setAttribute("title", label);
     });
     if (typeof syncThemeButton === "function") syncThemeButton();
     document.dispatchEvent(new CustomEvent("hiromi-lang"));
@@ -573,12 +575,10 @@
   });
 
   var svcDialog = document.getElementById("svc-dialog");
-  function wantedDetail(text) {
-    var label = String(text || "").toLowerCase();
-    return label.indexOf("incluye") !== -1 || label.indexOf("includes") !== -1 || label.indexOf("espacio") !== -1 || label.indexOf("space") !== -1;
-  }
+  var openServiceCard = null;
   function openService(card) {
     if (!svcDialog || !card) return;
+    openServiceCard = card;
     var iconHost = document.getElementById("svc-dialog-icon");
     var titleHost = document.getElementById("svc-dialog-title");
     var body = document.getElementById("svc-dialog-body");
@@ -593,14 +593,26 @@
     if (icon) iconHost.appendChild(icon.cloneNode(true));
     if (title) titleHost.appendChild(title.cloneNode(true));
     if (more) {
-      var keep = false;
       Array.prototype.forEach.call(more.children, function (el) {
-        if (el.tagName === "H4") keep = wantedDetail(el.textContent);
-        if (keep) body.appendChild(el.cloneNode(true));
+        body.appendChild(el.cloneNode(true));
       });
     }
     if (!svcDialog.open) svcDialog.showModal();
   }
+  window.hiromiOpenService = openService;
+  function refreshLightboxLang() {
+    if (!dialog || !dialog.open || !shots.length || !lbCap) return;
+    var button = shots[lbIndex];
+    var alt = button.getAttribute("data-alt-" + lbLang()) || "";
+    lbCap.textContent = alt;
+    if (lbImg && !lbImg.hidden) lbImg.alt = alt;
+  }
+  function refreshOpenLangUi() {
+    if (svcDialog && svcDialog.open && openServiceCard) openService(openServiceCard);
+    refreshLightboxLang();
+  }
+  window.addEventListener("hiromi-lang", refreshOpenLangUi);
+  window.addEventListener("hiromi-contenido", refreshOpenLangUi);
   document.querySelectorAll(".svc-card details").forEach(function (details) {
     var summary = details.querySelector("summary");
     if (!summary) return;
@@ -611,6 +623,8 @@
     });
   });
   if (svcDialog) {
+    var svcClose = svcDialog.querySelector("[data-svc-close]");
+    if (svcClose) svcClose.addEventListener("click", function () { svcDialog.close(); });
     svcDialog.addEventListener("click", function (event) {
       if (event.target === svcDialog) svcDialog.close();
     });
@@ -1064,23 +1078,7 @@
   function openCard(i) {
     if (!dialog || !cards.length) return;
     cur = (i + cards.length) % cards.length;
-    var card = cards[cur];
-    var iconHost = document.getElementById("svc-dialog-icon");
-    var titleHost = document.getElementById("svc-dialog-title");
-    var body = document.getElementById("svc-dialog-body");
-    var icon = card.querySelector(".icon-tile img, .icon-tile svg"), title = card.querySelector("h3"), more = card.querySelector(".svc-more");
-    var photo = document.getElementById("svc-dialog-photo");
-    if (photo && card.getAttribute("data-photo")) photo.setAttribute("src", card.getAttribute("data-photo"));
-    if (iconHost) { iconHost.textContent = ""; if (icon) iconHost.appendChild(icon.cloneNode(true)); }
-    if (titleHost) { titleHost.textContent = ""; if (title) titleHost.appendChild(title.cloneNode(true)); }
-    if (body) {
-      body.textContent = "";
-      if (more) Array.prototype.forEach.call(more.children, function (el) {
-        if (el.tagName === "H4") body.appendChild(el.cloneNode(true));
-        else if (el.tagName === "UL" || el.tagName === "P") body.appendChild(el.cloneNode(true));
-      });
-    }
-    if (!dialog.open) dialog.showModal();
+    if (window.hiromiOpenService) window.hiromiOpenService(cards[cur]);
   }
   var pv2 = dialog && dialog.querySelector("[data-svc-prev]");
   var nx2 = dialog && dialog.querySelector("[data-svc-next]");
