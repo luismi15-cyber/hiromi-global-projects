@@ -772,12 +772,8 @@
       if (navigator.share) {
         navigator.share({ title: shareText, text: shareText, url: pageUrl }).catch(function (error) {
           if (error && error.name === "AbortError") return;
-          copyLink();
+          shareMenu.hidden = false;
         });
-        return;
-      }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        copyLink();
         return;
       }
       shareMenu.hidden = !shareMenu.hidden;
@@ -922,15 +918,24 @@
         fetch("/api/resenas").then(function (r) { return r.json(); }).catch(function () { return { count: 0, average: 0 }; })
       ]).then(function (pair) { paintTrust(pair[0], pair[1]); }).catch(function () {});
     }
+    function statsReady(data) {
+      return !!(data && data.available === true);
+    }
     function startTrust() {
       var visitPayload = { type: "visit", visitor: visitorId(), day: dayKey, id: visitorId() };
       var start = seen
         ? fetch("/api/stats").then(function (r) { return r.ok ? r.json() : {}; })
         : postStats(visitPayload).then(function (r) { return r && r.json ? r.json() : {}; });
       start.then(function (data) {
-        try { localStorage.setItem(storeKey, "1"); } catch (error) {}
-        if (data && (data.today != null || data.total != null)) paintTrust(data, { count: data.reviews, average: data.average });
-        else loadTrust();
+        if (statsReady(data) && data.configured === true) {
+          try { localStorage.setItem(storeKey, "1"); } catch (error) {}
+          paintTrust(data, { count: data.reviews, average: data.average });
+          return;
+        }
+        if (statsReady(data)) {
+          try { localStorage.setItem(storeKey, "1"); } catch (error) {}
+        }
+        loadTrust();
       }).catch(loadTrust);
     }
     if ("requestIdleCallback" in window) window.requestIdleCallback(startTrust, { timeout: 1800 });
@@ -945,7 +950,15 @@
       else if (href.indexOf("tiktok.com/") !== -1) eventName = "tiktok";
       else if (href.indexOf("tel:") === 0) eventName = "call";
       if (!eventName) return;
-      postStats({ type: eventName, event: eventName }).then(loadTrust).catch(function () {});
+      postStats({ type: eventName, event: eventName }).then(function (response) {
+        if (response && response.json) {
+          return response.json().then(function (data) {
+            if (data && data.configured === true) paintTrust(data, { count: data.reviews, average: data.average });
+            else loadTrust();
+          });
+        }
+        loadTrust();
+      }).catch(function () {});
     });
   }
 

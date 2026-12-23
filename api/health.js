@@ -5,6 +5,7 @@
 "use strict";
 
 var sentry = require("./_sentry");
+var lastReport = 0;
 
 function send(response, status, payload) {
   response.setHeader("Cache-Control", "no-store");
@@ -26,7 +27,11 @@ module.exports = async function handler(request, response) {
     await sql`SELECT 1`;
     send(response, 200, { ok: true, service: "hiromi-global", db: "ok", timestamp: timestamp });
   } catch (error) {
-    await sentry.captureException(error, { path: "/api/health", method: request.method || "GET" });
+    var now = Date.now();
+    if (now - lastReport > 300000) {
+      lastReport = now;
+      sentry.captureException(error, { path: "/api/health", method: request.method || "GET" });
+    }
     send(response, 503, { ok: false, service: "hiromi-global", db: "error", timestamp: timestamp });
   }
 };

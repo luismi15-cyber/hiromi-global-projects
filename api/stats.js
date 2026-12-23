@@ -7,6 +7,9 @@
 var sentry = require("./_sentry");
 
 var EVENTS = { whatsapp: true, instagram: true, tiktok: true, call: true };
+var schemaReady = false;
+var hits = new Map();
+var DAY_VISIT_CAP = 10000;
 
 function madridDay() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" });
@@ -52,18 +55,61 @@ function readBody(request) {
   return {};
 }
 
+function header(request, name) {
+  var headers = request && request.headers ? request.headers : {};
+  var value = headers[name] || headers[name.toLowerCase()];
+  return typeof value === "string" ? value : "";
+}
+
+function clientIp(request) {
+  var forwarded = header(request, "x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0].trim().slice(0, 64);
+  return "unknown";
+}
+
+function allowedOrigin(request) {
+  var origin = header(request, "origin") || header(request, "referer");
+  if (!origin) return true;
+  try {
+    var source = new URL(origin);
+    var host = (header(request, "x-forwarded-host") || header(request, "host")).split(",")[0].trim();
+    if (host && source.host === host) return true;
+    if (source.hostname === "hiromi-global.vercel.app") return true;
+    if (source.hostname === "localhost" || source.hostname === "127.0.0.1") return true;
+    if (/\.vercel\.app$/.test(source.hostname)) return true;
+  } catch (error) {}
+  return false;
+}
+
+function rateOk(ip, kind) {
+  var now = Date.now();
+  var key = kind + ":" + ip;
+  var limit = kind === "event" ? 30 : 12;
+  var row = hits.get(key);
+  if (!row || now - row.start > 60000) {
+    hits.set(key, { start: now, n: 1 });
+    if (hits.size > 4000) hits.clear();
+    return true;
+  }
+  row.n += 1;
+  return row.n <= limit;
+}
+
 async function database() {
   var url = process.env.DATABASE_URL;
   if (!url) return null;
   var imported = await import("@neondatabase/serverless");
   var sql = imported.neon(url);
-  await sql`CREATE TABLE IF NOT EXISTS hiromi_stats (
-    kind text NOT NULL,
-    day text NOT NULL DEFAULT '',
-    visitor text NOT NULL DEFAULT '',
-    n integer NOT NULL DEFAULT 0,
-    PRIMARY KEY (kind, day, visitor)
-  )`;
+  if (!schemaReady) {
+    await sql`CREATE TABLE IF NOT EXISTS hiromi_stats (
+      kind text NOT NULL,
+      day text NOT NULL DEFAULT '',
+      visitor text NOT NULL DEFAULT '',
+      n integer NOT NULL DEFAULT 0,
+      PRIMARY KEY (kind, day, visitor)
+    )`;
+    schemaReady = true;
+  }
   return sql;
 }
 
@@ -143,18 +189,32 @@ module.exports = async function handler(request, response) {
     }
     var day = madridDay();
     if (method === "POST") {
+      if (!allowedOrigin(request)) {
+        send(response, 403, { error: "origin" }, "no-store");
+        return;
+      }
       var body = readBody(request);
       var eventName = eventFrom(body);
       var visitor = visitFrom(body);
+      var ip = clientIp(request);
       if (eventName) {
-        await sql`INSERT INTO hiromi_stats (kind, day, visitor, n)
-          VALUES (${eventName}, '', '', 1)
-          ON CONFLICT (kind, day, visitor)
-          DO UPDATE SET n = hiromi_stats.n + 1`;
+        if (rateOk(ip, "event")) {
+          await sql`INSERT INTO hiromi_stats (kind, day, visitor, n)
+            VALUES (${eventName}, '', '', 1)
+            ON CONFLICT (kind, day, visitor)
+            DO UPDATE SET n = hiromi_stats.n + 1`;
+        }
       } else if (visitor) {
-        await sql`INSERT INTO hiromi_stats (kind, day, visitor, n)
-          VALUES ('visit', ${day}, ${visitor}, 1)
-          ON CONFLICT (kind, day, visitor) DO NOTHING`;
+        if (rateOk(ip, "visit")) {
+          var todayRows = await sql`SELECT COUNT(*)::int AS today
+            FROM hiromi_stats WHERE kind = 'visit' AND day = ${day}`;
+          var today = todayRows[0] ? Number(todayRows[0].today) || 0 : 0;
+          if (today < DAY_VISIT_CAP) {
+            await sql`INSERT INTO hiromi_stats (kind, day, visitor, n)
+              VALUES ('visit', ${day}, ${visitor}, 1)
+              ON CONFLICT (kind, day, visitor) DO NOTHING`;
+          }
+        }
       } else {
         send(response, 400, { error: "bad request" }, "no-store");
         return;
@@ -162,8 +222,9 @@ module.exports = async function handler(request, response) {
     }
     send(response, 200, await snapshot(sql, day), cache);
   } catch (error) {
+    schemaReady = false;
     console.error("stats failed");
-    await sentry.captureException(error, { path: "/api/stats", method: method });
+    sentry.captureException(error, { path: "/api/stats", method: method });
     send(response, 200, emptyPayload(), method === "GET" ? cache : "no-store");
   }
 };
