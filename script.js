@@ -599,9 +599,17 @@
     }
     if (!svcDialog.open) svcDialog.showModal();
   }
+  window.hiromiOpenService = openService;
+  function refreshLightboxLang() {
+    if (!dialog || !dialog.open || !shots.length || !lbCap) return;
+    var button = shots[lbIndex];
+    var alt = button.getAttribute("data-alt-" + lbLang()) || "";
+    lbCap.textContent = alt;
+    if (lbImg && !lbImg.hidden) lbImg.alt = alt;
+  }
   function refreshOpenLangUi() {
     if (svcDialog && svcDialog.open && openServiceCard) openService(openServiceCard);
-    if (dialog && dialog.open) showShot(lbIndex);
+    refreshLightboxLang();
   }
   window.addEventListener("hiromi-lang", refreshOpenLangUi);
   window.addEventListener("hiromi-contenido", refreshOpenLangUi);
@@ -1070,23 +1078,7 @@
   function openCard(i) {
     if (!dialog || !cards.length) return;
     cur = (i + cards.length) % cards.length;
-    var card = cards[cur];
-    var iconHost = document.getElementById("svc-dialog-icon");
-    var titleHost = document.getElementById("svc-dialog-title");
-    var body = document.getElementById("svc-dialog-body");
-    var icon = card.querySelector(".icon-tile img, .icon-tile svg"), title = card.querySelector("h3"), more = card.querySelector(".svc-more");
-    var photo = document.getElementById("svc-dialog-photo");
-    if (photo && card.getAttribute("data-photo")) photo.setAttribute("src", card.getAttribute("data-photo"));
-    if (iconHost) { iconHost.textContent = ""; if (icon) iconHost.appendChild(icon.cloneNode(true)); }
-    if (titleHost) { titleHost.textContent = ""; if (title) titleHost.appendChild(title.cloneNode(true)); }
-    if (body) {
-      body.textContent = "";
-      if (more) Array.prototype.forEach.call(more.children, function (el) {
-        if (el.tagName === "H4") body.appendChild(el.cloneNode(true));
-        else if (el.tagName === "UL" || el.tagName === "P") body.appendChild(el.cloneNode(true));
-      });
-    }
-    if (!dialog.open) dialog.showModal();
+    if (window.hiromiOpenService) window.hiromiOpenService(cards[cur]);
   }
   var pv2 = dialog && dialog.querySelector("[data-svc-prev]");
   var nx2 = dialog && dialog.querySelector("[data-svc-next]");
