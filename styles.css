@@ -529,6 +529,7 @@ html[lang="en"] .lang-switch [data-set-lang="en"] {
 .hero .lede { min-height: 4lh; }
 
 @media (max-width: 374px) {
+  .hero h1 { min-height: 4lh; }
   .hero .lede { min-height: 5lh; }
 }
 
