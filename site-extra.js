@@ -134,7 +134,7 @@
       else if (key === "m") { event.preventDefault(); video.muted = !video.muted; paint(); }
       else if (event.key === "Escape") closePlayer();
     });
-    document.addEventListener("hiromi-lang", labels);
+    window.addEventListener("hiromi-lang", labels);
   }
 
   document.querySelectorAll("[data-machine]").forEach(function (tab) {
@@ -596,7 +596,7 @@
       });
     });
     loadReviews();
-    document.addEventListener("hiromi-lang", function () {
+    window.addEventListener("hiromi-lang", function () {
       paintStars(rating, 0);
       loadReviews();
     });

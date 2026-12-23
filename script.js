@@ -70,7 +70,7 @@
       sw.setAttribute("title", label);
     });
     if (typeof syncThemeButton === "function") syncThemeButton();
-    document.dispatchEvent(new CustomEvent("hiromi-lang"));
+    window.dispatchEvent(new CustomEvent("hiromi-lang"));
 
     var menuButton = document.querySelector(".nav-toggle");
     var menu = document.querySelector("#site-nav");
