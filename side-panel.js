@@ -121,7 +121,7 @@
     link.addEventListener("mouseleave", function () { link.style.transform = ""; });
   });
 
-  document.addEventListener("hiromi-lang", syncLang);
+  window.addEventListener("hiromi-lang", syncLang);
   syncLang();
   syncTheme();
   if (location.hash === "#abrir-menu") setOpen(true);
