@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="es" data-title-es="Página no encontrada | HIROMI GLOBAL PROJECTS S.L." data-title-en="Page not found | HIROMI GLOBAL PROJECTS S.L.">
+<html lang="es" translate="no" class="notranslate" data-title-es="Página no encontrada | HIROMI GLOBAL PROJECTS S.L." data-title-en="Page not found | HIROMI GLOBAL PROJECTS S.L.">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="google" content="notranslate">
   <title>Página no encontrada | HIROMI GLOBAL PROJECTS S.L.</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HIROMI GLOBAL PROJECTS S.L.">
@@ -37,6 +38,8 @@
       document.documentElement.setAttribute("data-applied", dark ? "dark" : "light");
       document.documentElement.style.colorScheme = dark ? "dark" : "light";
       document.documentElement.classList.add("js");
+      document.documentElement.setAttribute("translate", "no");
+      document.documentElement.classList.add("notranslate");
     })();
   </script>
 </head>
@@ -61,7 +64,7 @@
     <p><a class="btn btn-primary" href="index.html"><span data-i18n="t395">Inicio</span></a></p>
   </main>
   <script src="sentry.js" defer></script>
-  <script src="i18n.js?v=6" defer></script>
+  <script src="i18n.js?v=7" defer></script>
   <script src="script.js?v=23" defer></script>
 </body>
 </html>

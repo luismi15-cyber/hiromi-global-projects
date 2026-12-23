@@ -18,6 +18,8 @@
     if (lang !== "es" && lang !== "en") lang = "es";
     var root = document.documentElement;
     root.lang = lang;
+    root.setAttribute("translate", "no");
+    root.classList.add("notranslate");
     window.hiromiLang = lang;
     root.dataset.booted = "1";
     try { localStorage.setItem(LS_KEY, lang); } catch (e) {}
