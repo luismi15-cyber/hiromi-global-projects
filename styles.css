@@ -509,7 +509,7 @@ html[lang="en"] .lang-switch [data-set-lang="en"] {
 
 .hero-grid > * { min-width: 0; }
 
-.hero h1 { overflow-wrap: break-word; }
+.hero h1 { overflow-wrap: break-word; min-height: 3lh; }
 
 .kicker {
   margin: 0 0 0.85rem;
@@ -526,11 +526,29 @@ html[lang="en"] .lang-switch [data-set-lang="en"] {
   font-size: 1.05rem;
 }
 
+.hero .lede { min-height: 4lh; }
+
+@media (max-width: 374px) {
+  .hero h1 { min-height: 4lh; }
+  .hero .lede { min-height: 5lh; }
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 0.35rem;
+}
+
+.hero-actions a[href^="tel:"] {
+  min-height: 56px;
+}
+
+@media (max-width: 374px) {
+  .hero-actions .btn,
+  .hero-actions a[href^="tel:"] {
+    min-height: 70px;
+  }
 }
 
 .hero-panel {
@@ -1577,6 +1595,7 @@ html.is-settled .hero-in {
     align-self: center;
   }
   .hero-actions { grid-area: actions; align-self: start; }
+  .hero .lede { min-height: 3lh; }
 
   .about-grid,
   .contact-grid {
@@ -2240,6 +2259,9 @@ html[data-applied="dark"] .zone-pills button.is-active { background: #0a2540; co
    mismo juego del triptico (circulo blanco, mismo tamano). Si Luis
    quiere otra palabra, se cambia solo el figcaption en i18n.js. */
 .hero-motto { margin: .9rem 0 0; color: #d7f3e4; font-weight: 700; letter-spacing: .12em; font-size: .82rem; text-transform: uppercase; }
+@media (max-width: 879px) {
+  .hero-motto { min-height: 2lh; }
+}
 
 /* --- F4. Orbita visible: anillo del carrusel de imagenes del hero ---
    RONDA 3: quitado el anillo del logo. La orbita es con las
