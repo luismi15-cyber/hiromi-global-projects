@@ -30,6 +30,8 @@ function emptyPayload() {
 
 function send(response, status, payload, cache) {
   response.setHeader("Cache-Control", cache);
+  response.setHeader("CDN-Cache-Control", cache);
+  response.setHeader("Vercel-CDN-Cache-Control", cache);
   response.setHeader("Content-Type", "application/json; charset=utf-8");
   response.status(status).json(payload);
 }

@@ -47,10 +47,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/editar", "destination": "/editar.html" },
-    { "source": "/data/usuarios.json", "destination": "/404.html" },
-    { "source": "/data/registro-cambios.json", "destination": "/404.html" },
-    { "source": "/data/visitas.json", "destination": "/404.html" },
-    { "source": "/data/resenas.json", "destination": "/404.html" }
+    { "source": "/editar", "destination": "/editar.html" }
   ]
 }
