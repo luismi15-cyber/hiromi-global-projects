@@ -523,6 +523,7 @@ html[data-applied="dark"] .contact-aside-actions .btn-ghost:hover {
 }
 #lightbox::backdrop {
   background: rgba(6, 16, 28, 0.72);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
 .clip-play,
