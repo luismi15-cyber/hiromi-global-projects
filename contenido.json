@@ -6,12 +6,12 @@
   "portada": {
     "titulo": {
       "es": "Soluciones integrales para un futuro más sostenible",
-      "en": "BUILDING SPACES FOR A BETTER TOMORROW",
+      "en": "Comprehensive solutions for a more sustainable future",
       "clave": "t18"
     },
     "eslogan": {
       "es": "CONSTRUCCIÓN | REFORMAS | PINTURA, LIMPIEZA | SUMINISTRO DE PERSONAL, MONTAJE DE MUEBLES | GESTIÓN INTEGRAL",
-      "en": "CONSTRUCTION | RENOVATION | PAINTING, CLEANING SERVICES | STAFF SUPPLY, FURNITURE ASSEMBLY | INTEGRAL MANAGEMENT",
+      "en": "CONSTRUCTION | RENOVATION | PAINTING, CLEANING | STAFF SUPPLY, FURNITURE ASSEMBLY | INTEGRAL MANAGEMENT",
       "clave": "t19"
     },
     "cta": {
@@ -21,7 +21,7 @@
     },
     "lema": {
       "es": "Personas | Innovación | Sostenibilidad",
-      "en": "More than services, lasting solutions",
+      "en": "People | Innovation | Sustainability",
       "clave": "hero-motto"
     },
     "llamar": {
@@ -31,7 +31,7 @@
     },
     "bajar": {
       "es": "Bajar",
-      "en": "Scroll",
+      "en": "Scroll down",
       "clave": "t22"
     }
   },
@@ -121,7 +121,7 @@
     },
     "interlocutor": {
       "es": "Solo interlocutor: Vanessa Carmona, Directora General",
-      "en": "One point of contact: Vanessa Carmona, General Manager",
+      "en": "One point of contact: Vanessa Carmona, Managing Director",
       "clave": "t38"
     },
     "zona": {
@@ -140,7 +140,7 @@
       },
       "descripcion": {
         "es": "Obra nueva residencial, industrial y terciaria. Proyectos llave en mano.",
-        "en": "Residential, commercial, industrial and tertiary buildings. Turnkey projects.",
+        "en": "New residential, industrial and commercial buildings. Turnkey projects.",
         "clave": "t44"
       },
       "subtitulo": {
@@ -216,7 +216,7 @@
       "id": "reformas",
       "titulo": {
         "es": "Reformas integrales",
-        "en": "Renovation",
+        "en": "Comprehensive renovations",
         "clave": "t56"
       },
       "descripcion": {
@@ -991,7 +991,7 @@
     "pasosDetalle": [
       {
         "titulo": {
-          "es": "1. Escríbenos",
+          "es": "1. Escríbanos",
           "en": "1. Write to us",
           "clave": "t398"
         },
@@ -1056,7 +1056,7 @@
       "clave": "t256"
     },
     "titulo": {
-      "es": "Reserva tu visita.",
+      "es": "Reserve su visita.",
       "en": "Book your visit.",
       "clave": "t257"
     },
@@ -1125,7 +1125,7 @@
       },
       "comoLlegar": {
         "es": "Cómo llegar",
-        "en": "Directions",
+        "en": "Get directions",
         "clave": "t267"
       },
       "whatsapp": {
@@ -1563,8 +1563,8 @@
       "clave": "t42"
     },
     "verDetalle": {
-      "es": "Ver",
-      "en": "View",
+      "es": "Ver más",
+      "en": "Learn more",
       "clave": "t47"
     },
     "incluye": {
@@ -1726,7 +1726,7 @@
         },
         "respuesta": {
           "es": "La oficina publicada está en Calle Juan de Coca 98, Marbella, España. La zona de trabajo es Marbella y la Costa del Sol. Para llegar, use el enlace «Cómo llegar» de la sección de contacto. También puede escribir por WhatsApp al 653 393 449 o llamar al 675 340 009.",
-          "en": "The published office is at Calle Juan de Coca 98, Marbella, Spain. The working area is Marbella and the Costa del Sol. For directions, use the link in the contact section. You can also message WhatsApp on 653 393 449 or call 675 340 009.",
+          "en": "The published office is at Calle Juan de Coca 98, Marbella, Spain. The working area is Marbella and the Costa del Sol. For directions, use the “Get directions” link in the contact section. You can also message WhatsApp on 653 393 449 or call 675 340 009.",
           "clave": "t165"
         }
       }
@@ -1890,8 +1890,8 @@
       "clave": "t232"
     },
     "servicio": {
-      "es": "Servicio, si quiere indicarlo",
-      "en": "Service, if you want to say",
+      "es": "Servicio, si desea indicarlo",
+      "en": "Service, if you wish to specify it",
       "clave": "t233"
     },
     "comentario": {
@@ -1907,18 +1907,18 @@
   },
   "calculadora": {
     "titulo": {
-      "es": "Tu proyecto",
+      "es": "Su proyecto",
       "en": "Your project",
       "clave": "t243"
     },
     "subtitulo": {
-      "es": "Calcula tu proyecto",
+      "es": "Calcule su proyecto",
       "en": "Plan your project",
       "clave": "t244"
     },
     "texto": {
-      "es": "Mueve el deslizador y marca lo que necesitas. No es un precio: el presupuesto se hace con visita, sin compromiso.",
-      "en": "Move the slider and tick what you need. This is not a price: the quote is made after a visit, with no obligation.",
+      "es": "Mueva el deslizador y marque lo que necesita. No es un precio: el presupuesto se hace con visita, sin compromiso.",
+      "en": "Move the slider and select what you need. This is not a price: the quote is prepared after a visit, with no obligation.",
       "clave": "t245"
     },
     "superficie": {

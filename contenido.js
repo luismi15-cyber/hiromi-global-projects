@@ -14,6 +14,8 @@
 (function () {
   'use strict';
 
+  var cache = null;
+
   function lang() {
     try {
       var saved = localStorage.getItem('hiromi-lang');
@@ -28,7 +30,8 @@
   }
   function texto(campo, l) {
     if (!campo) return '';
-    return campo[l] != null ? campo[l] : (campo.es || '');
+    if (campo[l] != null && campo[l] !== '') return campo[l];
+    return campo.es || '';
   }
   /* Recoge { claveI18n: valorEnIdiomaActivo } de todo contenido.json. */
   function mapaClaves(contenido, l) {
@@ -38,6 +41,8 @@
       if (Array.isArray(x)) { x.forEach(recorre); return; }
       if (typeof x.clave === 'string') {
         if (Array.isArray(x[l])) mapa[x.clave] = x[l].map(esc).map(function (i) { return '<li>' + i + '</li>'; }).join('');
+        else if (Array.isArray(x.es) && l !== 'en') mapa[x.clave] = x.es.map(esc).map(function (i) { return '<li>' + i + '</li>'; }).join('');
+        else if (Array.isArray(x.en) && l === 'en') mapa[x.clave] = x.en.map(esc).map(function (i) { return '<li>' + i + '</li>'; }).join('');
         else if (Array.isArray(x.es)) mapa[x.clave] = x.es.map(esc).map(function (i) { return '<li>' + i + '</li>'; }).join('');
         else mapa[x.clave] = texto(x, l);
       }
@@ -47,7 +52,7 @@
     return mapa;
   }
   /* Etiquetas repetidas en la web con claves distintas pero el mismo texto
-   * (por ejemplo "Ver el detalle" es t47 en el servicio 1, t60 en el 2,
+   * (por ejemplo "Ver más" es t47 en el servicio 1, t60 en el 2,
    * t73 en el 3...; los nombres de servicio se repiten en el formulario de
    * reseñas y en la calculadora). Luis edita UNA vez en el panel y el
    * cargador aplica ese mismo texto a todas sus claves repetidas. */
@@ -85,13 +90,19 @@
     });
   }
   function cargar() {
+    if (cache) aplicar(cache);
     fetch('/contenido.json', { cache: 'no-store' })
       .then(function (r) { if (!r.ok) throw new Error('sin contenido.json'); return r.json(); })
-      .then(aplicar)
+      .then(function (contenido) {
+        cache = contenido;
+        aplicar(contenido);
+        try { window.dispatchEvent(new CustomEvent("hiromi-contenido")); } catch (e) {}
+      })
       .catch(function () { /* sin contenido editable: la web queda como está */ });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', cargar);
   else cargar();
-  // Al cambiar de idioma, volver a aplicar con el idioma nuevo.
+  // Al cambiar de idioma, aplicar al instante el contenido ya cargado
+  // y volver a leer el JSON por si el panel publicó un cambio.
   window.addEventListener('hiromi-lang', function () { cargar(); });
 })();

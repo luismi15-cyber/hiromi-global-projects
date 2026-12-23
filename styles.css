@@ -374,7 +374,7 @@ html[data-applied="dark"] ::selection {
   box-shadow: 0 0 0 1px rgba(10, 37, 64, 0.2);
 }
 
-.flag-es { width: 22px; height: 14px; }
+.flag-es { width: 22px; height: 15px; }
 .flag-uk { width: 22px; height: 11px; }
 
 .lang-toggle,
@@ -2187,6 +2187,9 @@ html[data-applied="light"] .hero h1 { color: #fff !important; text-shadow: 0 2px
 .gallery-grid .shot.is-hidden { display: none; }
 .svc-nav { display: flex; justify-content: space-between; }
 .svc-nav button { border: 0; background: #0a2540; color: #fff; width: 40px; height: 40px; border-radius: 50%; font-size: 1.4rem; cursor: pointer; }
+.svc-dialog-close { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin: .6rem 0 0; padding: 0 .9rem; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--navy); cursor: pointer; }
+.svc-dialog-cta { margin: 1rem 0 0; }
+.review-gate-note { margin: .45rem 0 0; color: var(--muted, #5c6b7a); font-size: .9rem; }
 .svc-card:active .icon-tile, .svc-card.is-tapped .icon-tile { transform: translateY(-4px) rotateY(12deg) scale(1.06); }
 /* Flotantes: nunca tapar filtros ni botones (error visto en Kelsoft) */
 @media (max-width: 880px) { .float-wa, .float-ig, .float-tt { width: 48px; height: 48px; } .float-ig { bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 116px); } .float-tt { bottom: calc(max(1.15rem, env(safe-area-inset-bottom)) + 60px); } }

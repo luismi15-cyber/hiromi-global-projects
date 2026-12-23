@@ -185,7 +185,7 @@
   function serviceName(key) {
     var el = document.querySelector("span[data-service-label='" + key + "']");
     if (!el) return "";
-    var span = el.querySelector("[data-lang='" + lang() + "']");
+    var span = el.querySelector("[data-i18n]") || el.querySelector("[data-lang='" + lang() + "']");
     return span ? span.textContent : el.textContent;
   }
   function starsText(target, value) {
@@ -522,7 +522,7 @@
     return BLOCKED_PHRASES.some(function (phrase) { return clean.indexOf(phrase) !== -1; });
   }
   function blockedNote() {
-    return t("Tu reseña no se envió porque contiene palabras groseras o insultos. Puedes escribir tu opinión con otras palabras y volver a enviarla.", "Your review was not sent because it contains rude words or insults. You can write your opinion in other words and send it again.");
+    return t("Su reseña no se envió porque contiene palabras groseras o insultos. Puede escribir su opinión con otras palabras y volver a enviarla.", "Your review was not sent because it contains rude words or insults. You can write your opinion in other words and send it again.");
   }
 
   function reviewHeld(name, comment, rating) {

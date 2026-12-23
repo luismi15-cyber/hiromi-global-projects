@@ -65,7 +65,9 @@
       var en = lang === "en";
       sw.removeAttribute("aria-checked");
       sw.removeAttribute("role");
-      sw.setAttribute("aria-label", en ? "Switch to Spanish" : "Cambiar a inglés");
+      var label = en ? "Switch to Spanish" : "Cambiar a inglés";
+      sw.setAttribute("aria-label", label);
+      sw.setAttribute("title", label);
     });
     if (typeof syncThemeButton === "function") syncThemeButton();
     document.dispatchEvent(new CustomEvent("hiromi-lang"));
@@ -573,12 +575,10 @@
   });
 
   var svcDialog = document.getElementById("svc-dialog");
-  function wantedDetail(text) {
-    var label = String(text || "").toLowerCase();
-    return label.indexOf("incluye") !== -1 || label.indexOf("includes") !== -1 || label.indexOf("espacio") !== -1 || label.indexOf("space") !== -1;
-  }
+  var openServiceCard = null;
   function openService(card) {
     if (!svcDialog || !card) return;
+    openServiceCard = card;
     var iconHost = document.getElementById("svc-dialog-icon");
     var titleHost = document.getElementById("svc-dialog-title");
     var body = document.getElementById("svc-dialog-body");
@@ -593,14 +593,18 @@
     if (icon) iconHost.appendChild(icon.cloneNode(true));
     if (title) titleHost.appendChild(title.cloneNode(true));
     if (more) {
-      var keep = false;
       Array.prototype.forEach.call(more.children, function (el) {
-        if (el.tagName === "H4") keep = wantedDetail(el.textContent);
-        if (keep) body.appendChild(el.cloneNode(true));
+        body.appendChild(el.cloneNode(true));
       });
     }
     if (!svcDialog.open) svcDialog.showModal();
   }
+  function refreshOpenLangUi() {
+    if (svcDialog && svcDialog.open && openServiceCard) openService(openServiceCard);
+    if (dialog && dialog.open) showShot(lbIndex);
+  }
+  window.addEventListener("hiromi-lang", refreshOpenLangUi);
+  window.addEventListener("hiromi-contenido", refreshOpenLangUi);
   document.querySelectorAll(".svc-card details").forEach(function (details) {
     var summary = details.querySelector("summary");
     if (!summary) return;
@@ -611,6 +615,8 @@
     });
   });
   if (svcDialog) {
+    var svcClose = svcDialog.querySelector("[data-svc-close]");
+    if (svcClose) svcClose.addEventListener("click", function () { svcDialog.close(); });
     svcDialog.addEventListener("click", function (event) {
       if (event.target === svcDialog) svcDialog.close();
     });
